@@ -27,12 +27,20 @@ async function startServer() {
     CREATE TABLE IF NOT EXISTS students (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
+      email TEXT,
       internalRef TEXT NOT NULL,
       studentAddress TEXT,
       issuerAddress TEXT NOT NULL,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // Migration: Add email column if it doesn't exist
+  try {
+    await db.exec("ALTER TABLE students ADD COLUMN email TEXT");
+  } catch (e) {
+    // Column might already exist
+  }
 
   // API Routes
   
@@ -53,22 +61,61 @@ async function startServer() {
     }
   });
 
-  // Add a new student record
+  // Add or update a student record
   app.post("/api/students", async (req, res) => {
-    const { name, internalRef, studentAddress, issuerAddress } = req.body;
+    const { id, name, email, internalRef, studentAddress, issuerAddress } = req.body;
     
     // Basic Security: Ensure the request is coming from the claimed issuer
-    // In a real app, we would verify a cryptographic signature here.
-    if (!name || !internalRef || !issuerAddress) {
-      return res.status(400).json({ error: "Missing required fields" });
+    if (!issuerAddress) {
+      return res.status(400).json({ error: "issuerAddress is required" });
     }
 
     try {
-      const result = await db.run(
-        "INSERT INTO students (name, internalRef, studentAddress, issuerAddress) VALUES (?, ?, ?, ?)",
-        [name, internalRef, studentAddress, issuerAddress]
+      if (id) {
+        // Update existing record
+        // Only update fields that are provided
+        const existing = await db.get("SELECT * FROM students WHERE id = ? AND issuerAddress = ?", [id, issuerAddress]);
+        if (!existing) return res.status(404).json({ error: "Record not found" });
+
+        await db.run(
+          "UPDATE students SET name = ?, email = ?, internalRef = ?, studentAddress = ? WHERE id = ? AND issuerAddress = ?",
+          [name || existing.name, email || existing.email, internalRef || existing.internalRef, studentAddress || existing.studentAddress, id, issuerAddress]
+        );
+        return res.json({ id, success: true });
+      } else {
+        // Insert new record
+        if (!name || !internalRef) {
+          return res.status(400).json({ error: "Missing required fields (name, internalRef)" });
+        }
+        const result = await db.run(
+          "INSERT INTO students (name, email, internalRef, studentAddress, issuerAddress) VALUES (?, ?, ?, ?, ?)",
+          [name, email, internalRef, studentAddress, issuerAddress]
+        );
+        res.json({ id: result.lastID, name, email, internalRef, studentAddress, issuerAddress });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // Get a student profile by their wallet address (for auto-recognition)
+  app.get("/api/students/profile/:address", async (req, res) => {
+    const { address } = req.params;
+    if (!address) {
+      return res.status(400).json({ error: "address is required" });
+    }
+    try {
+      // Find the student by their wallet address
+      const student = await db.get(
+        "SELECT * FROM students WHERE LOWER(studentAddress) = LOWER(?)",
+        [address]
       );
-      res.json({ id: result.lastID, name, internalRef, studentAddress, issuerAddress });
+      
+      if (!student) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+      
+      res.json(student);
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }

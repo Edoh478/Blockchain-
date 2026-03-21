@@ -69,7 +69,7 @@ export function IssuerDashboard() {
         body: JSON.stringify({ ...newDbStudent, issuerAddress: account })
       });
       if (response.ok) {
-        setNewDbStudent({ name: '', internalRef: '', studentAddress: '' });
+        setNewDbStudent({ name: '', email: '', internalRef: '', studentAddress: '' });
         fetchDbStudents();
       }
     } catch (err) {
@@ -120,7 +120,7 @@ export function IssuerDashboard() {
   const [showDegreeResults, setShowDegreeResults] = useState(false);
   const [dbStudents, setDbStudents] = useState<any[]>([]);
   const [isDbLoading, setIsDbLoading] = useState(false);
-  const [newDbStudent, setNewDbStudent] = useState({ name: '', internalRef: '', studentAddress: '' });
+  const [newDbStudent, setNewDbStudent] = useState({ name: '', email: '', internalRef: '', studentAddress: '' });
 
   const issuerData = account ? registeredIssuers[account] : null;
 
@@ -607,6 +607,15 @@ export function IssuerDashboard() {
                         />
                       </div>
                       <div className="space-y-2">
+                        <label className="text-sm font-semibold text-slate-900">Student Email</label>
+                        <Input 
+                          type="email"
+                          placeholder="john@example.edu" 
+                          value={newDbStudent.email}
+                          onChange={e => setNewDbStudent({...newDbStudent, email: e.target.value})}
+                        />
+                      </div>
+                      <div className="space-y-2">
                         <label className="text-sm font-semibold text-slate-900">Internal Reference ID</label>
                         <Input 
                           placeholder="SIS-2026-001" 
@@ -752,6 +761,11 @@ export function IssuerDashboard() {
                           .filter(([_, s]) => s.registeredUniversities?.includes(account || ''))
                           .map(([addr, student]) => {
                             const isVerified = student.verifiedByUniversities?.[account || ''];
+                            const dbMatch = dbStudents.find(s => 
+                              (s.studentAddress && s.studentAddress.toLowerCase() === addr.toLowerCase()) ||
+                              (s.email && s.email.toLowerCase() === student.email.toLowerCase())
+                            );
+                            
                             return (
                               <tr key={addr} className="hover:bg-slate-50/50 transition-colors group">
                                 <td className="px-6 py-4">
@@ -764,7 +778,14 @@ export function IssuerDashboard() {
                                       </div>
                                     )}
                                     <div>
-                                      <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                                      <div className="flex items-center space-x-2">
+                                        <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                                        {dbMatch && (
+                                          <Badge variant="outline" className="text-[8px] px-1 py-0 bg-indigo-50 text-indigo-700 border-indigo-100">
+                                            DB Match: {dbMatch.internalRef}
+                                          </Badge>
+                                        )}
+                                      </div>
                                       <p className="text-[10px] font-mono text-slate-400">{shortenAddress(addr)}</p>
                                     </div>
                                   </div>
@@ -773,7 +794,7 @@ export function IssuerDashboard() {
                                   <p className="text-sm text-slate-600">{student.email}</p>
                                 </td>
                                 <td className="px-6 py-4">
-                                  <p className="text-sm text-slate-600 font-mono">{student.studentId || 'N/A'}</p>
+                                  <p className="text-sm text-slate-600 font-mono">{student.studentId || dbMatch?.internalRef || 'N/A'}</p>
                                 </td>
                                 <td className="px-6 py-4">
                                   {isVerified ? (
@@ -788,6 +809,24 @@ export function IssuerDashboard() {
                                 </td>
                                 <td className="px-6 py-4 text-right">
                                   <div className="flex items-center justify-end space-x-2">
+                                    {!dbMatch && (
+                                      <Button 
+                                        size="sm" 
+                                        variant="ghost"
+                                        className="text-[10px] font-bold uppercase tracking-wider h-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+                                        onClick={() => {
+                                          setNewDbStudent({
+                                            name: student.name,
+                                            email: student.email || '',
+                                            studentAddress: addr,
+                                            internalRef: student.studentId || ''
+                                          });
+                                          setActiveTab('database');
+                                        }}
+                                      >
+                                        <Database className="w-3 h-3 mr-1" /> Add to DB
+                                      </Button>
+                                    )}
                                     {!isVerified && (
                                       <Button 
                                         size="sm" 
@@ -796,6 +835,19 @@ export function IssuerDashboard() {
                                           setIsVerifying(addr);
                                           try {
                                             await verifyStudentAtUniversity(addr);
+                                            // If there's a DB match but no address linked, update the DB record
+                                            if (dbMatch && !dbMatch.studentAddress) {
+                                              await fetch('/api/students', {
+                                                method: 'POST',
+                                                headers: { 'Content-Type': 'application/json' },
+                                                body: JSON.stringify({ 
+                                                  id: dbMatch.id, // The backend handles updates if ID is provided
+                                                  studentAddress: addr,
+                                                  issuerAddress: account 
+                                                })
+                                              });
+                                              fetchDbStudents();
+                                            }
                                           } catch (err) {
                                             console.error(err);
                                           } finally {
@@ -812,7 +864,12 @@ export function IssuerDashboard() {
                                       variant="outline" 
                                       className="text-[10px] font-bold uppercase tracking-wider h-8 border-slate-200"
                                       onClick={() => {
-                                        setFormData({...formData, studentAddress: addr, studentName: student.name});
+                                        setFormData({
+                                          ...formData, 
+                                          studentAddress: addr, 
+                                          studentName: student.name,
+                                          internalRef: dbMatch?.internalRef || student.studentId || ''
+                                        });
                                         setActiveTab('issue');
                                       }}
                                     >

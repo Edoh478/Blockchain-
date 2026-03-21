@@ -299,6 +299,49 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // --- Auto-recognition from Backend ---
+  useEffect(() => {
+    const checkBackendProfile = async () => {
+      if (!account) return;
+      
+      try {
+        const response = await fetch(`/api/students/profile/${account}`);
+        if (response.ok) {
+          const dbStudent = await response.json();
+          
+          // If the student is found in the backend DB, auto-populate their profile in the Web3 state
+          // but only if they haven't already registered their full profile on-chain/in-mock-state
+          setRegisteredStudents(prev => {
+            if (prev[account.toLowerCase()]) return prev;
+            
+            return {
+              ...prev,
+              [account.toLowerCase()]: {
+                name: dbStudent.name,
+                email: dbStudent.email || '',
+                studentId: dbStudent.internalRef,
+                bio: 'Pre-registered student from institution records.',
+                registeredUniversities: [dbStudent.issuerAddress.toLowerCase()],
+                verifiedByUniversities: { [dbStudent.issuerAddress.toLowerCase()]: true }
+              }
+            };
+          });
+          
+          addAuditLog({
+            action: 'Student Auto-Recognized',
+            details: `Student ${dbStudent.name} was automatically recognized from institution records.`,
+            actor: account,
+            type: 'info'
+          });
+        }
+      } catch (err) {
+        console.error("Failed to check backend profile:", err);
+      }
+    };
+
+    checkBackendProfile();
+  }, [account]);
+
   // --- Mock Smart Contract Methods ---
   
   const registerIssuer = async (address: string, data: {
