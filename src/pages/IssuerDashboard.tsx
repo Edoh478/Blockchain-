@@ -63,9 +63,12 @@ export function IssuerDashboard() {
   const [filterType, setFilterType] = useState<CredentialType | 'All'>('All');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isVerifying, setIsVerifying] = useState<string | null>(null);
+  const [issueStudentSearch, setIssueStudentSearch] = useState('');
+  const [issueDegreeSearch, setIssueDegreeSearch] = useState('');
+  const [showStudentResults, setShowStudentResults] = useState(false);
+  const [showDegreeResults, setShowDegreeResults] = useState(false);
 
   const issuerData = account ? registeredIssuers[account] : null;
-  const status = issuerData?.status;
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -339,6 +342,16 @@ export function IssuerDashboard() {
     revoked: issuedCreds.filter(c => c.isRevoked).length,
     students: new Set(issuedCreds.map(c => c.studentAddress)).size
   };
+
+  const filteredIssueStudents = Object.entries(registeredStudents as Record<string, StudentProfile>)
+    .filter(([addr, s]) => 
+      s.name.toLowerCase().includes(issueStudentSearch.toLowerCase()) || 
+      addr.toLowerCase().includes(issueStudentSearch.toLowerCase()) ||
+      s.studentId?.toLowerCase().includes(issueStudentSearch.toLowerCase())
+    );
+
+  const filteredIssueDegrees = Array.from(new Set(enrichedCreds.map(c => c.data?.degree).filter(Boolean)))
+    .filter(d => d?.toLowerCase().includes(issueDegreeSearch.toLowerCase()));
 
   return (
     <div className="flex h-[calc(100vh-4rem)] -mx-4 sm:-mx-6 lg:-mx-8 overflow-hidden bg-slate-50 relative">
@@ -651,6 +664,132 @@ export function IssuerDashboard() {
                       {type}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* Search Helpers */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                    <Search className="h-4 w-4 text-slate-400" />
+                  </div>
+                  <Input 
+                    placeholder="Search registered students..." 
+                    className="pl-10 bg-white border-slate-200"
+                    value={issueStudentSearch}
+                    onChange={(e) => {
+                      setIssueStudentSearch(e.target.value);
+                      setShowStudentResults(true);
+                    }}
+                    onFocus={() => setShowStudentResults(true)}
+                  />
+                  <AnimatePresence>
+                    {showStudentResults && issueStudentSearch && (
+                      <motion.div 
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-60 overflow-y-auto"
+                      >
+                        {filteredIssueStudents.length > 0 ? (
+                          filteredIssueStudents.map(([addr, student]) => (
+                            <button
+                              key={addr}
+                              className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
+                              onClick={() => {
+                                setFormData({
+                                  ...formData,
+                                  studentAddress: addr,
+                                  studentName: student.name
+                                });
+                                setIssueStudentSearch('');
+                                setShowStudentResults(false);
+                              }}
+                            >
+                              <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center">
+                                <User className="w-4 h-4 text-indigo-600" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                                <p className="text-[10px] text-slate-500">{shortenAddress(addr)} {student.studentId ? `• ${student.studentId}` : ''}</p>
+                              </div>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-sm text-slate-500 italic">No matching students found.</div>
+                        )}
+                        <div className="p-2 bg-slate-50 border-t border-slate-100">
+                          <button 
+                            className="w-full text-[10px] font-bold text-indigo-600 uppercase tracking-wider py-1"
+                            onClick={() => setShowStudentResults(false)}
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+                    <GraduationCap className="h-4 w-4 text-slate-400" />
+                  </div>
+                  <Input 
+                    placeholder="Search degree titles..." 
+                    className="pl-10 bg-white border-slate-200"
+                    value={issueDegreeSearch}
+                    onChange={(e) => {
+                      setIssueDegreeSearch(e.target.value);
+                      setShowDegreeResults(true);
+                    }}
+                    onFocus={() => setShowDegreeResults(true)}
+                  />
+                  <AnimatePresence>
+                    {showDegreeResults && issueDegreeSearch && (
+                      <motion.div 
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-60 overflow-y-auto"
+                      >
+                        {filteredIssueDegrees.length > 0 ? (
+                          filteredIssueDegrees.map((degree) => (
+                            <button
+                              key={degree}
+                              className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
+                              onClick={() => {
+                                setFormData({
+                                  ...formData,
+                                  degree: degree || ''
+                                });
+                                setIssueDegreeSearch('');
+                                setShowDegreeResults(false);
+                              }}
+                            >
+                              <div className="w-8 h-8 rounded-full bg-amber-50 flex items-center justify-center">
+                                <ScrollText className="w-4 h-4 text-amber-600" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-slate-900">{degree}</p>
+                                <p className="text-[10px] text-slate-500">Previously issued title</p>
+                              </div>
+                            </button>
+                          ))
+                        ) : (
+                          <div className="px-4 py-3 text-sm text-slate-500 italic">No matching titles found.</div>
+                        )}
+                        <div className="p-2 bg-slate-50 border-t border-slate-100">
+                          <button 
+                            className="w-full text-[10px] font-bold text-indigo-600 uppercase tracking-wider py-1"
+                            onClick={() => setShowDegreeResults(false)}
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
 

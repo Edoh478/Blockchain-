@@ -9,11 +9,11 @@ import {
   ShieldAlert, Check, X, Building2, Menu, XCircle, Search, Settings, 
   Activity, FileText, AlertTriangle, CheckCircle2, SlidersHorizontal, 
   PauseCircle, GraduationCap, ExternalLink, UserCheck, History, Info,
-  ChevronRight, ArrowLeft, Globe, MapPin, Mail
+  ChevronRight, ArrowLeft, Globe, MapPin, Mail, Code2, Cpu
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 
-type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer';
+type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract';
 
 export function AdminDashboard() {
   const { account, registeredIssuers, credentials, ipfsStorage, registeredStudents, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer } = useWeb3();
@@ -83,6 +83,7 @@ export function AdminDashboard() {
     { id: 'manage', label: 'Managing Institutions', icon: Building2 },
     { id: 'explorer', label: 'University Explorer', icon: Search },
     { id: 'audit', label: 'Auditing University', icon: Activity },
+    { id: 'contract', label: 'Smart Contract', icon: Code2 },
     { id: 'progress', label: 'Validation Progress', icon: SlidersHorizontal },
     { id: 'settings', label: 'Settings', icon: Settings },
   ] as const;
@@ -452,6 +453,112 @@ export function AdminDashboard() {
                 </div>
               </div>
             )}
+          </div>
+        );
+      case 'contract':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-1 border-slate-200 shadow-sm">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                  <CardTitle className="text-lg flex items-center">
+                    <Cpu className="w-5 h-5 mr-2 text-indigo-600" /> Contract Status
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-6 space-y-4">
+                  <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-xl">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-emerald-700 uppercase">Status</span>
+                      <Badge className="bg-emerald-500">ACTIVE</Badge>
+                    </div>
+                    <p className="text-xs text-emerald-600">The CredentialRegistry contract is deployed and enforcing platform rules.</p>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Contract Address</p>
+                      <code className="text-[10px] block p-2 bg-slate-100 rounded border border-slate-200 break-all">
+                        0x71C7656EC7ab88b098defB751B7401B5f6d8976F
+                      </code>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Network</p>
+                      <p className="text-sm font-medium text-slate-700">Ethereum Mainnet (Simulated)</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Compiler Version</p>
+                      <p className="text-sm font-medium text-slate-700">solc v0.8.19</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-2 border-slate-200 shadow-sm">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                  <CardTitle className="text-lg flex items-center">
+                    <Code2 className="w-5 h-5 mr-2 text-indigo-600" /> Source Code (CredentialRegistry.sol)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="bg-slate-900 p-4 overflow-x-auto max-h-[500px] overflow-y-auto">
+                    <pre className="text-[10px] text-indigo-300 font-mono leading-relaxed">
+{`// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+contract CredentialRegistry {
+    address public admin;
+
+    struct Issuer {
+        string name;
+        bool isApproved;
+        bool isSuspended;
+    }
+
+    struct Credential {
+        address issuer;
+        address student;
+        string ipfsHash;
+        uint256 timestamp;
+        bool isRevoked;
+    }
+
+    mapping(address => Issuer) public issuers;
+    mapping(bytes32 => Credential) public credentials;
+    
+    // Rules enforced by the Smart Contract:
+    // 1. Only Admin can verify universities
+    // 2. Only Verified Universities can issue degrees
+    // 3. Degrees are permanent and linked to issuer
+
+    modifier onlyAdmin() {
+        require(msg.sender == admin, "Only admin can perform this action");
+        _;
+    }
+
+    modifier onlyApprovedIssuer() {
+        require(issuers[msg.sender].isApproved && !issuers[msg.sender].isSuspended, "Not authorized");
+        _;
+    }
+
+    constructor() {
+        admin = msg.sender;
+    }
+
+    function approveIssuer(address _issuer) public onlyAdmin {
+        issuers[_issuer].isApproved = true;
+    }
+
+    function issueCredential(address _student, string memory _ipfsHash) public onlyApprovedIssuer returns (bytes32) {
+        bytes32 hash = keccak256(abi.encodePacked(msg.sender, _student, _ipfsHash, block.timestamp));
+        credentials[hash] = Credential(msg.sender, _student, _ipfsHash, block.timestamp, false);
+        return hash;
+    }
+}`}
+                    </pre>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         );
       case 'audit':
