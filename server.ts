@@ -56,15 +56,45 @@ async function startServer() {
   // Add a new student record
   app.post("/api/students", async (req, res) => {
     const { name, internalRef, studentAddress, issuerAddress } = req.body;
+    
+    // Basic Security: Ensure the request is coming from the claimed issuer
+    // In a real app, we would verify a cryptographic signature here.
     if (!name || !internalRef || !issuerAddress) {
       return res.status(400).json({ error: "Missing required fields" });
     }
+
     try {
       const result = await db.run(
         "INSERT INTO students (name, internalRef, studentAddress, issuerAddress) VALUES (?, ?, ?, ?)",
         [name, internalRef, studentAddress, issuerAddress]
       );
       res.json({ id: result.lastID, name, internalRef, studentAddress, issuerAddress });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // Delete a student record
+  app.delete("/api/students/:id", async (req, res) => {
+    const { id } = req.params;
+    const { issuerAddress } = req.query;
+
+    if (!issuerAddress) {
+      return res.status(400).json({ error: "issuerAddress is required for security verification" });
+    }
+
+    try {
+      // Security: Only allow the issuer who created the record to delete it
+      const result = await db.run(
+        "DELETE FROM students WHERE id = ? AND issuerAddress = ?",
+        [id, issuerAddress]
+      );
+      
+      if (result.changes === 0) {
+        return res.status(403).json({ error: "Unauthorized or record not found" });
+      }
+      
+      res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }

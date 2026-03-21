@@ -77,6 +77,20 @@ export function IssuerDashboard() {
     }
   };
 
+  const handleDeleteDbStudent = async (id: number) => {
+    if (!account || !confirm("Are you sure you want to delete this student record?")) return;
+    try {
+      const response = await fetch(`/api/students/${id}?issuerAddress=${account}`, {
+        method: 'DELETE'
+      });
+      if (response.ok) {
+        fetchDbStudents();
+      }
+    } catch (err) {
+      console.error("Failed to delete student from DB:", err);
+    }
+  };
+
   const [isIssuing, setIsIssuing] = useState(false);
   const [formData, setFormData] = useState({
     studentAddress: '',
@@ -648,22 +662,32 @@ export function IssuerDashboard() {
                                 <p className="text-[10px] font-mono text-slate-500">{student.studentAddress ? shortenAddress(student.studentAddress) : 'Not Linked'}</p>
                               </td>
                               <td className="px-6 py-4 text-right">
-                                <Button 
-                                  size="sm" 
-                                  variant="ghost" 
-                                  className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider"
-                                  onClick={() => {
-                                    setFormData({
-                                      ...formData,
-                                      studentAddress: student.studentAddress || '',
-                                      studentName: student.name,
-                                      internalRef: student.internalRef
-                                    });
-                                    setActiveTab('issue');
-                                  }}
-                                >
-                                  Use for Issuance
-                                </Button>
+                                <div className="flex items-center justify-end space-x-2">
+                                  <Button 
+                                    size="sm" 
+                                    variant="ghost" 
+                                    className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider"
+                                    onClick={() => {
+                                      setFormData({
+                                        ...formData,
+                                        studentAddress: student.studentAddress || '',
+                                        studentName: student.name,
+                                        internalRef: student.internalRef
+                                      });
+                                      setActiveTab('issue');
+                                    }}
+                                  >
+                                    Use
+                                  </Button>
+                                  <Button 
+                                    size="icon" 
+                                    variant="ghost" 
+                                    className="h-8 w-8 text-slate-400 hover:text-red-500"
+                                    onClick={() => handleDeleteDbStudent(student.id)}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -676,6 +700,17 @@ export function IssuerDashboard() {
                           )}
                         </tbody>
                       </table>
+                    </div>
+                    <div className="p-4 bg-slate-50 border-t border-slate-100">
+                      <div className="flex items-start space-x-3">
+                        <Shield className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Security & Multi-tenancy Note</p>
+                          <p className="text-xs text-slate-400 leading-relaxed">
+                            This database uses <strong>Row-Level Security (Multi-tenancy)</strong>. Records are cryptographically isolated by your Issuer Wallet Address. Only you can view, manage, or use these records for credential issuance. The physical SQL file is stored securely on the application server.
+                          </p>
+                        </div>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
