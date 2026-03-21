@@ -9,12 +9,12 @@ import {
   Building2, Plus, CheckCircle2, AlertCircle, XCircle, 
   LayoutDashboard, FileBadge, Users, Palette, Search, 
   GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
-  Shield, Key, Lock, User, UserCheck, Clock
+  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
-type TabType = 'dashboard' | 'issue' | 'records' | 'designer' | 'audit' | 'candidates';
+type TabType = 'dashboard' | 'issue' | 'records' | 'designer' | 'audit' | 'candidates' | 'database';
 type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate';
 
 export function IssuerDashboard() {
@@ -38,7 +38,44 @@ export function IssuerDashboard() {
     if (account && !walletAddress) {
       setWalletAddress(account);
     }
+    if (account) {
+      fetchDbStudents();
+    }
   }, [account]);
+
+  const fetchDbStudents = async () => {
+    if (!account) return;
+    setIsDbLoading(true);
+    try {
+      const response = await fetch(`/api/students?issuerAddress=${account}`);
+      if (response.ok) {
+        const data = await response.json();
+        setDbStudents(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch students from DB:", err);
+    } finally {
+      setIsDbLoading(false);
+    }
+  };
+
+  const handleAddDbStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!account || !newDbStudent.name || !newDbStudent.internalRef) return;
+    try {
+      const response = await fetch('/api/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...newDbStudent, issuerAddress: account })
+      });
+      if (response.ok) {
+        setNewDbStudent({ name: '', internalRef: '', studentAddress: '' });
+        fetchDbStudents();
+      }
+    } catch (err) {
+      console.error("Failed to add student to DB:", err);
+    }
+  };
 
   const [isIssuing, setIsIssuing] = useState(false);
   const [formData, setFormData] = useState({
@@ -67,6 +104,9 @@ export function IssuerDashboard() {
   const [issueDegreeSearch, setIssueDegreeSearch] = useState('');
   const [showStudentResults, setShowStudentResults] = useState(false);
   const [showDegreeResults, setShowDegreeResults] = useState(false);
+  const [dbStudents, setDbStudents] = useState<any[]>([]);
+  const [isDbLoading, setIsDbLoading] = useState(false);
+  const [newDbStudent, setNewDbStudent] = useState({ name: '', internalRef: '', studentAddress: '' });
 
   const issuerData = account ? registeredIssuers[account] : null;
 
@@ -392,6 +432,7 @@ export function IssuerDashboard() {
         </div>
         <div className="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
           <SidebarItem icon={LayoutDashboard} label="Dashboard" active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setIsSidebarOpen(false); }} />
+          <SidebarItem icon={Database} label="Student Database (SQL)" active={activeTab === 'database'} onClick={() => { setActiveTab('database'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={UserCheck} label="Candidates" active={activeTab === 'candidates'} onClick={() => { setActiveTab('candidates'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Plus} label="Issue Credential" active={activeTab === 'issue'} onClick={() => { setActiveTab('issue'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Users} label="Manage Records" active={activeTab === 'records'} onClick={() => { setActiveTab('records'); setIsSidebarOpen(false); }} />
@@ -512,6 +553,129 @@ export function IssuerDashboard() {
                           Students must register their profiles in their dashboard before they appear here for quick selection.
                         </p>
                       </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'database' && (
+            <motion.div key="database" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900">Student Database (SQL)</h1>
+                  <p className="text-slate-500 mt-1">Manage your internal student records using a SQL database (XAMPP-style).</p>
+                </div>
+                <div className="flex items-center space-x-2 bg-indigo-50 text-indigo-700 px-4 py-2 rounded-full border border-indigo-100 text-sm font-medium">
+                  <Database className="w-4 h-4" />
+                  <span>SQLite Active</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <Card className="lg:col-span-1 border-slate-200 shadow-sm">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                    <CardTitle className="text-lg flex items-center">
+                      <Plus className="w-5 h-5 mr-2 text-indigo-600" /> Add New Record
+                    </CardTitle>
+                    <CardDescription>Insert a new student into the SQL database.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="pt-6">
+                    <form onSubmit={handleAddDbStudent} className="space-y-4">
+                      <div className="space-y-2">
+                        <label className="text-sm font-semibold text-slate-900">Student Name</label>
+                        <Input 
+                          placeholder="John Smith" 
+                          value={newDbStudent.name}
+                          onChange={e => setNewDbStudent({...newDbStudent, name: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-semibold text-slate-900">Internal Reference ID</label>
+                        <Input 
+                          placeholder="SIS-2026-001" 
+                          value={newDbStudent.internalRef}
+                          onChange={e => setNewDbStudent({...newDbStudent, internalRef: e.target.value})}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-semibold text-slate-900">Wallet Address (Optional)</label>
+                        <Input 
+                          placeholder="0x..." 
+                          value={newDbStudent.studentAddress}
+                          onChange={e => setNewDbStudent({...newDbStudent, studentAddress: e.target.value})}
+                          className="font-mono text-xs"
+                        />
+                      </div>
+                      <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700">
+                        <Save className="w-4 h-4 mr-2" /> Save to Database
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+
+                <Card className="lg:col-span-2 border-slate-200 shadow-sm">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                    <CardTitle className="text-lg flex items-center">
+                      <History className="w-5 h-5 mr-2 text-indigo-600" /> Database Records
+                    </CardTitle>
+                    <CardDescription>Current records stored in the SQL database file.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-slate-50/50 border-b border-slate-100">
+                            <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student Name</th>
+                            <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Internal Ref</th>
+                            <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wallet Address</th>
+                            <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {dbStudents.map((student) => (
+                            <tr key={student.id} className="hover:bg-slate-50/50 transition-colors">
+                              <td className="px-6 py-4">
+                                <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                              </td>
+                              <td className="px-6 py-4">
+                                <Badge variant="outline" className="bg-slate-50 font-mono text-xs">{student.internalRef}</Badge>
+                              </td>
+                              <td className="px-6 py-4">
+                                <p className="text-[10px] font-mono text-slate-500">{student.studentAddress ? shortenAddress(student.studentAddress) : 'Not Linked'}</p>
+                              </td>
+                              <td className="px-6 py-4 text-right">
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost" 
+                                  className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider"
+                                  onClick={() => {
+                                    setFormData({
+                                      ...formData,
+                                      studentAddress: student.studentAddress || '',
+                                      studentName: student.name,
+                                      internalRef: student.internalRef
+                                    });
+                                    setActiveTab('issue');
+                                  }}
+                                >
+                                  Use for Issuance
+                                </Button>
+                              </td>
+                            </tr>
+                          ))}
+                          {dbStudents.length === 0 && (
+                            <tr>
+                              <td colSpan={4} className="px-6 py-12 text-center text-slate-400 italic text-sm">
+                                No records found in the database. Add a student to get started.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
                     </div>
                   </CardContent>
                 </Card>
@@ -691,34 +855,68 @@ export function IssuerDashboard() {
                         exit={{ opacity: 0, y: -10 }}
                         className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-60 overflow-y-auto"
                       >
-                        {filteredIssueStudents.length > 0 ? (
-                          filteredIssueStudents.map(([addr, student]) => (
-                            <button
-                              key={addr}
-                              className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
-                              onClick={() => {
-                                setFormData({
-                                  ...formData,
-                                  studentAddress: addr,
-                                  studentName: student.name
-                                });
-                                setIssueStudentSearch('');
-                                setShowStudentResults(false);
-                              }}
-                            >
-                              <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center">
-                                <User className="w-4 h-4 text-indigo-600" />
-                              </div>
-                              <div>
-                                <p className="text-sm font-bold text-slate-900">{student.name}</p>
-                                <p className="text-[10px] text-slate-500">{shortenAddress(addr)} {student.studentId ? `• ${student.studentId}` : ''}</p>
-                              </div>
-                            </button>
-                          ))
-                        ) : (
+                        {/* SQL DB Results First */}
+                        {dbStudents.filter(s => s.name.toLowerCase().includes(issueStudentSearch.toLowerCase())).length > 0 && (
+                          <div className="p-2 bg-slate-50 text-[9px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">From SQL Database (XAMPP-style)</div>
+                        )}
+                        {dbStudents.filter(s => s.name.toLowerCase().includes(issueStudentSearch.toLowerCase())).map(student => (
+                          <button
+                            key={`db-${student.id}`}
+                            className="w-full text-left px-4 py-3 hover:bg-indigo-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
+                            onClick={() => {
+                              setFormData({
+                                ...formData,
+                                studentAddress: student.studentAddress || '',
+                                studentName: student.name,
+                                internalRef: student.internalRef
+                              });
+                              setIssueStudentSearch('');
+                              setShowStudentResults(false);
+                            }}
+                          >
+                            <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
+                              <Database className="w-4 h-4 text-indigo-600" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                              <p className="text-[10px] text-slate-500">Ref: {student.internalRef} {student.studentAddress ? `• ${shortenAddress(student.studentAddress)}` : ''}</p>
+                            </div>
+                          </button>
+                        ))}
+
+                        {/* Registered Students Results */}
+                        {filteredIssueStudents.length > 0 && (
+                          <div className="p-2 bg-slate-50 text-[9px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 border-t mt-1">From Registered Candidates</div>
+                        )}
+                        {filteredIssueStudents.map(([addr, student]) => (
+                          <button
+                            key={addr}
+                            className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
+                            onClick={() => {
+                              setFormData({
+                                ...formData,
+                                studentAddress: addr,
+                                studentName: student.name
+                              });
+                              setIssueStudentSearch('');
+                              setShowStudentResults(false);
+                            }}
+                          >
+                            <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center">
+                              <User className="w-4 h-4 text-indigo-600" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                              <p className="text-[10px] text-slate-500">{shortenAddress(addr)} {student.studentId ? `• ${student.studentId}` : ''}</p>
+                            </div>
+                          </button>
+                        ))}
+
+                        {dbStudents.filter(s => s.name.toLowerCase().includes(issueStudentSearch.toLowerCase())).length === 0 && filteredIssueStudents.length === 0 && (
                           <div className="px-4 py-3 text-sm text-slate-500 italic">No matching students found.</div>
                         )}
-                        <div className="p-2 bg-slate-50 border-t border-slate-100">
+
+                        <div className="p-2 bg-slate-50 border-t border-slate-100 sticky bottom-0">
                           <button 
                             className="w-full text-[10px] font-bold text-indigo-600 uppercase tracking-wider py-1"
                             onClick={() => setShowStudentResults(false)}
