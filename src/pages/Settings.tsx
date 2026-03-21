@@ -9,26 +9,43 @@ import { User, Mail, Bell, Shield, Key, Wallet, Save, CheckCircle2 } from 'lucid
 import { shortenAddress } from '../lib/utils';
 
 export function Settings() {
-  const { account, registeredIssuers, isAdmin } = useWeb3();
+  const { account, registeredIssuers, registeredStudents, isAdmin, updateIssuer, updateStudent, disconnectWallet } = useWeb3();
+  const [activeTab, setActiveTab] = useState<'profile' | 'notifications' | 'security' | 'api'>('profile');
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const issuerData = account ? registeredIssuers[account] : null;
+  const issuerData = account ? registeredIssuers[account.toLowerCase()] : null;
+  const studentData = account ? registeredStudents[account.toLowerCase()] : null;
+
+  const [formData, setFormData] = useState({
+    name: issuerData?.name || studentData?.name || '',
+    email: issuerData?.contactEmail || studentData?.email || '',
+    bio: studentData?.bio || '',
+  });
 
   let role = 'Student / User';
   if (isAdmin) role = 'System Administrator';
   else if (issuerData?.status === 'approved') role = 'Verified Issuer';
   else if (issuerData?.status === 'pending') role = 'Pending Issuer';
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!account) return;
+    
     setIsSaving(true);
-    // Mock save
-    setTimeout(() => {
-      setIsSaving(false);
+    try {
+      if (issuerData) {
+        await updateIssuer(account, { contactEmail: formData.email });
+      } else if (studentData) {
+        await updateStudent(account, { name: formData.name, email: formData.email, bio: formData.bio });
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    }, 1000);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   if (!account) {
@@ -51,97 +68,235 @@ export function Settings() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Sidebar Navigation for Settings (Mocked visually) */}
+          {/* Sidebar Navigation */}
           <div className="space-y-2">
-            <Button variant="ghost" className="w-full justify-start bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+            <Button 
+              variant="ghost" 
+              className={`w-full justify-start ${activeTab === 'profile' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              onClick={() => setActiveTab('profile')}
+            >
               <User className="w-4 h-4 mr-2" /> Profile
             </Button>
-            <Button variant="ghost" className="w-full justify-start text-slate-600 hover:bg-slate-100">
+            <Button 
+              variant="ghost" 
+              className={`w-full justify-start ${activeTab === 'notifications' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              onClick={() => setActiveTab('notifications')}
+            >
               <Bell className="w-4 h-4 mr-2" /> Notifications
             </Button>
-            <Button variant="ghost" className="w-full justify-start text-slate-600 hover:bg-slate-100">
+            <Button 
+              variant="ghost" 
+              className={`w-full justify-start ${activeTab === 'security' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              onClick={() => setActiveTab('security')}
+            >
               <Shield className="w-4 h-4 mr-2" /> Security
             </Button>
-            <Button variant="ghost" className="w-full justify-start text-slate-600 hover:bg-slate-100">
+            <Button 
+              variant="ghost" 
+              className={`w-full justify-start ${activeTab === 'api' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              onClick={() => setActiveTab('api')}
+            >
               <Key className="w-4 h-4 mr-2" /> API Keys
             </Button>
           </div>
 
           {/* Main Settings Content */}
           <div className="md:col-span-2 space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Profile Information</CardTitle>
-                <CardDescription>Your identity on the BlockCreds network.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSave} className="space-y-6">
-                  <div className="flex items-center space-x-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
-                    <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
-                      <Wallet className="w-8 h-8" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-500">Connected Wallet</p>
-                      <p className="font-mono text-slate-900 font-semibold">{shortenAddress(account)}</p>
-                      <Badge variant="outline" className="mt-1 bg-white">
-                        {role}
-                      </Badge>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-slate-900">Display Name</label>
-                      <Input 
-                        placeholder="e.g. John Doe" 
-                        defaultValue={issuerData?.name || ''}
-                        disabled={!!issuerData} // Issuers can't easily change name without re-verifying
-                      />
-                      {issuerData && (
-                        <p className="text-xs text-slate-500">As a registered issuer, your name is locked to your verified identity.</p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-slate-900">Email Address (Optional)</label>
-                      <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <Input placeholder="john@example.com" type="email" className="pl-9" />
+            {activeTab === 'profile' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Profile Information</CardTitle>
+                    <CardDescription>Your identity on the BlockCreds network.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={handleSave} className="space-y-6">
+                      <div className="flex items-center space-x-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                          <Wallet className="w-8 h-8" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-slate-500">Connected Wallet</p>
+                          <p className="font-mono text-slate-900 font-semibold">{shortenAddress(account)}</p>
+                          <Badge variant="outline" className="mt-1 bg-white">
+                            {role}
+                          </Badge>
+                        </div>
                       </div>
-                      <p className="text-xs text-slate-500">Used for notifications about credential issuance and verification requests.</p>
-                    </div>
-                  </div>
 
-                  <div className="pt-4 border-t border-slate-100 flex justify-end">
-                    <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700" disabled={isSaving}>
-                      {isSaving ? (
-                        'Saving...'
-                      ) : saved ? (
-                        <><CheckCircle2 className="w-4 h-4 mr-2" /> Saved</>
-                      ) : (
-                        <><Save className="w-4 h-4 mr-2" /> Save Changes</>
-                      )}
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-slate-900">Display Name</label>
+                          <Input 
+                            placeholder="e.g. John Doe" 
+                            value={formData.name}
+                            onChange={e => setFormData({...formData, name: e.target.value})}
+                            disabled={!!issuerData}
+                          />
+                          {issuerData && (
+                            <p className="text-xs text-slate-500">As a registered issuer, your name is locked to your verified identity.</p>
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-slate-900">Email Address</label>
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <Input 
+                              placeholder="john@example.com" 
+                              type="email" 
+                              className="pl-9" 
+                              value={formData.email}
+                              onChange={e => setFormData({...formData, email: e.target.value})}
+                            />
+                          </div>
+                          <p className="text-xs text-slate-500">Used for notifications about credential issuance and verification requests.</p>
+                        </div>
+
+                        {studentData && (
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-slate-900">Bio</label>
+                            <Input 
+                              placeholder="Tell us about yourself..." 
+                              value={formData.bio}
+                              onChange={e => setFormData({...formData, bio: e.target.value})}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="pt-4 border-t border-slate-100 flex justify-end">
+                        <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700" disabled={isSaving}>
+                          {isSaving ? (
+                            'Saving...'
+                          ) : saved ? (
+                            <><CheckCircle2 className="w-4 h-4 mr-2" /> Saved</>
+                          ) : (
+                            <><Save className="w-4 h-4 mr-2" /> Save Changes</>
+                          )}
+                        </Button>
+                      </div>
+                    </form>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-red-600 flex items-center">
+                      <Shield className="w-5 h-5 mr-2" /> Danger Zone
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-slate-600 mb-4">
+                      Disconnecting your wallet will clear your current session. You will need to reconnect to access your credentials or issue new ones.
+                    </p>
+                    <Button 
+                      variant="outline" 
+                      className="text-red-600 border-red-200 hover:bg-red-50"
+                      onClick={() => disconnectWallet()}
+                    >
+                      Disconnect Wallet
                     </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-red-600 flex items-center">
-                  <Shield className="w-5 h-5 mr-2" /> Danger Zone
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-slate-600 mb-4">
-                  Disconnecting your wallet will clear your current session. You will need to reconnect to access your credentials or issue new ones.
-                </p>
-                <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50">
-                  Disconnect Wallet
-                </Button>
-              </CardContent>
-            </Card>
+            {activeTab === 'notifications' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Notification Preferences</CardTitle>
+                    <CardDescription>Control how you receive updates from BlockCreds.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {[
+                      { title: 'Credential Issuance', desc: 'Get notified when a new credential is issued to you.' },
+                      { title: 'Verification Requests', desc: 'Get notified when someone requests to verify your credentials.' },
+                      { title: 'System Updates', desc: 'Stay informed about new features and maintenance.' },
+                      { title: 'Security Alerts', desc: 'Important alerts about your account security.' }
+                    ].map((item, i) => (
+                      <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{item.title}</p>
+                          <p className="text-xs text-slate-500">{item.desc}</p>
+                        </div>
+                        <div className="w-10 h-5 bg-indigo-600 rounded-full relative cursor-pointer">
+                          <div className="absolute right-1 top-1 w-3 h-3 bg-white rounded-full shadow-sm" />
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === 'security' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Security Settings</CardTitle>
+                    <CardDescription>Enhance the security of your BlockCreds account.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-100 flex items-start space-x-3">
+                      <Shield className="w-5 h-5 text-indigo-600 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-bold text-indigo-900">Blockchain-Based Security</p>
+                        <p className="text-xs text-indigo-700 mt-1">
+                          Your account is secured by your private key. Never share your seed phrase or private key with anyone.
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">Two-Factor Authentication</p>
+                          <p className="text-xs text-slate-500">Add an extra layer of security to sensitive actions.</p>
+                        </div>
+                        <Button variant="outline" size="sm">Enable</Button>
+                      </div>
+                      <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">Session Timeout</p>
+                          <p className="text-xs text-slate-500">Automatically disconnect after 30 minutes of inactivity.</p>
+                        </div>
+                        <Button variant="outline" size="sm">Configure</Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {activeTab === 'api' && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>API Access</CardTitle>
+                    <CardDescription>Manage API keys for programmatic access to BlockCreds.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                      <div className="flex items-center justify-between mb-4">
+                        <p className="text-sm font-bold text-slate-900">Production API Key</p>
+                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-100">Active</Badge>
+                      </div>
+                      <div className="flex space-x-2">
+                        <Input readOnly value="bk_live_51M8f7G2eR9p0k4j7h2l5m8n1o4p7q0r3s" className="font-mono text-xs bg-white" />
+                        <Button variant="outline" size="sm"><Key className="w-4 h-4" /></Button>
+                      </div>
+                      <p className="text-[10px] text-slate-400 mt-2">Created on Oct 12, 2025</p>
+                    </div>
+
+                    <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
+                      Generate New API Key
+                    </Button>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
           </div>
         </div>
       </motion.div>

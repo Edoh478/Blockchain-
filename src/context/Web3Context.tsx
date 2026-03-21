@@ -92,6 +92,7 @@ interface Web3ContextType {
   rejectIssuer: (address: string) => Promise<void>;
   suspendIssuer: (address: string) => Promise<void>;
   updateIssuer: (address: string, data: any) => Promise<void>;
+  updateStudent: (address: string, data: Partial<StudentProfile>) => Promise<void>;
   issueCredential: (studentAddress: string, data: CredentialData) => Promise<{ hash: string, ipfsHash: string }>;
   uploadToIPFS: (data: CredentialData) => Promise<string>;
   revokeCredential: (hash: string) => Promise<void>;
@@ -99,6 +100,7 @@ interface Web3ContextType {
   getStudentCredentials: (studentAddress: string) => IssuedCredential[];
   verifyStudentAtUniversity: (studentAddress: string) => Promise<void>;
   addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
+  isAdmin: boolean;
 }
 
 const Web3Context = createContext<Web3ContextType | undefined>(undefined);
@@ -475,6 +477,21 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     });
   };
 
+  const updateStudent = async (address: string, data: Partial<StudentProfile>) => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const student = registeredStudents[address.toLowerCase()];
+    setRegisteredStudents(prev => ({
+      ...prev,
+      [address.toLowerCase()]: { ...prev[address.toLowerCase()], ...data }
+    }));
+    addAuditLog({
+      action: 'Student Profile Updated',
+      details: `Student ${student?.name || address} profile was updated.`,
+      actor: address,
+      type: 'info'
+    });
+  };
+
   const uploadToIPFS = async (data: CredentialData) => {
     // Simulate network delay for IPFS upload
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -621,7 +638,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       verifyCredential,
       getStudentCredentials,
       verifyStudentAtUniversity,
-      addAuditLog
+      updateStudent,
+      addAuditLog,
+      isAdmin: account?.toLowerCase() === '0x1234567890123456789012345678901234567890'.toLowerCase()
     }}>
       {children}
     </Web3Context.Provider>
