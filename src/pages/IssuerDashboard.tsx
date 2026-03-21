@@ -9,16 +9,16 @@ import {
   Building2, Plus, CheckCircle2, AlertCircle, XCircle, 
   LayoutDashboard, FileBadge, Users, Palette, Search, 
   GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
-  Shield, Key, Lock, User
+  Shield, Key, Lock, User, UserCheck, Clock
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
-type TabType = 'dashboard' | 'issue' | 'records' | 'designer';
+type TabType = 'dashboard' | 'issue' | 'records' | 'designer' | 'audit' | 'candidates';
 type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate';
 
 export function IssuerDashboard() {
-  const { account, registeredIssuers, registerIssuer, issueCredential, revokeCredential, credentials, ipfsStorage, registeredStudents } = useWeb3();
+  const { account, registeredIssuers, registerIssuer, issueCredential, revokeCredential, credentials, ipfsStorage, registeredStudents, auditLogs, verifyStudentAtUniversity } = useWeb3();
   
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [isRegistering, setIsRegistering] = useState(false);
@@ -53,7 +53,8 @@ export function IssuerDashboard() {
     achievement: '',
     issueDate: '',
     totalCredits: '',
-    courses: [] as { name: string; grade: string; credits: string }[]
+    courses: [] as { name: string; grade: string; credits: string }[],
+    internalRef: ''
   });
   
   const [issueResult, setIssueResult] = useState<{ hash: string, ipfsHash: string } | null>(null);
@@ -61,6 +62,7 @@ export function IssuerDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<CredentialType | 'All'>('All');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isVerifying, setIsVerifying] = useState<string | null>(null);
 
   const issuerData = account ? registeredIssuers[account] : null;
   const status = issuerData?.status;
@@ -102,7 +104,8 @@ export function IssuerDashboard() {
         achievement: '',
         issueDate: '',
         totalCredits: '',
-        courses: []
+        courses: [],
+        internalRef: ''
       });
     } catch (err: any) {
       setError(err.message);
@@ -376,8 +379,10 @@ export function IssuerDashboard() {
         </div>
         <div className="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
           <SidebarItem icon={LayoutDashboard} label="Dashboard" active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setIsSidebarOpen(false); }} />
+          <SidebarItem icon={UserCheck} label="Candidates" active={activeTab === 'candidates'} onClick={() => { setActiveTab('candidates'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Plus} label="Issue Credential" active={activeTab === 'issue'} onClick={() => { setActiveTab('issue'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Users} label="Manage Records" active={activeTab === 'records'} onClick={() => { setActiveTab('records'); setIsSidebarOpen(false); }} />
+          <SidebarItem icon={ShieldCheck} label="Audit Trail" active={activeTab === 'audit'} onClick={() => { setActiveTab('audit'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Palette} label="Certificate Designer" active={activeTab === 'designer'} onClick={() => { setActiveTab('designer'); setIsSidebarOpen(false); }} />
         </div>
         
@@ -501,6 +506,130 @@ export function IssuerDashboard() {
             </motion.div>
           )}
 
+          {activeTab === 'candidates' && (
+            <motion.div key="candidates" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight text-slate-900">Registered Candidates</h1>
+                <p className="text-slate-500 mt-1">Review and verify students who have registered with your institution.</p>
+              </div>
+
+              <Card className="border-slate-200 shadow-sm">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-xl">Student Applications</CardTitle>
+                    <CardDescription>Students who selected {issuerData.name} during registration.</CardDescription>
+                  </div>
+                  <Badge variant="outline" className="bg-white">
+                    {Object.values(registeredStudents as Record<string, StudentProfile>).filter(s => s.registeredUniversities?.includes(account || '')).length} Total
+                  </Badge>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50/50 border-b border-slate-100">
+                          <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student</th>
+                          <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Contact</th>
+                          <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student ID</th>
+                          <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status</th>
+                          <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {Object.entries(registeredStudents as Record<string, StudentProfile>)
+                          .filter(([_, s]) => s.registeredUniversities?.includes(account || ''))
+                          .map(([addr, student]) => {
+                            const isVerified = student.verifiedByUniversities?.[account || ''];
+                            return (
+                              <tr key={addr} className="hover:bg-slate-50/50 transition-colors group">
+                                <td className="px-6 py-4">
+                                  <div className="flex items-center space-x-3">
+                                    {student.avatarUrl ? (
+                                      <img src={student.avatarUrl} alt={student.name} className="w-10 h-10 rounded-full object-cover border border-slate-200" />
+                                    ) : (
+                                      <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center border border-indigo-100">
+                                        <User className="w-5 h-5 text-indigo-600" />
+                                      </div>
+                                    )}
+                                    <div>
+                                      <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                                      <p className="text-[10px] font-mono text-slate-400">{shortenAddress(addr)}</p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-6 py-4">
+                                  <p className="text-sm text-slate-600">{student.email}</p>
+                                </td>
+                                <td className="px-6 py-4">
+                                  <p className="text-sm text-slate-600 font-mono">{student.studentId || 'N/A'}</p>
+                                </td>
+                                <td className="px-6 py-4">
+                                  {isVerified ? (
+                                    <Badge variant="success" className="bg-emerald-50 text-emerald-700 border-emerald-100">
+                                      <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
+                                    </Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-100">
+                                      <Clock className="w-3 h-3 mr-1" /> Pending Review
+                                    </Badge>
+                                  )}
+                                </td>
+                                <td className="px-6 py-4 text-right">
+                                  <div className="flex items-center justify-end space-x-2">
+                                    {!isVerified && (
+                                      <Button 
+                                        size="sm" 
+                                        className="bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold uppercase tracking-wider h-8"
+                                        onClick={async () => {
+                                          setIsVerifying(addr);
+                                          try {
+                                            await verifyStudentAtUniversity(addr);
+                                          } catch (err) {
+                                            console.error(err);
+                                          } finally {
+                                            setIsVerifying(null);
+                                          }
+                                        }}
+                                        disabled={isVerifying === addr}
+                                      >
+                                        {isVerifying === addr ? 'Verifying...' : 'Verify Candidate'}
+                                      </Button>
+                                    )}
+                                    <Button 
+                                      size="sm" 
+                                      variant="outline" 
+                                      className="text-[10px] font-bold uppercase tracking-wider h-8 border-slate-200"
+                                      onClick={() => {
+                                        setFormData({...formData, studentAddress: addr, studentName: student.name});
+                                        setActiveTab('issue');
+                                      }}
+                                    >
+                                      Issue Credential
+                                    </Button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        {Object.values(registeredStudents as Record<string, StudentProfile>).filter(s => s.registeredUniversities?.includes(account || '')).length === 0 && (
+                          <tr>
+                            <td colSpan={5} className="px-6 py-12 text-center">
+                              <div className="flex flex-col items-center justify-center text-slate-400">
+                                <Users className="w-12 h-12 mb-3 opacity-20" />
+                                <p className="text-sm font-medium">No candidates have registered with your institution yet.</p>
+                                <p className="text-xs mt-1">Students must select your university during their registration process.</p>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+
           {activeTab === 'issue' && (
             <motion.div key="issue" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-6xl mx-auto space-y-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -577,6 +706,20 @@ export function IssuerDashboard() {
                             onChange={e => setFormData({...formData, studentName: e.target.value})}
                             required
                           />
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <label className="text-sm font-semibold text-slate-900">Internal Record Reference</label>
+                            <Badge variant="outline" className="text-[9px] font-bold uppercase tracking-wider bg-slate-50">Audit Evidence</Badge>
+                          </div>
+                          <Input 
+                            placeholder="e.g. SIS-2026-XF92 (Internal University ID)" 
+                            value={formData.internalRef} 
+                            onChange={e => setFormData({...formData, internalRef: e.target.value})}
+                            className="bg-slate-50/50"
+                          />
+                          <p className="text-[10px] text-slate-400">Linking this to your internal Student Information System (SIS) provides verifiable evidence for audits.</p>
                         </div>
 
                         {/* Type-Specific Fields */}
@@ -912,6 +1055,135 @@ export function IssuerDashboard() {
                   </table>
                 </div>
               </Card>
+            </motion.div>
+          )}
+
+          {activeTab === 'audit' && (
+            <motion.div key="audit" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900">University Audit Trail</h1>
+                  <p className="text-slate-500 mt-1">A transparent, immutable record of all institutional actions on the blockchain.</p>
+                </div>
+                <div className="flex items-center space-x-2 bg-indigo-50 text-indigo-700 px-4 py-2 rounded-full border border-indigo-100 text-sm font-medium">
+                  <Shield className="w-4 h-4" />
+                  <span>Blockchain Verified</span>
+                </div>
+              </div>
+
+              <Card className="border-slate-200 shadow-sm overflow-hidden">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-lg">Action History</CardTitle>
+                      <CardDescription>Chronological log of all events related to your institution.</CardDescription>
+                    </div>
+                    <Button variant="outline" size="sm" className="text-xs">
+                      <Search className="w-3.5 h-3.5 mr-2" /> Export Logs
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50/30 border-b border-slate-100">
+                          <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Timestamp</th>
+                          <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Action</th>
+                          <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Details</th>
+                          <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Actor</th>
+                          <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {auditLogs.filter(log => log.actor === account || log.actor === 'Admin' || log.actor === 'System').map((log) => (
+                          <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                              {new Date(log.timestamp).toLocaleString()}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              <span className="text-sm font-bold text-slate-900">{log.action}</span>
+                            </td>
+                            <td className="px-6 py-4 text-sm text-slate-600 max-w-md">
+                              {log.details}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-slate-500">
+                              {log.actor === 'Admin' || log.actor === 'System' ? log.actor : shortenAddress(log.actor)}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right">
+                              <Badge 
+                                variant={
+                                  log.type === 'success' ? 'success' : 
+                                  log.type === 'danger' ? 'destructive' : 
+                                  log.type === 'warning' ? 'warning' : 'outline'
+                                }
+                                className="text-[10px] uppercase tracking-wider font-bold"
+                              >
+                                {log.type === 'success' ? 'Confirmed' : 
+                                 log.type === 'danger' ? 'Failed' : 
+                                 log.type === 'warning' ? 'Alert' : 'Info'}
+                              </Badge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Card className="bg-indigo-600 text-white border-none shadow-indigo-200 shadow-lg">
+                  <CardContent className="p-6">
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-white/20 p-3 rounded-xl">
+                        <ShieldCheck className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <p className="text-indigo-100 text-xs font-bold uppercase tracking-wider">Audit Integrity</p>
+                        <h3 className="text-xl font-bold">Immutable</h3>
+                      </div>
+                    </div>
+                    <p className="mt-4 text-sm text-indigo-100 leading-relaxed">
+                      Logs are cryptographically linked to blockchain blocks, ensuring they cannot be altered or deleted.
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-slate-900 text-white border-none shadow-slate-200 shadow-lg">
+                  <CardContent className="p-6">
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-white/10 p-3 rounded-xl">
+                        <Search className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">Transparency</p>
+                        <h3 className="text-xl font-bold">Publicly Verifiable</h3>
+                      </div>
+                    </div>
+                    <p className="mt-4 text-sm text-slate-400 leading-relaxed">
+                      Any third party with the transaction hash can verify the authenticity of these actions independently.
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white border-slate-200 shadow-sm">
+                  <CardContent className="p-6">
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-emerald-50 p-3 rounded-xl">
+                        <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+                      </div>
+                      <div>
+                        <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Compliance</p>
+                        <h3 className="text-xl font-bold text-slate-900">Standardized</h3>
+                      </div>
+                    </div>
+                    <p className="mt-4 text-sm text-slate-600 leading-relaxed">
+                      Our audit format follows international academic standards for digital record keeping.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
             </motion.div>
           )}
 

@@ -5,15 +5,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Input } from '../components/ui/input';
-import { ShieldAlert, Check, X, Building2, Menu, XCircle, Search, Settings, Activity, FileText, AlertTriangle, CheckCircle2, SlidersHorizontal, PauseCircle, GraduationCap } from 'lucide-react';
+import { 
+  ShieldAlert, Check, X, Building2, Menu, XCircle, Search, Settings, 
+  Activity, FileText, AlertTriangle, CheckCircle2, SlidersHorizontal, 
+  PauseCircle, GraduationCap, ExternalLink, UserCheck, History, Info,
+  ChevronRight, ArrowLeft, Globe, MapPin, Mail
+} from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 
-type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings';
+type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer';
 
 export function AdminDashboard() {
-  const { account, registeredIssuers, credentials, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer } = useWeb3();
+  const { account, registeredIssuers, credentials, ipfsStorage, registeredStudents, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer } = useWeb3();
   const [activeTab, setActiveTab] = useState<TabType>('approvals');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [selectedIssuerAddress, setSelectedIssuerAddress] = useState<string | null>(null);
   
   // Progress View State
   const [editingProgress, setEditingProgress] = useState<string | null>(null);
@@ -31,12 +37,31 @@ export function AdminDashboard() {
 
   // Audit Stats
   const auditStats = useMemo(() => {
-    const stats: Record<string, number> = {};
+    const stats: Record<string, { count: number, recentCount: number, missingRef: number, unverified: number }> = {};
+    const oneDayAgo = Date.now() - (1000 * 60 * 60 * 24);
+    
     Object.values(credentials).forEach((cred: any) => {
-      stats[cred.issuerAddress] = (stats[cred.issuerAddress] || 0) + 1;
+      if (!stats[cred.issuerAddress]) {
+        stats[cred.issuerAddress] = { count: 0, recentCount: 0, missingRef: 0, unverified: 0 };
+      }
+      stats[cred.issuerAddress].count++;
+      if (cred.timestamp > oneDayAgo) {
+        stats[cred.issuerAddress].recentCount++;
+      }
+      // Check if IPFS data has internalRef
+      const data = ipfsStorage[cred.ipfsHash];
+      if (!data?.internalRef) {
+        stats[cred.issuerAddress].missingRef++;
+      }
+      
+      // Check if student is verified by this university
+      const student = registeredStudents[cred.studentAddress];
+      if (student && !student.verifiedByUniversities?.[cred.issuerAddress]) {
+        stats[cred.issuerAddress].unverified++;
+      }
     });
     return stats;
-  }, [credentials]);
+  }, [credentials, ipfsStorage, registeredStudents]);
 
   if (!account) {
     return (
@@ -56,6 +81,7 @@ export function AdminDashboard() {
   const navItems = [
     { id: 'approvals', label: 'Approving Universities', icon: CheckCircle2 },
     { id: 'manage', label: 'Managing Institutions', icon: Building2 },
+    { id: 'explorer', label: 'University Explorer', icon: Search },
     { id: 'audit', label: 'Auditing University', icon: Activity },
     { id: 'progress', label: 'Validation Progress', icon: SlidersHorizontal },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -180,6 +206,17 @@ export function AdminDashboard() {
                         <p className="text-xs font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded inline-block">{issuer.address}</p>
                       </div>
                       <div className="flex items-center space-x-2">
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="text-indigo-600 hover:bg-indigo-50"
+                          onClick={() => {
+                            setSelectedIssuerAddress(issuer.address);
+                            setActiveTab('explorer');
+                          }}
+                        >
+                          <Search className="w-4 h-4 mr-1" /> View Activity
+                        </Button>
                         {issuer.status === 'approved' && (
                           <Button size="sm" variant="outline" className="text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => suspendIssuer(issuer.address)}>
                             <PauseCircle className="w-4 h-4 mr-1" /> Suspend
@@ -198,46 +235,360 @@ export function AdminDashboard() {
             </CardContent>
           </Card>
         );
-      case 'audit':
+      case 'explorer':
+        const selectedIssuer = selectedIssuerAddress ? registeredIssuers[selectedIssuerAddress] : null;
+        const issuerCredentials = Object.values(credentials as Record<string, any>).filter(c => c.issuerAddress === selectedIssuerAddress);
+        const issuerStudents = Object.entries(registeredStudents as Record<string, any>).filter(([_, s]) => s.registeredUniversities?.includes(selectedIssuerAddress || ''));
+        
         return (
-          <Card className="border-slate-200 shadow-sm">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
-              <CardTitle className="flex items-center text-xl text-slate-800">
-                <Activity className="w-5 h-5 mr-2 text-indigo-600" /> Auditing University
-              </CardTitle>
-              <CardDescription>Review credential issuance activity across all approved institutions.</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-6">
-              {approvedIssuers.length === 0 ? (
-                <div className="text-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                  No approved institutions to audit.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {approvedIssuers.map((issuer) => {
-                    const issuedCount = auditStats[issuer.address] || 0;
-                    return (
-                      <div key={issuer.address} className="p-5 border border-slate-200 rounded-xl bg-white shadow-sm flex flex-col">
-                        <div className="flex items-start justify-between mb-4">
-                          <div>
-                            <h3 className="font-semibold text-lg text-slate-900">{issuer.name}</h3>
-                            <p className="text-xs font-mono text-slate-500 mt-1">{shortenAddress(issuer.address)}</p>
-                          </div>
-                          <div className="bg-indigo-50 p-2 rounded-lg border border-indigo-100">
-                            <GraduationCap className="w-5 h-5 text-indigo-600" />
-                          </div>
+          <div className="space-y-6">
+            {!selectedIssuerAddress ? (
+              <Card className="border-slate-200 shadow-sm">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                  <CardTitle className="flex items-center text-xl text-slate-800">
+                    <Search className="w-5 h-5 mr-2 text-indigo-600" /> University Explorer
+                  </CardTitle>
+                  <CardDescription>Select an institution to view its detailed activity and history.</CardDescription>
+                </CardHeader>
+                <CardContent className="pt-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {processedIssuers.map((issuer) => (
+                      <button
+                        key={issuer.address}
+                        onClick={() => setSelectedIssuerAddress(issuer.address)}
+                        className="flex items-center p-4 border border-slate-200 rounded-xl hover:border-indigo-300 hover:bg-indigo-50/30 transition-all text-left group"
+                      >
+                        <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:bg-white transition-colors mr-3">
+                          <Building2 className="w-5 h-5 text-slate-400 group-hover:text-indigo-600" />
                         </div>
-                        <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-sm text-slate-500 font-medium">Total Credentials Issued</span>
-                          <span className="text-2xl font-bold text-slate-900">{issuedCount}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-slate-900 truncate">{issuer.name}</p>
+                          <p className="text-[10px] font-mono text-slate-500">{shortenAddress(issuer.address)}</p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-400" />
+                      </button>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+                <div className="flex items-center justify-between">
+                  <Button variant="ghost" onClick={() => setSelectedIssuerAddress(null)} className="text-slate-600 hover:text-slate-900">
+                    <ArrowLeft className="w-4 h-4 mr-2" /> Back to Explorer
+                  </Button>
+                  <Badge className={selectedIssuer?.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}>
+                    {selectedIssuer?.status.toUpperCase()}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Institution Profile */}
+                  <Card className="lg:col-span-1 border-slate-200 shadow-sm h-fit">
+                    <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-2">
+                          {selectedIssuer?.logoUrl ? (
+                            <img src={selectedIssuer.logoUrl} alt="" className="w-full h-full object-contain" />
+                          ) : (
+                            <Building2 className="w-6 h-6 text-slate-400" />
+                          )}
+                        </div>
+                        <div>
+                          <CardTitle className="text-lg">{selectedIssuer?.name}</CardTitle>
+                          <CardDescription className="text-[10px] font-mono">{selectedIssuerAddress}</CardDescription>
                         </div>
                       </div>
-                    );
-                  })}
+                    </CardHeader>
+                    <CardContent className="pt-6 space-y-4">
+                      <div className="space-y-3">
+                        <div className="flex items-center text-sm text-slate-600">
+                          <Globe className="w-4 h-4 mr-2 text-slate-400" />
+                          <a href={selectedIssuer?.website} target="_blank" className="text-indigo-600 hover:underline truncate">{selectedIssuer?.website}</a>
+                        </div>
+                        <div className="flex items-center text-sm text-slate-600">
+                          <MapPin className="w-4 h-4 mr-2 text-slate-400" />
+                          <span>{selectedIssuer?.location}</span>
+                        </div>
+                        <div className="flex items-center text-sm text-slate-600">
+                          <Mail className="w-4 h-4 mr-2 text-slate-400" />
+                          <span>{selectedIssuer?.contactEmail}</span>
+                        </div>
+                      </div>
+                      <div className="pt-4 border-t border-slate-100">
+                        <p className="text-xs text-slate-500 leading-relaxed italic">"{selectedIssuer?.description}"</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Activity Stats */}
+                  <div className="lg:col-span-2 space-y-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <Card className="border-slate-200 shadow-sm">
+                        <CardContent className="p-4 flex items-center space-x-4">
+                          <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
+                            <FileText className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase">Credentials</p>
+                            <p className="text-xl font-bold text-slate-900">{issuerCredentials.length}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card className="border-slate-200 shadow-sm">
+                        <CardContent className="p-4 flex items-center space-x-4">
+                          <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                            <UserCheck className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase">Candidates</p>
+                            <p className="text-xl font-bold text-slate-900">{issuerStudents.length}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                      <Card className="border-slate-200 shadow-sm">
+                        <CardContent className="p-4 flex items-center space-x-4">
+                          <div className="p-2 rounded-lg bg-amber-50 text-amber-600">
+                            <History className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase">Audit Score</p>
+                            <p className="text-xl font-bold text-slate-900">{selectedIssuer?.progress || 0}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Recent Issuance */}
+                    <Card className="border-slate-200 shadow-sm">
+                      <CardHeader className="border-b border-slate-100 pb-3">
+                        <CardTitle className="text-sm font-bold flex items-center">
+                          <History className="w-4 h-4 mr-2 text-indigo-600" /> Recent Issuance History
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse">
+                            <thead>
+                              <tr className="bg-slate-50/50 border-b border-slate-100">
+                                <th className="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase">Student</th>
+                                <th className="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase">Credential</th>
+                                <th className="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase">Ref ID</th>
+                                <th className="px-4 py-3 text-[10px] font-bold text-slate-400 uppercase text-right">Date</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {issuerCredentials.length === 0 ? (
+                                <tr>
+                                  <td colSpan={4} className="px-4 py-8 text-center text-slate-400 text-xs italic">No credentials issued yet.</td>
+                                </tr>
+                              ) : (
+                                (issuerCredentials as any[]).sort((a, b) => b.timestamp - a.timestamp).map((cred) => {
+                                  const data = ipfsStorage[cred.ipfsHash];
+                                  return (
+                                    <tr key={cred.hash} className="hover:bg-slate-50/50 transition-colors">
+                                      <td className="px-4 py-3">
+                                        <p className="text-xs font-bold text-slate-900">{data?.studentName}</p>
+                                        <p className="text-[9px] font-mono text-slate-400">{shortenAddress(cred.studentAddress)}</p>
+                                      </td>
+                                      <td className="px-4 py-3">
+                                        <Badge variant="outline" className="text-[9px]">{data?.type || 'Degree'}</Badge>
+                                        <p className="text-[10px] text-slate-600 mt-0.5">{data?.degree}</p>
+                                      </td>
+                                      <td className="px-4 py-3">
+                                        {data?.internalRef ? (
+                                          <code className="text-[9px] bg-slate-100 px-1.5 py-0.5 rounded">{data.internalRef}</code>
+                                        ) : (
+                                          <span className="text-[9px] text-slate-300 italic">N/A</span>
+                                        )}
+                                      </td>
+                                      <td className="px-4 py-3 text-right">
+                                        <p className="text-[10px] text-slate-500">{new Date(cred.timestamp).toLocaleDateString()}</p>
+                                      </td>
+                                    </tr>
+                                  );
+                                })
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Registered Candidates */}
+                    <Card className="border-slate-200 shadow-sm">
+                      <CardHeader className="border-b border-slate-100 pb-3">
+                        <CardTitle className="text-sm font-bold flex items-center">
+                          <UserCheck className="w-4 h-4 mr-2 text-indigo-600" /> Registered Candidates
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4">
+                          {issuerStudents.length === 0 ? (
+                            <p className="col-span-2 text-center py-4 text-slate-400 text-xs italic">No candidates registered with this institution.</p>
+                          ) : (
+                            (issuerStudents as [string, any][]).map(([addr, student]) => {
+                              const isVerified = student.verifiedByUniversities?.[selectedIssuerAddress || ''];
+                              return (
+                                <div key={addr} className="flex items-center p-3 border border-slate-100 rounded-lg bg-slate-50/50">
+                                  <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center mr-3">
+                                    <UserCheck className={`w-4 h-4 ${isVerified ? 'text-emerald-600' : 'text-slate-300'}`} />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-bold text-slate-900 truncate">{student.name}</p>
+                                    <p className="text-[9px] font-mono text-slate-400">{shortenAddress(addr)}</p>
+                                  </div>
+                                  <Badge className={`text-[8px] px-1.5 h-4 ${isVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>
+                                    {isVerified ? 'VERIFIED' : 'PENDING'}
+                                  </Badge>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+              </div>
+            )}
+          </div>
+        );
+      case 'audit':
+        return (
+          <div className="space-y-6">
+            <Card className="border-slate-200 shadow-sm">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                <CardTitle className="flex items-center text-xl text-slate-800">
+                  <Activity className="w-5 h-5 mr-2 text-indigo-600" /> Platform Integrity Audit
+                </CardTitle>
+                <CardDescription>Monitoring issuance patterns to detect potential fraudulent activity.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6">
+                {approvedIssuers.length === 0 ? (
+                  <div className="text-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    No approved institutions to audit.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {approvedIssuers.map((issuer) => {
+                      const stats = auditStats[issuer.address] || { count: 0, recentCount: 0, missingRef: 0, unverified: 0 };
+                      const riskScore = (stats.recentCount > 10 ? 40 : 0) + 
+                                       (stats.count > 0 && (stats.missingRef / stats.count) > 0.5 ? 30 : 0) +
+                                       (stats.unverified > 0 ? 50 : 0);
+                      
+                      return (
+                        <div key={issuer.address} className="p-5 border border-slate-200 rounded-xl bg-white shadow-sm flex flex-col">
+                          <div className="flex items-start justify-between mb-4">
+                            <div>
+                              <h3 className="font-semibold text-lg text-slate-900">{issuer.name}</h3>
+                              <p className="text-xs font-mono text-slate-500 mt-1">{shortenAddress(issuer.address)}</p>
+                            </div>
+                            <div className={`p-2 rounded-lg ${riskScore > 50 ? 'bg-red-50 text-red-600' : riskScore > 20 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                              <ShieldAlert className="w-5 h-5" />
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-4 mb-4">
+                            <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Total Issued</span>
+                              <span className="text-xl font-bold text-slate-900">{stats.count}</span>
+                            </div>
+                            <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                              <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Risk Level</span>
+                              <span className={`text-sm font-bold block ${riskScore > 50 ? 'text-red-600' : riskScore > 20 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                {riskScore > 50 ? 'High Risk' : riskScore > 20 ? 'Medium Risk' : 'Low Risk'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex justify-between text-xs">
+                              <span className="text-slate-500">Evidence Coverage</span>
+                              <span className="font-medium text-slate-700">{stats.count > 0 ? Math.round(((stats.count - stats.missingRef) / stats.count) * 100) : 100}%</span>
+                            </div>
+                            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                              <div 
+                                className="bg-indigo-600 h-full transition-all duration-500" 
+                                style={{ width: `${stats.count > 0 ? ((stats.count - stats.missingRef) / stats.count) * 100 : 100}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="mt-4 pt-4 border-t border-slate-100">
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="w-full text-indigo-600 hover:bg-indigo-50"
+                              onClick={() => {
+                                setSelectedIssuerAddress(issuer.address);
+                                setActiveTab('explorer');
+                              }}
+                            >
+                              Deep Dive Activity
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-slate-200 shadow-sm">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                <CardTitle className="flex items-center text-xl text-slate-800">
+                  <FileText className="w-5 h-5 mr-2 text-indigo-600" /> Recent Issuance Log
+                </CardTitle>
+                <CardDescription>Real-time feed of all credentials minted on the platform.</CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/50 border-b border-slate-100">
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Institution</th>
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student</th>
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Type</th>
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Internal Ref</th>
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Time</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {Object.values(credentials).sort((a: any, b: any) => b.timestamp - a.timestamp).slice(0, 10).map((cred: any) => {
+                        const data = ipfsStorage[cred.ipfsHash];
+                        const issuer = registeredIssuers[cred.issuerAddress];
+                        return (
+                          <tr key={cred.hash} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="px-6 py-4">
+                              <p className="text-sm font-bold text-slate-900">{issuer?.name || shortenAddress(cred.issuerAddress)}</p>
+                            </td>
+                            <td className="px-6 py-4">
+                              <p className="text-sm text-slate-600">{data?.studentName || shortenAddress(cred.studentAddress)}</p>
+                            </td>
+                            <td className="px-6 py-4">
+                              <Badge variant="outline" className="text-[10px]">{data?.type || 'Degree'}</Badge>
+                            </td>
+                            <td className="px-6 py-4">
+                              {data?.internalRef ? (
+                                <code className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-1 rounded border border-emerald-100">{data.internalRef}</code>
+                              ) : (
+                                <span className="text-[10px] text-slate-400 italic">No Reference Provided</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4">
+                              <p className="text-xs text-slate-500">{new Date(cred.timestamp).toLocaleTimeString()}</p>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         );
       case 'progress':
         return (

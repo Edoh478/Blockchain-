@@ -7,7 +7,7 @@ import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
-import { Wallet, Share2, CheckCircle2, XCircle, Copy, ExternalLink, ShieldAlert, GraduationCap, Award, Calendar, FileText, Building2, ShieldCheck, Eye, X, User, Mail, IdCard, Loader2 } from 'lucide-react';
+import { Wallet, Share2, CheckCircle2, XCircle, Copy, ExternalLink, ShieldAlert, GraduationCap, Award, Calendar, FileText, Building2, ShieldCheck, Eye, X, User, Mail, IdCard, Loader2, Search, Clock } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
@@ -17,12 +17,16 @@ export function StudentDashboard() {
   const [previewCred, setPreviewCred] = useState<IssuedCredential | null>(null);
   const [copied, setCopied] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'timeline'>('grid');
   const [studentData, setStudentData] = useState<StudentProfile>({
     name: '',
     email: '',
     studentId: '',
     bio: '',
-    avatarUrl: ''
+    avatarUrl: '',
+    registeredUniversities: []
   });
 
   if (!account) {
@@ -128,6 +132,55 @@ export function StudentDashboard() {
                   />
                 </div>
 
+                <div className="space-y-3">
+                  <label className="text-sm font-bold text-slate-700 flex items-center">
+                    <Building2 className="w-4 h-4 mr-2 text-slate-400" /> Select Your Universities
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[200px] overflow-y-auto p-1">
+                    {Object.entries(registeredIssuers as Record<string, any>)
+                      .filter(([_, issuer]) => issuer.status === 'approved')
+                      .map(([address, issuer]) => (
+                        <div 
+                          key={address}
+                          onClick={() => {
+                            const current = studentData.registeredUniversities || [];
+                            if (current.includes(address)) {
+                              setStudentData({
+                                ...studentData,
+                                registeredUniversities: current.filter(a => a !== address)
+                              });
+                            } else {
+                              setStudentData({
+                                ...studentData,
+                                registeredUniversities: [...current, address]
+                              });
+                            }
+                          }}
+                          className={`flex items-center p-3 rounded-xl border transition-all cursor-pointer ${
+                            (studentData.registeredUniversities || []).includes(address)
+                              ? 'bg-indigo-50 border-indigo-200 ring-1 ring-indigo-200'
+                              : 'bg-white border-slate-200 hover:border-indigo-200'
+                          }`}
+                        >
+                          <div className={`w-4 h-4 rounded border mr-3 flex items-center justify-center transition-colors ${
+                            (studentData.registeredUniversities || []).includes(address)
+                              ? 'bg-indigo-600 border-indigo-600'
+                              : 'bg-white border-slate-300'
+                          }`}>
+                            {(studentData.registeredUniversities || []).includes(address) && (
+                              <CheckCircle2 className="w-3 h-3 text-white" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-slate-900 truncate">{issuer.name}</p>
+                            <p className="text-[10px] text-slate-500 truncate">{issuer.location}</p>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                  <p className="text-[10px] text-slate-400">Select the institutions you are currently or were previously enrolled in.</p>
+                </div>
+
                 <div className="p-4 bg-indigo-50 rounded-xl border border-indigo-100 flex items-start space-x-3">
                   <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
                   <p className="text-xs text-indigo-800 leading-relaxed">
@@ -159,9 +212,21 @@ export function StudentDashboard() {
 
   const myCredentials = getStudentCredentials(account);
 
-  const handleCopy = (hash: string) => {
-    const url = `${window.location.origin}/credential/${hash}`;
-    navigator.clipboard.writeText(url);
+  const filteredCredentials = myCredentials.filter(cred => {
+    const data = ipfsStorage[cred.ipfsHash];
+    const issuer = registeredIssuers[cred.issuerAddress];
+    const matchesSearch = 
+      data?.degree?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      data?.major?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      issuer?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesType = filterType === 'all' || data?.type === filterType;
+    
+    return matchesSearch && matchesType;
+  }).sort((a, b) => b.timestamp - a.timestamp);
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -186,7 +251,15 @@ export function StudentDashboard() {
                 <span className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">{shortenAddress(account)}</span>
               </div>
               <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">{profile.name}</h1>
-              <div className="flex items-center space-x-3 text-slate-500">
+              <div className="flex items-center space-x-2 mt-1">
+                <Badge variant="success" className="bg-emerald-50 text-emerald-700 border-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                  <CheckCircle2 className="w-3 h-3 mr-1" /> Verified Identity
+                </Badge>
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                  <ShieldCheck className="w-3 h-3 mr-1" /> Profile Authorized
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-slate-500 pt-2">
                 <span className="flex items-center text-sm font-medium">
                   <Mail className="w-4 h-4 mr-1.5" /> {profile.email}
                 </span>
@@ -202,18 +275,165 @@ export function StudentDashboard() {
             </div>
           </div>
           
-          <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4 flex items-center space-x-4">
-            <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
-              <Award className="w-6 h-6 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-sm text-slate-500 font-medium">Total Verified</p>
-              <p className="text-2xl font-bold text-slate-900">{myCredentials.filter(c => !c.isRevoked).length}</p>
+          <div className="flex items-center space-x-4">
+            <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => handleCopy(account)}>
+              <Share2 className="w-4 h-4 mr-2 text-indigo-600" /> Share Profile
+            </Button>
+            <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4 flex items-center space-x-4">
+              <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+                <Award className="w-6 h-6 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm text-slate-500 font-medium">Total Verified</p>
+                <p className="text-2xl font-bold text-slate-900">{myCredentials.filter(c => !c.isRevoked).length}</p>
+              </div>
             </div>
           </div>
         </div>
 
-        {myCredentials.length === 0 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-1 space-y-6">
+            <Card className="border-slate-200 shadow-sm overflow-hidden">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                <CardTitle className="text-lg flex items-center">
+                  <User className="w-5 h-5 mr-2 text-indigo-600" /> About Me
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <p className="text-slate-600 text-sm leading-relaxed italic">
+                  "{profile.bio || 'No bio provided.'}"
+                </p>
+                <div className="mt-6 space-y-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-500">Account Status</span>
+                    <span className="font-bold text-emerald-600 flex items-center">
+                      <CheckCircle2 className="w-3 h-3 mr-1" /> Active
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-500">Member Since</span>
+                    <span className="font-bold text-slate-900">March 2026</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-500">Verification Level</span>
+                    <span className="font-bold text-indigo-600">Level 2 (Academic)</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-slate-200 shadow-sm overflow-hidden">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                <CardTitle className="text-lg flex items-center">
+                  <Building2 className="w-5 h-5 mr-2 text-indigo-600" /> My Institutions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  {profile.registeredUniversities?.map(uniAddr => {
+                    const uni = registeredIssuers[uniAddr];
+                    const isVerified = profile.verifiedByUniversities?.[uniAddr];
+                    return (
+                      <div key={uniAddr} className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/30">
+                        <div className="flex items-center space-x-3">
+                          {uni?.logoUrl ? (
+                            <img src={uni.logoUrl} alt={uni.name} className="w-8 h-8 rounded-lg object-cover border border-slate-200" />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200">
+                              <Building2 className="w-4 h-4 text-slate-400" />
+                            </div>
+                          )}
+                          <div>
+                            <p className="text-sm font-bold text-slate-900">{uni?.name || shortenAddress(uniAddr)}</p>
+                            <p className="text-[10px] text-slate-500 font-mono">{shortenAddress(uniAddr)}</p>
+                          </div>
+                        </div>
+                        {isVerified ? (
+                          <Badge variant="success" className="bg-emerald-50 text-emerald-700 border-emerald-100 h-6 px-2 text-[9px] font-bold uppercase tracking-wider">
+                            <CheckCircle2 className="w-2.5 h-2.5 mr-1" /> Verified
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-100 h-6 px-2 text-[9px] font-bold uppercase tracking-wider">
+                            <Clock className="w-2.5 h-2.5 mr-1" /> Pending
+                          </Badge>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {(!profile.registeredUniversities || profile.registeredUniversities.length === 0) && (
+                    <p className="text-xs text-slate-400 italic text-center py-4">No institutions registered yet.</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-slate-200 shadow-sm bg-indigo-600 text-white border-none">
+              <CardContent className="p-6 space-y-4">
+                <div className="bg-white/20 w-12 h-12 rounded-xl flex items-center justify-center">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Privacy Control</h3>
+                  <p className="text-indigo-100 text-sm mt-1">
+                    Your academic records are private by default. Only you can choose who to share them with by providing your unique verification link.
+                  </p>
+                </div>
+                <Button className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold border-none">
+                  Privacy Settings
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="lg:col-span-2 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <h2 className="text-2xl font-bold text-slate-900 flex items-center">
+                <GraduationCap className="w-6 h-6 mr-2 text-indigo-600" /> Academic Journey
+              </h2>
+              <div className="flex items-center space-x-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Input 
+                    placeholder="Search credentials..." 
+                    className="pl-9 h-9 w-48 rounded-lg border-slate-200 text-sm"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                <select 
+                  className="h-9 px-3 rounded-lg border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value)}
+                >
+                  <option value="all">All Types</option>
+                  <option value="Degree">Degree</option>
+                  <option value="Master's Degree">Master's</option>
+                  <option value="Diploma">Diploma</option>
+                  <option value="Transcript">Transcript</option>
+                  <option value="Certificate">Certificate</option>
+                </select>
+                <div className="flex bg-slate-100 p-1 rounded-lg">
+                  <Button 
+                    variant={viewMode === 'grid' ? 'secondary' : 'ghost'} 
+                    size="sm" 
+                    className="h-7 px-2 rounded-md"
+                    onClick={() => setViewMode('grid')}
+                  >
+                    Grid
+                  </Button>
+                  <Button 
+                    variant={viewMode === 'timeline' ? 'secondary' : 'ghost'} 
+                    size="sm" 
+                    className="h-7 px-2 rounded-md"
+                    onClick={() => setViewMode('timeline')}
+                  >
+                    Timeline
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+        {filteredCredentials.length === 0 ? (
           <Card className="border-dashed border-2 border-slate-200 bg-white shadow-sm">
             <CardContent className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-20 h-20 rounded-full bg-slate-50 flex items-center justify-center mb-6 border border-slate-100">
@@ -221,19 +441,13 @@ export function StudentDashboard() {
               </div>
               <h3 className="text-2xl font-semibold text-slate-900 mb-2">No Credentials Found</h3>
               <p className="text-slate-500 max-w-md text-lg">
-                You don't have any credentials issued to this address yet. Provide your address to your institution:
+                We couldn't find any credentials matching your current search or filters.
               </p>
-              <div className="mt-6 bg-slate-50 border border-slate-200 px-4 py-3 rounded-xl flex items-center space-x-3">
-                <code className="text-emerald-600 font-mono text-lg">{shortenAddress(account)}</code>
-                <Button size="icon" variant="ghost" className="hover:bg-slate-200 text-slate-500" onClick={() => handleCopy(account)}>
-                  {copied ? <CheckCircle2 className="w-5 h-5 text-emerald-600" /> : <Copy className="w-5 h-5" />}
-                </Button>
-              </div>
             </CardContent>
           </Card>
-        ) : (
+        ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {myCredentials.map((cred) => {
+            {filteredCredentials.map((cred) => {
               const data = ipfsStorage[cred.ipfsHash];
               const issuer = registeredIssuers[cred.issuerAddress];
               
@@ -258,7 +472,11 @@ export function StudentDashboard() {
                     {/* Header */}
                     <div className="text-center mb-6">
                       <div className="flex justify-center mb-3">
-                        <Building2 className="w-8 h-8 text-indigo-600/40" />
+                        {issuer?.logoUrl ? (
+                          <img src={issuer.logoUrl} alt={issuer.name} className="w-10 h-10 object-contain rounded-lg border border-slate-100 p-1" />
+                        ) : (
+                          <Building2 className="w-8 h-8 text-indigo-600/40" />
+                        )}
                       </div>
                       <p className="text-[10px] font-serif font-bold text-slate-400 uppercase tracking-[0.2em] mb-1">
                         {issuer?.name || 'Unknown Institution'}
@@ -270,7 +488,7 @@ export function StudentDashboard() {
                     <div className="flex-1 text-center space-y-4">
                       <div className="space-y-1">
                         <p className="text-[10px] font-serif italic text-slate-500">
-                          {data?.type === 'Certificate' ? 'Certificate of' : data?.type === 'Transcript' ? 'Academic Record for' : 'Degree of'}
+                          {data?.type === 'Certificate' ? 'Certificate of' : data?.type === 'Transcript' ? 'Academic Record for' : data?.type === "Master's Degree" ? "Master's Degree of" : 'Degree of'}
                         </p>
                         <h2 className="text-xl font-serif font-bold text-slate-900 leading-tight">
                           {data?.type === 'Certificate' ? (data?.achievement || 'Achievement') : (data?.degree || 'Unknown Degree')}
@@ -359,8 +577,63 @@ export function StudentDashboard() {
               );
             })}
           </div>
+        ) : (
+          <div className="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-300 before:to-transparent">
+            {filteredCredentials.map((cred, index) => {
+              const data = ipfsStorage[cred.ipfsHash];
+              const issuer = registeredIssuers[cred.issuerAddress];
+              
+              return (
+                <motion.div 
+                  key={cred.hash}
+                  initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active"
+                >
+                  {/* Dot */}
+                  <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white bg-indigo-600 text-white shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
+                    <GraduationCap className="w-5 h-5" />
+                  </div>
+                  {/* Card */}
+                  <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="flex items-center justify-between mb-2">
+                      <time className="font-mono text-xs font-bold text-indigo-600 uppercase tracking-widest">
+                        {data?.graduationDate || data?.issueDate}
+                      </time>
+                      <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wider">
+                        {data?.type}
+                      </Badge>
+                    </div>
+                    <div className="flex items-start space-x-4">
+                      {issuer?.logoUrl && (
+                        <img src={issuer.logoUrl} alt={issuer.name} className="w-10 h-10 object-contain rounded-lg border border-slate-100 p-1 mt-1" />
+                      )}
+                      <div>
+                        <h3 className="font-bold text-slate-900 text-lg leading-tight">{data?.degree || data?.achievement}</h3>
+                        <p className="text-sm text-slate-500 font-medium">{issuer?.name}</p>
+                        <div className="mt-4 flex items-center space-x-4">
+                          <Button 
+                            variant="link" 
+                            className="p-0 h-auto text-indigo-600 text-xs font-bold uppercase tracking-widest"
+                            onClick={() => setPreviewCred(cred)}
+                          >
+                            View Details
+                          </Button>
+                          <div className="w-1 h-1 bg-slate-300 rounded-full"></div>
+                          <span className="text-xs font-mono text-slate-400">{shortenAddress(cred.hash)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         )}
-      </motion.div>
+      </div>
+    </div>
+  </motion.div>
 
       {/* Preview Modal */}
       <AnimatePresence>

@@ -197,6 +197,80 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
     );
   }
 
+  // Master's Degree Layout
+  if (type === "Master's Degree") {
+    return (
+      <div className="bg-[#0f172a] rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.4)] border-[16px] border-[#1e293b] overflow-hidden relative p-1 max-w-4xl mx-auto">
+        <div className="border-2 border-amber-500/20 p-12 md:p-20 relative">
+          {/* Gold Corner Accents */}
+          <div className="absolute top-4 left-4 w-12 h-12 border-t-2 border-l-2 border-amber-500/40"></div>
+          <div className="absolute top-4 right-4 w-12 h-12 border-t-2 border-r-2 border-amber-500/40"></div>
+          <div className="absolute bottom-4 left-4 w-12 h-12 border-b-2 border-l-2 border-amber-500/40"></div>
+          <div className="absolute bottom-4 right-4 w-12 h-12 border-b-2 border-r-2 border-amber-500/40"></div>
+
+          <div className="text-center space-y-10">
+            <div className="space-y-4">
+              <div className="flex justify-center mb-6">
+                <div className="w-24 h-24 bg-slate-800 rounded-full flex items-center justify-center border-2 border-amber-500/30 shadow-xl overflow-hidden">
+                  {details.issuerLogoUrl ? (
+                    <img src={details.issuerLogoUrl} alt={details.issuerName} className="w-full h-full object-contain p-2" />
+                  ) : (
+                    <Building2 className="w-12 h-12 text-amber-500" />
+                  )}
+                </div>
+              </div>
+              <h2 className="text-3xl md:text-4xl font-serif font-bold text-white uppercase tracking-wider">
+                {details.issuerName}
+              </h2>
+              <div className="flex items-center justify-center space-x-4">
+                <div className="h-px w-20 bg-amber-500/50"></div>
+                <p className="text-sm font-bold text-amber-500 uppercase tracking-[0.4em]">Master of Arts & Sciences</p>
+                <div className="h-px w-20 bg-amber-500/50"></div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              <p className="text-lg font-serif italic text-slate-400">By authority of the Board of Regents and upon recommendation of the Faculty, the degree of</p>
+              <h4 className="text-4xl font-bold text-amber-400 uppercase tracking-wide py-2">
+                {data.degree}
+              </h4>
+              <p className="text-lg font-serif italic text-slate-400">has been conferred upon</p>
+              <h3 className="text-5xl font-serif font-bold text-white py-4 border-b border-slate-800 inline-block px-12">
+                {data.studentName}
+              </h3>
+              <p className="text-lg font-serif italic text-slate-400">who has successfully completed the prescribed course of study in</p>
+              <p className="text-2xl font-medium text-slate-200">{data.major}</p>
+            </div>
+
+            <div className="pt-12 flex justify-between items-end">
+              <div className="text-left space-y-1">
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Date of Graduation</p>
+                <p className="text-white font-serif">{data.graduationDate}</p>
+              </div>
+              <div className="relative">
+                <div className="w-32 h-32 rounded-full border-4 border-amber-500/20 flex items-center justify-center bg-amber-500/5">
+                  <Award className="w-16 h-16 text-amber-500" />
+                </div>
+                <div className="absolute -bottom-2 -right-2 bg-emerald-500 rounded-full p-1.5 shadow-lg">
+                  <ShieldCheck className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <div className="text-right space-y-1">
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Academic Honors</p>
+                <p className="text-white font-serif">GPA: {data.gpa}</p>
+              </div>
+            </div>
+
+            <div className="pt-8 flex items-center justify-center space-x-2 text-[10px] font-mono text-slate-500">
+              <Fingerprint className="w-3 h-3" />
+              <span>Verified Blockchain Record: {shortenAddress(hash)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Diploma Layout
   if (type === 'Diploma') {
     return (
