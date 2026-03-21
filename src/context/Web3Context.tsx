@@ -101,6 +101,7 @@ interface Web3ContextType {
   verifyStudentAtUniversity: (studentAddress: string) => Promise<void>;
   addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
   isAdmin: boolean;
+  setDemoAdmin: (val: boolean) => void;
 }
 
 const Web3Context = createContext<Web3ContextType | undefined>(undefined);
@@ -109,6 +110,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDemoAdmin, setIsDemoAdmin] = useState(false);
 
   // --- Mock Blockchain State ---
   const [registeredIssuers, setRegisteredIssuers] = useState<Record<string, { 
@@ -640,7 +642,8 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       verifyStudentAtUniversity,
       updateStudent,
       addAuditLog,
-      isAdmin: account?.toLowerCase() === '0x1234567890123456789012345678901234567890'.toLowerCase()
+      isAdmin: isDemoAdmin || account?.toLowerCase() === '0x1234567890123456789012345678901234567890'.toLowerCase(),
+      setDemoAdmin: (val: boolean) => setIsDemoAdmin(val)
     }}>
       {children}
     </Web3Context.Provider>

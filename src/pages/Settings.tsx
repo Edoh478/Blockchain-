@@ -14,6 +14,22 @@ export function Settings() {
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  const [notificationSettings, setNotificationSettings] = useState({
+    issuance: true,
+    verification: true,
+    updates: false,
+    security: true
+  });
+
+  const [securitySettings, setSecuritySettings] = useState({
+    twoFactor: false,
+    sessionTimeout: true
+  });
+
+  const [apiKeys, setApiKeys] = useState([
+    { id: '1', name: 'Production API Key', key: 'bk_live_51M8f7G2eR9p0k4j7h2l5m8n1o4p7q0r3s', created: 'Oct 12, 2025', status: 'Active' }
+  ]);
+
   const issuerData = account ? registeredIssuers[account.toLowerCase()] : null;
   const studentData = account ? registeredStudents[account.toLowerCase()] : null;
 
@@ -211,19 +227,22 @@ export function Settings() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {[
-                      { title: 'Credential Issuance', desc: 'Get notified when a new credential is issued to you.' },
-                      { title: 'Verification Requests', desc: 'Get notified when someone requests to verify your credentials.' },
-                      { title: 'System Updates', desc: 'Stay informed about new features and maintenance.' },
-                      { title: 'Security Alerts', desc: 'Important alerts about your account security.' }
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100">
+                      { id: 'issuance', title: 'Credential Issuance', desc: 'Get notified when a new credential is issued to you.' },
+                      { id: 'verification', title: 'Verification Requests', desc: 'Get notified when someone requests to verify your credentials.' },
+                      { id: 'updates', title: 'System Updates', desc: 'Stay informed about new features and maintenance.' },
+                      { id: 'security', title: 'Security Alerts', desc: 'Important alerts about your account security.' }
+                    ].map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100">
                         <div>
                           <p className="text-sm font-bold text-slate-900">{item.title}</p>
                           <p className="text-xs text-slate-500">{item.desc}</p>
                         </div>
-                        <div className="w-10 h-5 bg-indigo-600 rounded-full relative cursor-pointer">
-                          <div className="absolute right-1 top-1 w-3 h-3 bg-white rounded-full shadow-sm" />
-                        </div>
+                        <button 
+                          onClick={() => setNotificationSettings(prev => ({ ...prev, [item.id]: !prev[item.id as keyof typeof prev] }))}
+                          className={`w-10 h-5 rounded-full relative transition-colors duration-200 ${notificationSettings[item.id as keyof typeof notificationSettings] ? 'bg-indigo-600' : 'bg-slate-300'}`}
+                        >
+                          <div className={`absolute top-1 w-3 h-3 bg-white rounded-full shadow-sm transition-all duration-200 ${notificationSettings[item.id as keyof typeof notificationSettings] ? 'right-1' : 'left-1'}`} />
+                        </button>
                       </div>
                     ))}
                   </CardContent>
@@ -255,14 +274,27 @@ export function Settings() {
                           <p className="text-sm font-bold text-slate-900">Two-Factor Authentication</p>
                           <p className="text-xs text-slate-500">Add an extra layer of security to sensitive actions.</p>
                         </div>
-                        <Button variant="outline" size="sm">Enable</Button>
+                        <Button 
+                          variant={securitySettings.twoFactor ? "outline" : "default"} 
+                          size="sm"
+                          onClick={() => setSecuritySettings(prev => ({ ...prev, twoFactor: !prev.twoFactor }))}
+                          className={securitySettings.twoFactor ? "text-red-600 border-red-200" : "bg-indigo-600"}
+                        >
+                          {securitySettings.twoFactor ? 'Disable' : 'Enable'}
+                        </Button>
                       </div>
                       <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg border border-slate-100">
                         <div>
                           <p className="text-sm font-bold text-slate-900">Session Timeout</p>
                           <p className="text-xs text-slate-500">Automatically disconnect after 30 minutes of inactivity.</p>
                         </div>
-                        <Button variant="outline" size="sm">Configure</Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setSecuritySettings(prev => ({ ...prev, sessionTimeout: !prev.sessionTimeout }))}
+                        >
+                          {securitySettings.sessionTimeout ? 'Enabled' : 'Disabled'}
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
@@ -278,19 +310,36 @@ export function Settings() {
                     <CardDescription>Manage API keys for programmatic access to BlockCreds.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="p-4 bg-slate-50 rounded-lg border border-slate-100">
-                      <div className="flex items-center justify-between mb-4">
-                        <p className="text-sm font-bold text-slate-900">Production API Key</p>
-                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-100">Active</Badge>
+                    {apiKeys.map((key) => (
+                      <div key={key.id} className="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <div className="flex items-center justify-between mb-4">
+                          <p className="text-sm font-bold text-slate-900">{key.name}</p>
+                          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-100">{key.status}</Badge>
+                        </div>
+                        <div className="flex space-x-2">
+                          <Input readOnly value={key.key} className="font-mono text-xs bg-white" />
+                          <Button variant="outline" size="sm" onClick={() => {
+                            navigator.clipboard.writeText(key.key);
+                            alert('API Key copied to clipboard');
+                          }}><Key className="w-4 h-4" /></Button>
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-2">Created on {key.created}</p>
                       </div>
-                      <div className="flex space-x-2">
-                        <Input readOnly value="bk_live_51M8f7G2eR9p0k4j7h2l5m8n1o4p7q0r3s" className="font-mono text-xs bg-white" />
-                        <Button variant="outline" size="sm"><Key className="w-4 h-4" /></Button>
-                      </div>
-                      <p className="text-[10px] text-slate-400 mt-2">Created on Oct 12, 2025</p>
-                    </div>
+                    ))}
 
-                    <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
+                    <Button 
+                      className="w-full bg-indigo-600 hover:bg-indigo-700"
+                      onClick={() => {
+                        const newKey = {
+                          id: Math.random().toString(36).substring(7),
+                          name: `API Key ${apiKeys.length + 1}`,
+                          key: `bk_live_${Math.random().toString(36).substring(2, 32)}`,
+                          created: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                          status: 'Active'
+                        };
+                        setApiKeys([...apiKeys, newKey]);
+                      }}
+                    >
                       Generate New API Key
                     </Button>
                   </CardContent>

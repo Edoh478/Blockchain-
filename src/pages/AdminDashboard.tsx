@@ -16,7 +16,7 @@ import { shortenAddress } from '../lib/utils';
 type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract';
 
 export function AdminDashboard() {
-  const { account, registeredIssuers, credentials, ipfsStorage, registeredStudents, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer } = useWeb3();
+  const { account, registeredIssuers, credentials, ipfsStorage, registeredStudents, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer, isAdmin, setDemoAdmin } = useWeb3();
   const [activeTab, setActiveTab] = useState<TabType>('approvals');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedIssuerAddress, setSelectedIssuerAddress] = useState<string | null>(null);
@@ -25,6 +25,44 @@ export function AdminDashboard() {
   const [editingProgress, setEditingProgress] = useState<string | null>(null);
   const [progressValue, setProgressValue] = useState<number>(0);
   const [progressNotes, setProgressNotes] = useState<string>('');
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-50 p-4">
+        <Card className="max-w-md w-full border-red-100 shadow-xl">
+          <CardHeader className="text-center">
+            <div className="mx-auto w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
+              <ShieldAlert className="w-8 h-8 text-red-600" />
+            </div>
+            <CardTitle className="text-2xl font-bold text-slate-900">Access Denied</CardTitle>
+            <CardDescription>
+              This dashboard is restricted to platform administrators only.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <p className="text-sm text-slate-600 mb-6">
+              Your current wallet address is not authorized to access administrative functions.
+            </p>
+            <div className="space-y-3">
+              <Button 
+                className="w-full bg-slate-900 hover:bg-slate-800"
+                onClick={() => window.location.href = '/'}
+              >
+                Return to Home
+              </Button>
+              <Button 
+                variant="outline"
+                className="w-full border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+                onClick={() => setDemoAdmin(true)}
+              >
+                Demo Admin Access
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const issuersList = Object.entries(registeredIssuers).map(([address, data]: [string, any]) => ({
     address,
@@ -449,6 +487,75 @@ export function AdminDashboard() {
                         </div>
                       </CardContent>
                     </Card>
+
+                    {/* Audit & Status History */}
+                    <Card className="border-slate-200 shadow-sm">
+                      <CardHeader className="border-b border-slate-100 pb-3">
+                        <CardTitle className="text-sm font-bold flex items-center">
+                          <Activity className="w-4 h-4 mr-2 text-indigo-600" /> Audit & Status History
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        <div className="divide-y divide-slate-100">
+                          {useWeb3().auditLogs
+                            .filter(log => log.details.includes(selectedIssuer?.name) || log.actor === selectedIssuerAddress)
+                            .slice(0, 5)
+                            .map((log) => (
+                              <div key={log.id} className="p-4 flex items-start space-x-3">
+                                <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${
+                                  log.type === 'success' ? 'bg-emerald-500' :
+                                  log.type === 'danger' ? 'bg-red-500' :
+                                  log.type === 'warning' ? 'bg-amber-500' : 'bg-indigo-500'
+                                }`} />
+                                <div>
+                                  <p className="text-xs font-bold text-slate-900">{log.action}</p>
+                                  <p className="text-[10px] text-slate-500 mt-0.5">{log.details}</p>
+                                  <p className="text-[9px] text-slate-400 mt-1">{new Date(log.timestamp).toLocaleString()}</p>
+                                </div>
+                              </div>
+                            ))
+                          }
+                          {useWeb3().auditLogs.filter(log => log.details.includes(selectedIssuer?.name) || log.actor === selectedIssuerAddress).length === 0 && (
+                            <p className="p-8 text-center text-slate-400 text-xs italic">No specific audit history for this institution.</p>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Revocation History */}
+                    <Card className="border-slate-200 shadow-sm">
+                      <CardHeader className="border-b border-slate-100 pb-3">
+                        <CardTitle className="text-sm font-bold flex items-center">
+                          <AlertTriangle className="w-4 h-4 mr-2 text-red-600" /> Revocation History
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-0">
+                        <div className="divide-y divide-slate-100">
+                          {issuerCredentials.filter(c => c.isRevoked).length === 0 ? (
+                            <p className="p-8 text-center text-slate-400 text-xs italic">No credentials have been revoked by this institution.</p>
+                          ) : (
+                            issuerCredentials.filter(c => c.isRevoked).map((cred) => {
+                              const data = ipfsStorage[cred.ipfsHash];
+                              return (
+                                <div key={cred.hash} className="p-4 flex items-start justify-between">
+                                  <div className="flex items-start space-x-3">
+                                    <div className="mt-1 p-1.5 rounded-lg bg-red-50 text-red-600">
+                                      <XCircle className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                      <p className="text-xs font-bold text-slate-900">{data?.studentName}</p>
+                                      <p className="text-[10px] text-slate-500">{data?.degree}</p>
+                                      <p className="text-[9px] text-slate-400 mt-1">Revoked on {new Date(cred.timestamp).toLocaleDateString()}</p>
+                                    </div>
+                                  </div>
+                                  <Badge variant="outline" className="text-[8px] text-red-600 border-red-200">REVOKED</Badge>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
                 </div>
               </div>
@@ -564,10 +671,43 @@ contract CredentialRegistry {
       case 'audit':
         return (
           <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="border-slate-200 shadow-sm bg-indigo-600 text-white">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <Activity className="w-5 h-5 text-indigo-200" />
+                    <Badge className="bg-indigo-500 text-white border-indigo-400">Live</Badge>
+                  </div>
+                  <p className="text-3xl font-bold">99.9%</p>
+                  <p className="text-xs text-indigo-100 mt-1 uppercase font-bold tracking-wider">Platform Integrity</p>
+                </CardContent>
+              </Card>
+              <Card className="border-slate-200 shadow-sm">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <AlertTriangle className="w-5 h-5 text-amber-500" />
+                    <span className="text-xs font-bold text-slate-400 uppercase">Alerts</span>
+                  </div>
+                  <p className="text-3xl font-bold text-slate-900">2</p>
+                  <p className="text-xs text-slate-500 mt-1 uppercase font-bold tracking-wider">Pending Investigations</p>
+                </CardContent>
+              </Card>
+              <Card className="border-slate-200 shadow-sm">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <ShieldAlert className="w-5 h-5 text-red-500" />
+                    <span className="text-xs font-bold text-slate-400 uppercase">Risk</span>
+                  </div>
+                  <p className="text-3xl font-bold text-slate-900">Low</p>
+                  <p className="text-xs text-slate-500 mt-1 uppercase font-bold tracking-wider">Overall Risk Score</p>
+                </CardContent>
+              </Card>
+            </div>
+
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
                 <CardTitle className="flex items-center text-xl text-slate-800">
-                  <Activity className="w-5 h-5 mr-2 text-indigo-600" /> Platform Integrity Audit
+                  <Activity className="w-5 h-5 mr-2 text-indigo-600" /> Institution Risk Assessment
                 </CardTitle>
                 <CardDescription>Monitoring issuance patterns to detect potential fraudulent activity.</CardDescription>
               </CardHeader>
@@ -609,16 +749,28 @@ contract CredentialRegistry {
                             </div>
                           </div>
 
-                          <div className="space-y-2">
-                            <div className="flex justify-between text-xs">
-                              <span className="text-slate-500">Evidence Coverage</span>
-                              <span className="font-medium text-slate-700">{stats.count > 0 ? Math.round(((stats.count - stats.missingRef) / stats.count) * 100) : 100}%</span>
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <div className="flex justify-between text-xs">
+                                <span className="text-slate-500">Evidence Coverage</span>
+                                <span className="font-medium text-slate-700">{stats.count > 0 ? Math.round(((stats.count - stats.missingRef) / stats.count) * 100) : 100}%</span>
+                              </div>
+                              <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                                <div 
+                                  className="bg-indigo-600 h-full transition-all duration-500" 
+                                  style={{ width: `${stats.count > 0 ? ((stats.count - stats.missingRef) / stats.count) * 100 : 100}%` }}
+                                />
+                              </div>
                             </div>
-                            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                              <div 
-                                className="bg-indigo-600 h-full transition-all duration-500" 
-                                style={{ width: `${stats.count > 0 ? ((stats.count - stats.missingRef) / stats.count) * 100 : 100}%` }}
-                              />
+
+                            <div className="space-y-1.5">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase">Risk Indicators</p>
+                              <div className="flex flex-wrap gap-2">
+                                {stats.recentCount > 10 && <Badge variant="outline" className="text-[9px] text-red-600 border-red-200 bg-red-50">High Velocity</Badge>}
+                                {stats.unverified > 0 && <Badge variant="outline" className="text-[9px] text-amber-600 border-amber-200 bg-amber-50">Unverified Students</Badge>}
+                                {stats.missingRef > 0 && <Badge variant="outline" className="text-[9px] text-slate-600 border-slate-200 bg-slate-50">Missing Internal Refs</Badge>}
+                                {riskScore === 0 && <Badge variant="outline" className="text-[9px] text-emerald-600 border-emerald-200 bg-emerald-50">Clean Record</Badge>}
+                              </div>
                             </div>
                           </div>
 
@@ -646,50 +798,45 @@ contract CredentialRegistry {
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
                 <CardTitle className="flex items-center text-xl text-slate-800">
-                  <FileText className="w-5 h-5 mr-2 text-indigo-600" /> Recent Issuance Log
+                  <FileText className="w-5 h-5 mr-2 text-indigo-600" /> Global Audit Logs
                 </CardTitle>
-                <CardDescription>Real-time feed of all credentials minted on the platform.</CardDescription>
+                <CardDescription>Comprehensive history of all administrative and issuance actions.</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50/50 border-b border-slate-100">
-                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Institution</th>
-                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student</th>
-                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Type</th>
-                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Internal Ref</th>
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Action</th>
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Details</th>
+                        <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Actor</th>
                         <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Time</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {Object.values(credentials).sort((a: any, b: any) => b.timestamp - a.timestamp).slice(0, 10).map((cred: any) => {
-                        const data = ipfsStorage[cred.ipfsHash];
-                        const issuer = registeredIssuers[cred.issuerAddress];
-                        return (
-                          <tr key={cred.hash} className="hover:bg-slate-50/50 transition-colors">
-                            <td className="px-6 py-4">
-                              <p className="text-sm font-bold text-slate-900">{issuer?.name || shortenAddress(cred.issuerAddress)}</p>
-                            </td>
-                            <td className="px-6 py-4">
-                              <p className="text-sm text-slate-600">{data?.studentName || shortenAddress(cred.studentAddress)}</p>
-                            </td>
-                            <td className="px-6 py-4">
-                              <Badge variant="outline" className="text-[10px]">{data?.type || 'Degree'}</Badge>
-                            </td>
-                            <td className="px-6 py-4">
-                              {data?.internalRef ? (
-                                <code className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-1 rounded border border-emerald-100">{data.internalRef}</code>
-                              ) : (
-                                <span className="text-[10px] text-slate-400 italic">No Reference Provided</span>
-                              )}
-                            </td>
-                            <td className="px-6 py-4">
-                              <p className="text-xs text-slate-500">{new Date(cred.timestamp).toLocaleTimeString()}</p>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {(useWeb3().auditLogs || []).map((log) => (
+                        <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="px-6 py-4">
+                            <div className="flex items-center">
+                              <div className={`w-2 h-2 rounded-full mr-2 ${
+                                log.type === 'success' ? 'bg-emerald-500' :
+                                log.type === 'danger' ? 'bg-red-500' :
+                                log.type === 'warning' ? 'bg-amber-500' : 'bg-indigo-500'
+                              }`} />
+                              <span className="text-sm font-bold text-slate-900">{log.action}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4">
+                            <p className="text-xs text-slate-600 max-w-xs truncate">{log.details}</p>
+                          </td>
+                          <td className="px-6 py-4">
+                            <Badge variant="outline" className="text-[10px] font-mono">{shortenAddress(log.actor)}</Badge>
+                          </td>
+                          <td className="px-6 py-4">
+                            <p className="text-xs text-slate-500">{new Date(log.timestamp).toLocaleString()}</p>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -786,30 +933,104 @@ contract CredentialRegistry {
         );
       case 'settings':
         return (
-          <Card className="border-slate-200 shadow-sm">
-            <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
-              <CardTitle className="flex items-center text-xl text-slate-800">
-                <Settings className="w-5 h-5 mr-2 text-indigo-600" /> System Settings
-              </CardTitle>
-              <CardDescription>Configure global platform parameters.</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-6">
-              <div className="p-5 border border-slate-200 rounded-xl bg-white shadow-sm">
-                <h3 className="font-semibold text-lg text-slate-900 mb-2">Admin Account</h3>
-                <p className="text-sm text-slate-500 mb-4">Current administrator wallet address.</p>
-                <div className="bg-slate-50 border border-slate-200 px-4 py-3 rounded-lg font-mono text-sm text-slate-700">
-                  {account}
+          <div className="space-y-6">
+            <Card className="border-slate-200 shadow-sm">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                <CardTitle className="flex items-center text-xl text-slate-800">
+                  <Settings className="w-5 h-5 mr-2 text-indigo-600" /> System Settings
+                </CardTitle>
+                <CardDescription>Configure global platform parameters and administrative controls.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6 space-y-8">
+                {/* Admin Account Section */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-slate-900 flex items-center">
+                      <UserCheck className="w-4 h-4 mr-2 text-indigo-500" /> Administrative Access
+                    </h3>
+                    <div className="p-4 border border-slate-200 rounded-xl bg-slate-50/50">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Current Administrator</p>
+                      <div className="flex items-center justify-between">
+                        <code className="text-xs font-mono text-slate-700 truncate mr-2">{account}</code>
+                        <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">Authorized</Badge>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm" className="w-full">
+                      Transfer Ownership
+                    </Button>
+                  </div>
+
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-slate-900 flex items-center">
+                      <Cpu className="w-4 h-4 mr-2 text-indigo-500" /> Platform Configuration
+                    </h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between p-3 border border-slate-100 rounded-lg bg-white">
+                        <div>
+                          <p className="text-sm font-medium text-slate-800">Maintenance Mode</p>
+                          <p className="text-[10px] text-slate-500">Disable all issuance and registrations</p>
+                        </div>
+                        <div className="w-10 h-5 bg-slate-200 rounded-full relative cursor-pointer">
+                          <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full shadow-sm" />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between p-3 border border-slate-100 rounded-lg bg-white">
+                        <div>
+                          <p className="text-sm font-medium text-slate-800">Public Registration</p>
+                          <p className="text-[10px] text-slate-500">Allow new institutions to apply</p>
+                        </div>
+                        <div className="w-10 h-5 bg-indigo-600 rounded-full relative cursor-pointer">
+                          <div className="absolute right-1 top-1 w-3 h-3 bg-white rounded-full shadow-sm" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="p-5 border border-slate-200 rounded-xl bg-white shadow-sm opacity-60">
-                <h3 className="font-semibold text-lg text-slate-900 mb-2">Smart Contract Address</h3>
-                <p className="text-sm text-slate-500 mb-4">The deployed registry contract (Read-only).</p>
-                <div className="bg-slate-50 border border-slate-200 px-4 py-3 rounded-lg font-mono text-sm text-slate-700">
-                  0x8f3C...4b2A (Simulated)
+
+                {/* Economic Parameters */}
+                <div className="pt-6 border-t border-slate-100">
+                  <h3 className="font-semibold text-slate-900 mb-4 flex items-center">
+                    <SlidersHorizontal className="w-4 h-4 mr-2 text-indigo-500" /> Economic Parameters
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase">Issuance Fee (ETH)</label>
+                      <Input type="number" defaultValue="0.001" step="0.0001" className="h-9" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase">Verification Fee (ETH)</label>
+                      <Input type="number" defaultValue="0" step="0.0001" className="h-9" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase">Platform Royalty (%)</label>
+                      <Input type="number" defaultValue="2.5" step="0.1" className="h-9" />
+                    </div>
+                  </div>
+                  <div className="mt-4 flex justify-end">
+                    <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700">
+                      Update Parameters
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+
+                {/* Security Section */}
+                <div className="pt-6 border-t border-slate-100">
+                  <h3 className="font-semibold text-slate-900 mb-4 flex items-center">
+                    <ShieldAlert className="w-4 h-4 mr-2 text-red-500" /> Emergency Controls
+                  </h3>
+                  <div className="p-4 border border-red-100 bg-red-50/50 rounded-xl flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-red-900">Global Pause</p>
+                      <p className="text-xs text-red-700">Immediately freeze all contract interactions in case of exploit.</p>
+                    </div>
+                    <Button variant="destructive" size="sm">
+                      ACTIVATE CIRCUIT BREAKER
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         );
       default:
         return null;
