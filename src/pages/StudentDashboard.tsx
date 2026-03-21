@@ -5,12 +5,14 @@ import { useWeb3, IssuedCredential } from '../context/Web3Context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { Wallet, Share2, CheckCircle2, XCircle, Copy, ExternalLink, ShieldAlert, GraduationCap, Award, Calendar, FileText } from 'lucide-react';
+import { Wallet, Share2, CheckCircle2, XCircle, Copy, ExternalLink, ShieldAlert, GraduationCap, Award, Calendar, FileText, Building2, ShieldCheck, Eye, X } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
+import { CertificateUI } from '../components/CertificateUI';
 
 export function StudentDashboard() {
   const { account, getStudentCredentials, ipfsStorage, registeredIssuers } = useWeb3();
   const [selectedCred, setSelectedCred] = useState<string | null>(null);
+  const [previewCred, setPreviewCred] = useState<IssuedCredential | null>(null);
   const [copied, setCopied] = useState(false);
 
   if (!account) {
@@ -88,77 +90,86 @@ export function StudentDashboard() {
                 <motion.div 
                   key={cred.hash}
                   whileHover={{ y: -4 }}
-                  className={`relative group rounded-3xl overflow-hidden transition-all duration-300 bg-white border border-slate-200 shadow-xl shadow-slate-200/40 hover:shadow-2xl hover:shadow-slate-200/60 ${cred.isRevoked ? 'opacity-75 grayscale' : ''}`}
+                  className={`relative group rounded-sm overflow-hidden transition-all duration-300 bg-white border-4 border-double border-slate-200 shadow-xl hover:shadow-2xl ${cred.isRevoked ? 'opacity-75 grayscale' : ''}`}
                 >
                   {/* Card Background & Glow */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-white to-slate-50/80 z-0"></div>
-                  <div className="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl z-0 group-hover:bg-emerald-500/20 transition-colors"></div>
+                  <div className="absolute inset-0 bg-[#fdfdfb] z-0"></div>
                   
                   {cred.isRevoked && (
-                    <div className="absolute inset-0 bg-red-50/90 backdrop-blur-sm z-30 flex flex-col items-center justify-center border border-red-200 rounded-3xl">
+                    <div className="absolute inset-0 bg-red-50/90 backdrop-blur-sm z-30 flex flex-col items-center justify-center border border-red-200">
                       <XCircle className="w-12 h-12 text-red-500 mb-3" />
                       <Badge variant="destructive" className="text-lg px-6 py-2 shadow-xl bg-red-600">REVOKED</Badge>
                       <p className="text-red-800 mt-4 text-sm font-medium">This credential is no longer valid.</p>
                     </div>
                   )}
                   
-                  <div className="relative z-10 p-8 h-full flex flex-col">
+                  <div className="relative z-10 p-6 h-full flex flex-col border border-slate-100 m-1">
                     {/* Header */}
-                    <div className="flex justify-between items-start mb-8">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center border border-slate-100 shadow-sm">
-                          <GraduationCap className="w-6 h-6 text-emerald-600" />
-                        </div>
-                        <div>
-                          <Badge variant={cred.isRevoked ? "destructive" : "outline"} className={`text-[10px] uppercase tracking-wider border-slate-200 bg-slate-100 text-slate-600 ${!cred.isRevoked && 'text-emerald-700 bg-emerald-50 border-emerald-200'}`}>
-                            {cred.isRevoked ? 'Invalid' : 'Verified Credential'}
-                          </Badge>
-                          <p className="text-xs text-slate-500 mt-1 font-mono">{new Date(cred.timestamp).toLocaleDateString()}</p>
-                        </div>
+                    <div className="text-center mb-6">
+                      <div className="flex justify-center mb-3">
+                        <Building2 className="w-8 h-8 text-indigo-600/40" />
                       </div>
-                      <div className="bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 shadow-sm">
-                        <span className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">ID</span>
-                        <p className="text-xs font-mono text-slate-600">{shortenAddress(cred.hash)}</p>
-                      </div>
+                      <p className="text-[10px] font-serif font-bold text-slate-400 uppercase tracking-[0.2em] mb-1">
+                        {issuer?.name || 'Unknown Institution'}
+                      </p>
+                      <div className="h-px w-12 bg-indigo-200 mx-auto"></div>
                     </div>
                     
                     {/* Content */}
-                    <div className="flex-1 space-y-6">
-                      <div>
-                        <h2 className="text-2xl font-bold text-slate-900 leading-tight mb-2">
-                          {data?.degree || 'Unknown Degree'}
+                    <div className="flex-1 text-center space-y-4">
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-serif italic text-slate-500">
+                          {data?.type === 'Certificate' ? 'Certificate of' : data?.type === 'Transcript' ? 'Academic Record for' : 'Degree of'}
+                        </p>
+                        <h2 className="text-xl font-serif font-bold text-slate-900 leading-tight">
+                          {data?.type === 'Certificate' ? (data?.achievement || 'Achievement') : (data?.degree || 'Unknown Degree')}
                         </h2>
-                        <p className="text-emerald-600 font-medium flex items-center text-lg">
-                          {issuer?.name || 'Unknown Institution'}
-                          <CheckCircle2 className="w-4 h-4 ml-2 text-emerald-500" />
+                        <p className="text-xs font-medium text-slate-600">
+                          {data?.type === 'Certificate' ? (data?.degree || 'Professional Development') : `in ${data?.major || 'N/A'}`}
                         </p>
                       </div>
                       
-                      <div className="grid grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-100">
-                        <div className="space-y-1">
-                          <p className="text-[10px] text-slate-500 uppercase font-semibold tracking-wider flex items-center">
-                            <FileText className="w-3 h-3 mr-1" /> Major
+                      <div className="flex items-center justify-center space-x-4 pt-2">
+                        <div className="text-center">
+                          <p className="text-[8px] text-slate-400 uppercase font-bold tracking-wider">
+                            {data?.type === 'Transcript' ? 'GPA' : 'Grade'}
                           </p>
-                          <p className="text-sm font-medium text-slate-900">{data?.major || 'N/A'}</p>
+                          <p className="text-sm font-serif text-slate-900">{data?.gpa || 'N/A'}</p>
                         </div>
-                        <div className="space-y-1">
-                          <p className="text-[10px] text-slate-500 uppercase font-semibold tracking-wider flex items-center">
-                            <Award className="w-3 h-3 mr-1" /> GPA
+                        <div className="w-px h-8 bg-slate-100"></div>
+                        <div className="text-center">
+                          <p className="text-[8px] text-slate-400 uppercase font-bold tracking-wider">Date</p>
+                          <p className="text-sm font-serif text-slate-900">
+                            {data?.graduationDate || data?.issueDate || new Date(cred.timestamp).toLocaleDateString()}
                           </p>
-                          <p className="text-sm font-medium text-slate-900">{data?.gpa || 'N/A'}</p>
                         </div>
                       </div>
                     </div>
+
+                    {/* Verification Seal */}
+                    <div className="absolute bottom-20 right-6 opacity-20 group-hover:opacity-40 transition-opacity">
+                      <ShieldCheck className="w-16 h-16 text-emerald-600" />
+                    </div>
                     
                     {/* Footer Actions */}
-                    <div className="mt-8 pt-6 border-t border-slate-100 flex gap-3">
+                    <div className="mt-6 pt-4 border-t border-slate-100 flex gap-3 relative z-20">
                       <Button 
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20"
+                        variant="ghost"
+                        className="flex-1 text-indigo-600 hover:bg-indigo-50 text-xs font-bold uppercase tracking-widest"
+                        onClick={() => setPreviewCred(cred)}
+                        disabled={cred.isRevoked}
+                      >
+                        <Eye className="w-3 h-3 mr-2" />
+                        Preview
+                      </Button>
+                      <Button 
+                        variant="ghost"
+                        className="flex-1 text-slate-500 hover:bg-slate-50 text-xs font-bold uppercase tracking-widest"
                         onClick={() => setSelectedCred(selectedCred === cred.hash ? null : cred.hash)}
                         disabled={cred.isRevoked}
                       >
-                        <Share2 className="w-4 h-4 mr-2" />
-                        {selectedCred === cred.hash ? 'Hide Proof' : 'Share Proof'}
+                        <Share2 className="w-3 h-3 mr-2" />
+                        {selectedCred === cred.hash ? 'Hide' : 'Share'}
                       </Button>
                     </div>
 
@@ -167,34 +178,26 @@ export function StudentDashboard() {
                       {selectedCred === cred.hash && !cred.isRevoked && (
                         <motion.div 
                           initial={{ height: 0, opacity: 0, marginTop: 0 }}
-                          animate={{ height: 'auto', opacity: 1, marginTop: 24 }}
+                          animate={{ height: 'auto', opacity: 1, marginTop: 16 }}
                           exit={{ height: 0, opacity: 0, marginTop: 0 }}
-                          className="overflow-hidden"
+                          className="overflow-hidden relative z-20"
                         >
-                          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col items-center shadow-inner">
-                            <div className="bg-white p-4 rounded-2xl mb-5 shadow-md border border-slate-100">
-                              <QRCodeSVG value={`${window.location.origin}/credential/${cred.hash}`} size={140} level="H" />
+                          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col items-center shadow-inner">
+                            <div className="bg-white p-2 rounded-lg mb-3 shadow-sm border border-slate-100">
+                              <QRCodeSVG value={`${window.location.origin}/credential/${cred.hash}`} size={100} level="H" />
                             </div>
-                            <p className="text-xs text-slate-500 mb-3 text-center uppercase tracking-wider font-semibold">Scan to Verify</p>
-                            <div className="flex items-center w-full bg-white rounded-xl p-1.5 border border-slate-200 shadow-sm">
-                              <code className="text-xs text-slate-600 px-3 truncate flex-1 font-mono">
-                                {`${window.location.origin}/credential/${cred.hash}`}
+                            <div className="flex items-center w-full bg-slate-50 rounded-lg p-1 border border-slate-200">
+                              <code className="text-[10px] text-slate-500 px-2 truncate flex-1 font-mono">
+                                {cred.hash}
                               </code>
                               <Button 
                                 size="icon" 
                                 variant="ghost" 
-                                className="h-9 w-9 text-slate-500 hover:text-slate-900 hover:bg-slate-100 shrink-0 rounded-lg"
+                                className="h-7 w-7 text-slate-400 hover:text-indigo-600 shrink-0"
                                 onClick={() => handleCopy(cred.hash)}
                               >
-                                {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                                {copied ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                               </Button>
-                            </div>
-                            <div className="mt-4 flex w-full">
-                              <a href={`/credential/${cred.hash}`} target="_blank" rel="noreferrer" className="w-full">
-                                <Button variant="outline" className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50">
-                                  <ExternalLink className="w-4 h-4 mr-2" /> Open Public View
-                                </Button>
-                              </a>
                             </div>
                           </div>
                         </motion.div>
@@ -207,6 +210,51 @@ export function StudentDashboard() {
           </div>
         )}
       </motion.div>
+
+      {/* Preview Modal */}
+      <AnimatePresence>
+        {previewCred && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setPreviewCred(null)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl"
+            >
+              <div className="sticky top-0 right-0 p-4 flex justify-end z-30 pointer-events-none">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="rounded-full shadow-lg pointer-events-auto bg-white hover:bg-slate-100"
+                  onClick={() => setPreviewCred(null)}
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+              <div className="p-4 sm:p-8 pt-0">
+                <CertificateUI 
+                  data={ipfsStorage[previewCred.ipfsHash]} 
+                  details={{
+                    issuerName: registeredIssuers[previewCred.issuerAddress]?.name || 'Unknown Institution',
+                    issuerAddress: previewCred.issuerAddress,
+                    studentAddress: previewCred.studentAddress,
+                    timestamp: previewCred.timestamp,
+                    ipfsHash: previewCred.ipfsHash
+                  }} 
+                  hash={previewCred.hash} 
+                />
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

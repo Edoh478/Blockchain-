@@ -19,16 +19,6 @@ export function Home() {
         </div>
 
         <div className="container mx-auto px-4 text-center max-w-5xl relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50/50 px-3 py-1 text-sm font-medium text-indigo-600 mb-8 backdrop-blur-sm"
-          >
-            <span className="flex h-2 w-2 rounded-full bg-indigo-600 mr-2 animate-pulse"></span>
-            The New Standard for Academic Credentials
-          </motion.div>
-
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -86,8 +76,8 @@ export function Home() {
           <div className="rounded-xl overflow-hidden relative bg-slate-100">
             <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 to-transparent z-10 pointer-events-none"></div>
             <img 
-              src="https://picsum.photos/seed/workspace/1200/600" 
-              alt="Modern Workspace and Technology" 
+              src="https://images.unsplash.com/photo-1523050335456-c9ef2c277c73?auto=format&fit=crop&q=80&w=1200&h=600" 
+              alt="University Graduation and Academic Achievement" 
               className="w-full h-auto object-cover aspect-[16/9] md:aspect-[21/9]"
               referrerPolicy="no-referrer"
             />

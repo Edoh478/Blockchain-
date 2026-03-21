@@ -47,6 +47,7 @@ interface Web3ContextType {
   suspendIssuer: (address: string) => Promise<void>;
   updateIssuer: (address: string, data: any) => Promise<void>;
   issueCredential: (studentAddress: string, data: CredentialData) => Promise<{ hash: string, ipfsHash: string }>;
+  uploadToIPFS: (data: CredentialData) => Promise<string>;
   revokeCredential: (hash: string) => Promise<void>;
   verifyCredential: (hash: string) => Promise<{ isValid: boolean, data?: CredentialData, error?: string, details?: any }>;
   getStudentCredentials: (studentAddress: string) => IssuedCredential[];
@@ -151,19 +152,32 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const uploadToIPFS = async (data: CredentialData) => {
+    // Simulate network delay for IPFS upload
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Generate a unique CID-like hash (skipping 0x prefix from generateHash)
+    const hash = generateHash(JSON.stringify(data) + Date.now().toString());
+    const ipfsHash = "ipfs://" + hash.substring(2, 48);
+    
+    // Store in mock storage
+    setIpfsStorage(prev => ({ ...prev, [ipfsHash]: data }));
+    
+    return ipfsHash;
+  };
+
   const issueCredential = async (studentAddress: string, data: CredentialData) => {
     if (!account) throw new Error("Wallet not connected");
     if (registeredIssuers[account]?.status !== 'approved') throw new Error("Not an approved issuer");
 
-    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate tx time
-
     const normalizedStudentAddress = studentAddress.toLowerCase();
 
     // 1. "Upload" to IPFS
-    const ipfsHash = "ipfs://" + generateHash(JSON.stringify(data) + Date.now().toString()).substring(0, 46);
-    setIpfsStorage(prev => ({ ...prev, [ipfsHash]: data }));
+    const ipfsHash = await uploadToIPFS(data);
 
-    // 2. "Mint" on Blockchain
+    // 2. "Mint" on Blockchain (Simulate tx time)
+    await new Promise(resolve => setTimeout(resolve, 1500)); 
+
     const credentialHash = generateHash({ studentAddress: normalizedStudentAddress, issuerAddress: account, ipfsHash });
     
     const newCredential: IssuedCredential = {
@@ -255,6 +269,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       suspendIssuer,
       updateIssuer,
       issueCredential,
+      uploadToIPFS,
       revokeCredential,
       verifyCredential,
       getStudentCredentials
