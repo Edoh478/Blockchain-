@@ -20,6 +20,8 @@ interface CertificateUIProps {
   details: {
     issuerName: string;
     issuerAddress: string;
+    issuerLogoUrl?: string;
+    issuerLocation?: string;
     studentAddress: string;
     timestamp: number;
     ipfsHash: string;
@@ -44,10 +46,17 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               <p className="text-sm font-medium text-indigo-600 uppercase tracking-widest">Official Academic Transcript</p>
             </div>
             <div className="text-right">
-              <div className="w-16 h-16 bg-slate-50 rounded-lg flex items-center justify-center border border-slate-200 ml-auto mb-2">
-                <Building2 className="w-8 h-8 text-slate-400" />
+              <div className="w-16 h-16 bg-slate-50 rounded-lg flex items-center justify-center border border-slate-200 ml-auto mb-2 overflow-hidden">
+                {details.issuerLogoUrl ? (
+                  <img src={details.issuerLogoUrl} alt={details.issuerName} className="w-full h-full object-contain p-1" />
+                ) : (
+                  <Building2 className="w-8 h-8 text-slate-400" />
+                )}
               </div>
               <p className="text-[10px] font-mono text-slate-400">{shortenAddress(details.issuerAddress)}</p>
+              {details.issuerLocation && (
+                <p className="text-[9px] text-slate-400 uppercase mt-1">{details.issuerLocation}</p>
+              )}
             </div>
           </div>
 
@@ -263,13 +272,20 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
         {/* Header */}
         <div className="text-center mb-12 relative z-10">
           <div className="flex justify-center mb-6">
-            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center border-2 border-indigo-100 shadow-inner">
-              <Building2 className="w-10 h-10 text-indigo-600" />
+            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center border-2 border-indigo-100 shadow-inner overflow-hidden">
+              {details.issuerLogoUrl ? (
+                <img src={details.issuerLogoUrl} alt={details.issuerName} className="w-full h-full object-contain p-2" />
+              ) : (
+                <Building2 className="w-10 h-10 text-indigo-600" />
+              )}
             </div>
           </div>
           <h2 className="text-3xl md:text-4xl font-serif font-bold text-slate-900 mb-2 tracking-tight">
             {details.issuerName}
           </h2>
+          {details.issuerLocation && (
+            <p className="text-xs text-slate-500 uppercase tracking-widest mb-2">{details.issuerLocation}</p>
+          )}
           <div className="h-0.5 w-24 bg-indigo-600 mx-auto mb-4"></div>
           <p className="text-sm font-medium text-slate-500 uppercase tracking-[0.2em]">Official Academic Record</p>
         </div>

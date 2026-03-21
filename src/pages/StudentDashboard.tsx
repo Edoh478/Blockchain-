@@ -1,19 +1,29 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useWeb3, IssuedCredential } from '../context/Web3Context';
+import { useWeb3, IssuedCredential, StudentProfile } from '../context/Web3Context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { Wallet, Share2, CheckCircle2, XCircle, Copy, ExternalLink, ShieldAlert, GraduationCap, Award, Calendar, FileText, Building2, ShieldCheck, Eye, X } from 'lucide-react';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Wallet, Share2, CheckCircle2, XCircle, Copy, ExternalLink, ShieldAlert, GraduationCap, Award, Calendar, FileText, Building2, ShieldCheck, Eye, X, User, Mail, IdCard, Loader2 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
 export function StudentDashboard() {
-  const { account, getStudentCredentials, ipfsStorage, registeredIssuers } = useWeb3();
+  const { account, getStudentCredentials, ipfsStorage, registeredIssuers, registeredStudents, registerStudent } = useWeb3();
   const [selectedCred, setSelectedCred] = useState<string | null>(null);
   const [previewCred, setPreviewCred] = useState<IssuedCredential | null>(null);
   const [copied, setCopied] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [studentData, setStudentData] = useState<StudentProfile>({
+    name: '',
+    email: '',
+    studentId: '',
+    bio: '',
+    avatarUrl: ''
+  });
 
   if (!account) {
     return (
@@ -21,6 +31,128 @@ export function StudentDashboard() {
         <Wallet className="w-16 h-16 text-slate-300 mb-4" />
         <h2 className="text-2xl font-semibold mb-2">Student Wallet</h2>
         <p className="text-slate-500 mb-6">Connect your wallet to view your academic credentials.</p>
+      </div>
+    );
+  }
+
+  const profile = registeredStudents[account.toLowerCase()];
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsRegistering(true);
+    try {
+      await registerStudent(studentData);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsRegistering(false);
+    }
+  };
+
+  if (!profile) {
+    return (
+      <div className="min-h-[calc(100vh-4rem)] bg-slate-50 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-12">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto">
+          <Card className="shadow-xl border-slate-200">
+            <CardHeader className="text-center pb-2">
+              <div className="w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-indigo-100">
+                <User className="w-8 h-8 text-indigo-600" />
+              </div>
+              <CardTitle className="text-3xl font-bold text-slate-900">Student Registration</CardTitle>
+              <CardDescription className="text-lg">Set up your digital academic profile to receive credentials.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <form onSubmit={handleRegister} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700 flex items-center">
+                      <User className="w-4 h-4 mr-2 text-slate-400" /> Full Name
+                    </label>
+                    <Input 
+                      required
+                      placeholder="John Doe" 
+                      value={studentData.name}
+                      onChange={e => setStudentData({...studentData, name: e.target.value})}
+                      className="bg-slate-50 border-slate-200 focus:bg-white transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700 flex items-center">
+                      <Mail className="w-4 h-4 mr-2 text-slate-400" /> Email Address
+                    </label>
+                    <Input 
+                      required
+                      type="email"
+                      placeholder="john@example.com" 
+                      value={studentData.email}
+                      onChange={e => setStudentData({...studentData, email: e.target.value})}
+                      className="bg-slate-50 border-slate-200 focus:bg-white transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700 flex items-center">
+                      <IdCard className="w-4 h-4 mr-2 text-slate-400" /> Student ID (Optional)
+                    </label>
+                    <Input 
+                      placeholder="STU-12345" 
+                      value={studentData.studentId}
+                      onChange={e => setStudentData({...studentData, studentId: e.target.value})}
+                      className="bg-slate-50 border-slate-200 focus:bg-white transition-all"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700 flex items-center">
+                      <FileText className="w-4 h-4 mr-2 text-slate-400" /> Profile Picture URL (Optional)
+                    </label>
+                    <Input 
+                      placeholder="https://example.com/avatar.jpg" 
+                      value={studentData.avatarUrl}
+                      onChange={e => setStudentData({...studentData, avatarUrl: e.target.value})}
+                      className="bg-slate-50 border-slate-200 focus:bg-white transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-slate-700 flex items-center">
+                    <FileText className="w-4 h-4 mr-2 text-slate-400" /> Short Bio
+                  </label>
+                  <Textarea 
+                    placeholder="Tell institutions a bit about yourself..." 
+                    value={studentData.bio}
+                    onChange={e => setStudentData({...studentData, bio: e.target.value})}
+                    className="bg-slate-50 border-slate-200 focus:bg-white transition-all min-h-[100px]"
+                  />
+                </div>
+
+                <div className="p-4 bg-indigo-50 rounded-xl border border-indigo-100 flex items-start space-x-3">
+                  <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+                  <p className="text-xs text-indigo-800 leading-relaxed">
+                    By registering, your public address <strong>{shortenAddress(account)}</strong> will be associated with your profile. Institutions will use this information to issue verifiable credentials to you.
+                  </p>
+                </div>
+
+                <Button 
+                  type="submit" 
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white h-12 text-lg font-bold shadow-lg shadow-indigo-600/20"
+                  disabled={isRegistering}
+                >
+                  {isRegistering ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      Creating Profile...
+                    </>
+                  ) : (
+                    'Complete Registration'
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
     );
   }
@@ -40,15 +172,34 @@ export function StudentDashboard() {
         
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200">
-          <div className="space-y-2">
-            <div className="inline-flex items-center space-x-2 bg-white rounded-full px-3 py-1 border border-slate-200 shadow-sm mb-2">
-              <Wallet className="w-4 h-4 text-emerald-600" />
-              <span className="text-xs font-medium text-slate-600 tracking-wider uppercase">Digital Wallet</span>
+          <div className="flex items-center space-x-6">
+            {profile.avatarUrl ? (
+              <img src={profile.avatarUrl} alt={profile.name} className="w-24 h-24 rounded-2xl object-cover border-4 border-white shadow-xl" />
+            ) : (
+              <div className="w-24 h-24 rounded-2xl bg-indigo-600 flex items-center justify-center border-4 border-white shadow-xl">
+                <User className="w-12 h-12 text-white" />
+              </div>
+            )}
+            <div className="space-y-1">
+              <div className="inline-flex items-center space-x-2 bg-white rounded-full px-3 py-1 border border-slate-200 shadow-sm mb-2">
+                <Wallet className="w-4 h-4 text-emerald-600" />
+                <span className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">{shortenAddress(account)}</span>
+              </div>
+              <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">{profile.name}</h1>
+              <div className="flex items-center space-x-3 text-slate-500">
+                <span className="flex items-center text-sm font-medium">
+                  <Mail className="w-4 h-4 mr-1.5" /> {profile.email}
+                </span>
+                {profile.studentId && (
+                  <>
+                    <span className="w-1 h-1 bg-slate-300 rounded-full"></span>
+                    <span className="flex items-center text-sm font-medium">
+                      <IdCard className="w-4 h-4 mr-1.5" /> {profile.studentId}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
-            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900">My Credentials</h1>
-            <p className="text-slate-500 text-lg max-w-xl">
-              Securely manage and share your verifiable academic records on the blockchain.
-            </p>
           </div>
           
           <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4 flex items-center space-x-4">

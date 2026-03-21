@@ -22,10 +22,7 @@ export function AdminDashboard() {
 
   const issuersList = Object.entries(registeredIssuers).map(([address, data]: [string, any]) => ({
     address,
-    name: data.name as string,
-    status: data.status as 'pending' | 'approved' | 'rejected' | 'suspended',
-    progress: data.progress || 0,
-    notes: data.notes || ''
+    ...data
   }));
 
   const pendingIssuers = issuersList.filter(i => i.status === 'pending');
@@ -82,27 +79,71 @@ export function AdminDashboard() {
                   <p>No pending registrations.</p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {pendingIssuers.map((issuer) => (
-                    <div key={issuer.address} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 border border-slate-200 rounded-xl bg-white shadow-sm hover:shadow-md transition-shadow gap-4">
-                      <div>
-                        <h3 className="font-semibold text-lg text-slate-900">{issuer.name}</h3>
-                        <p className="text-sm font-mono text-slate-500 mt-1 bg-slate-100 px-2 py-0.5 rounded inline-block">{issuer.address}</p>
+                    <div key={issuer.address} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+                      <div className="p-6 border-b border-slate-100 bg-slate-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center space-x-4">
+                          {issuer.logoUrl ? (
+                            <img src={issuer.logoUrl} alt={issuer.name} className="w-12 h-12 rounded-lg object-contain bg-white p-1 border border-slate-200" />
+                          ) : (
+                            <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200">
+                              <Building2 className="w-6 h-6 text-slate-400" />
+                            </div>
+                          )}
+                          <div>
+                            <h3 className="font-bold text-lg text-slate-900">{issuer.name}</h3>
+                            <Badge variant="outline" className="bg-white text-slate-500 border-slate-200">{issuer.institutionType}</Badge>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-3">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                            onClick={() => rejectIssuer(issuer.address)}
+                          >
+                            <X className="w-4 h-4 mr-2" /> Reject
+                          </Button>
+                          <Button 
+                            size="sm"
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+                            onClick={() => approveIssuer(issuer.address)}
+                          >
+                            <Check className="w-4 h-4 mr-2" /> Approve
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex items-center space-x-3">
-                        <Button 
-                          variant="outline" 
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 w-full sm:w-auto"
-                          onClick={() => rejectIssuer(issuer.address)}
-                        >
-                          <X className="w-4 h-4 mr-2" /> Reject
-                        </Button>
-                        <Button 
-                          className="bg-indigo-600 hover:bg-indigo-700 text-white w-full sm:w-auto shadow-md shadow-indigo-600/20"
-                          onClick={() => approveIssuer(issuer.address)}
-                        >
-                          <Check className="w-4 h-4 mr-2" /> Approve
-                        </Button>
+                      
+                      <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                        <div className="space-y-4">
+                          <div>
+                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Wallet Address</span>
+                            <code className="text-xs font-mono text-slate-600 bg-slate-100 px-2 py-1 rounded break-all">{issuer.address}</code>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Website</span>
+                            <a href={issuer.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline flex items-center">
+                              {issuer.website}
+                            </a>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-4">
+                          <div>
+                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Contact Email</span>
+                            <span className="text-slate-700">{issuer.contactEmail}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Location</span>
+                            <span className="text-slate-700">{issuer.location}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Institution Description</span>
+                          <p className="text-slate-600 leading-relaxed line-clamp-4 italic">"{issuer.description}"</p>
+                        </div>
                       </div>
                     </div>
                   ))}

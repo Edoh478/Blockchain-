@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useWeb3, IssuedCredential, CredentialData } from '../context/Web3Context';
+import { useWeb3, IssuedCredential, CredentialData, StudentProfile } from '../context/Web3Context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
@@ -8,7 +8,8 @@ import { Badge } from '../components/ui/badge';
 import { 
   Building2, Plus, CheckCircle2, AlertCircle, XCircle, 
   LayoutDashboard, FileBadge, Users, Palette, Search, 
-  GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu
+  GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
+  Shield, Key, Lock, User
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
@@ -17,11 +18,20 @@ type TabType = 'dashboard' | 'issue' | 'records' | 'designer';
 type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate';
 
 export function IssuerDashboard() {
-  const { account, registeredIssuers, registerIssuer, issueCredential, revokeCredential, credentials, ipfsStorage } = useWeb3();
+  const { account, registeredIssuers, registerIssuer, issueCredential, revokeCredential, credentials, ipfsStorage, registeredStudents } = useWeb3();
   
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [isRegistering, setIsRegistering] = useState(false);
-  const [issuerName, setIssuerName] = useState('');
+  const [showSecurityInfo, setShowSecurityInfo] = useState(false);
+  const [registrationData, setRegistrationData] = useState({
+    name: '',
+    website: '',
+    location: '',
+    description: '',
+    contactEmail: '',
+    institutionType: 'University',
+    logoUrl: ''
+  });
   const [walletAddress, setWalletAddress] = useState(account || '');
   
   useEffect(() => {
@@ -57,10 +67,10 @@ export function IssuerDashboard() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!walletAddress || !issuerName) return;
+    if (!walletAddress || !registrationData.name) return;
     setIsRegistering(true);
     try {
-      await registerIssuer(walletAddress, issuerName);
+      await registerIssuer(walletAddress, registrationData);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -123,36 +133,99 @@ export function IssuerDashboard() {
 
   if (!issuerData) {
     return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-md mx-auto mt-12">
-        <Card>
-          <CardHeader>
-            <CardTitle>Register Institution</CardTitle>
-            <CardDescription>Register your address as an authorized credential issuer.</CardDescription>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto mt-12 mb-20">
+        <Card className="shadow-xl border-slate-200">
+          <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+            <CardTitle className="text-2xl">Register Institution</CardTitle>
+            <CardDescription>Provide detailed information to register as an authorized credential issuer.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <form onSubmit={handleRegister} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Institution Name</label>
-                <Input 
-                  placeholder="e.g. Stanford University" 
-                  value={issuerName} 
-                  onChange={e => setIssuerName(e.target.value)}
-                  required
-                />
+          <CardContent className="p-8">
+            <form onSubmit={handleRegister} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-900">Institution Name</label>
+                  <Input 
+                    placeholder="e.g. Stanford University" 
+                    value={registrationData.name} 
+                    onChange={e => setRegistrationData({...registrationData, name: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-900">Institution Type</label>
+                  <select 
+                    className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    value={registrationData.institutionType}
+                    onChange={e => setRegistrationData({...registrationData, institutionType: e.target.value})}
+                    required
+                  >
+                    <option value="University">University</option>
+                    <option value="College">College</option>
+                    <option value="Bootcamp">Bootcamp</option>
+                    <option value="High School">High School</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-900">Official Website</label>
+                  <Input 
+                    placeholder="https://www.example.edu" 
+                    value={registrationData.website} 
+                    onChange={e => setRegistrationData({...registrationData, website: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-900">Contact Email</label>
+                  <Input 
+                    type="email"
+                    placeholder="registrar@example.edu" 
+                    value={registrationData.contactEmail} 
+                    onChange={e => setRegistrationData({...registrationData, contactEmail: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-900">Location</label>
+                  <Input 
+                    placeholder="City, Country" 
+                    value={registrationData.location} 
+                    onChange={e => setRegistrationData({...registrationData, location: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-semibold text-slate-900">Logo URL (Optional)</label>
+                  <Input 
+                    placeholder="https://example.com/logo.png" 
+                    value={registrationData.logoUrl} 
+                    onChange={e => setRegistrationData({...registrationData, logoUrl: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <label className="text-sm font-semibold text-slate-900">Institution Description</label>
+                  <textarea 
+                    className="flex min-h-[100px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    placeholder="Briefly describe your institution's mission and credentials issued..." 
+                    value={registrationData.description} 
+                    onChange={e => setRegistrationData({...registrationData, description: e.target.value})}
+                    required
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <label className="text-sm font-semibold text-slate-900">Authorized Wallet Address</label>
+                  <Input 
+                    placeholder="0x..." 
+                    value={walletAddress} 
+                    onChange={e => setWalletAddress(e.target.value)}
+                    required
+                    className="font-mono"
+                  />
+                  <p className="text-[10px] text-slate-500">This address will be authorized to issue credentials on behalf of the institution.</p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Wallet Address</label>
-                <Input 
-                  placeholder="0x..." 
-                  value={walletAddress} 
-                  onChange={e => setWalletAddress(e.target.value)}
-                  required
-                  className="font-mono"
-                />
-                <p className="text-[10px] text-slate-500">This address will be authorized to issue credentials on behalf of the institution.</p>
-              </div>
-              <Button type="submit" className="w-full" disabled={isRegistering || !issuerName || !walletAddress}>
-                {isRegistering ? 'Registering...' : 'Register as Issuer'}
+              <Button type="submit" className="w-full h-12 text-base bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100" disabled={isRegistering || !registrationData.name || !walletAddress}>
+                {isRegistering ? 'Submitting Application...' : 'Register Institution'}
               </Button>
             </form>
           </CardContent>
@@ -163,20 +236,58 @@ export function IssuerDashboard() {
 
   if (status === 'pending') {
     return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-md mx-auto mt-12">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center text-amber-600">
-              <AlertCircle className="w-5 h-5 mr-2" />
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto mt-12 mb-20">
+        <Card className="shadow-xl border-slate-200">
+          <CardHeader className="bg-amber-50/50 border-b border-amber-100">
+            <CardTitle className="flex items-center text-amber-600 text-2xl">
+              <AlertCircle className="w-6 h-6 mr-2" />
               Registration Pending
             </CardTitle>
-            <CardDescription>Your application is waiting for admin approval.</CardDescription>
+            <CardDescription className="text-amber-700/70">Your application is waiting for admin approval.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-slate-600">
-              You have requested to register as <strong>{issuerData.name}</strong>. 
-              An administrator must approve your application before you can issue credentials.
-            </p>
+          <CardContent className="p-8 space-y-6">
+            <div className="bg-white p-6 rounded-xl border border-amber-100 shadow-sm space-y-4">
+              <div className="flex items-center space-x-4">
+                {issuerData.logoUrl ? (
+                  <img src={issuerData.logoUrl} alt={issuerData.name} className="w-16 h-16 rounded-lg object-contain bg-slate-50 p-2 border border-slate-100" />
+                ) : (
+                  <div className="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200">
+                    <Building2 className="w-8 h-8 text-slate-400" />
+                  </div>
+                )}
+                <div>
+                  <h3 className="text-xl font-bold text-slate-900">{issuerData.name}</h3>
+                  <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200">{issuerData.institutionType}</Badge>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider">Website</span>
+                  <a href={issuerData.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{issuerData.website}</a>
+                </div>
+                <div>
+                  <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider">Contact</span>
+                  <span className="text-slate-700">{issuerData.contactEmail}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider">Location</span>
+                  <span className="text-slate-700">{issuerData.location}</span>
+                </div>
+              </div>
+              
+              <div className="pt-4 border-t border-slate-100">
+                <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Description</span>
+                <p className="text-slate-600 leading-relaxed italic">"{issuerData.description}"</p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-amber-50 rounded-lg border border-amber-100 flex items-start space-x-3">
+              <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-sm text-amber-800">
+                Our administrators are currently reviewing your institution's credentials. This process typically takes 1-2 business days. You will be notified once your status is updated.
+              </p>
+            </div>
           </CardContent>
         </Card>
       </motion.div>
@@ -238,22 +349,48 @@ export function IssuerDashboard() {
 
       {/* Sidebar */}
       <div className={`w-64 bg-white border-r border-slate-200 flex flex-col fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-          <div>
-            <h2 className="font-bold text-xl text-slate-900 truncate">{issuerData.name}</h2>
-            <Badge variant="success" className="mt-2 text-[10px] px-2 py-0.5">
-              <CheckCircle2 className="w-3 h-3 mr-1" /> Authorized
-            </Badge>
+        <div className="p-6 border-b border-slate-100 flex flex-col space-y-4">
+          <div className="flex justify-between items-start">
+            {issuerData.logoUrl ? (
+              <img src={issuerData.logoUrl} alt={issuerData.name} className="w-12 h-12 rounded-lg object-contain bg-slate-50 p-1 border border-slate-100" />
+            ) : (
+              <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
+                <Building2 className="w-6 h-6 text-indigo-600" />
+              </div>
+            )}
+            <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)} className="md:hidden -mr-2 -mt-2">
+              <XCircle className="w-5 h-5 text-slate-500" />
+            </Button>
           </div>
-          <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)}>
-            <XCircle className="w-5 h-5 text-slate-500" />
-          </Button>
+          <div>
+            <h2 className="font-bold text-lg text-slate-900 leading-tight">{issuerData.name}</h2>
+            <div className="flex flex-wrap gap-1 mt-2">
+              <Badge variant="success" className="text-[9px] px-1.5 py-0">
+                <CheckCircle2 className="w-2.5 h-2.5 mr-1" /> Authorized
+              </Badge>
+              <Badge variant="outline" className="text-[9px] px-1.5 py-0 bg-slate-50 text-slate-500 border-slate-200">
+                {issuerData.institutionType}
+              </Badge>
+            </div>
+          </div>
         </div>
         <div className="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
           <SidebarItem icon={LayoutDashboard} label="Dashboard" active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Plus} label="Issue Credential" active={activeTab === 'issue'} onClick={() => { setActiveTab('issue'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Users} label="Manage Records" active={activeTab === 'records'} onClick={() => { setActiveTab('records'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Palette} label="Certificate Designer" active={activeTab === 'designer'} onClick={() => { setActiveTab('designer'); setIsSidebarOpen(false); }} />
+        </div>
+        
+        {/* Security Info Toggle */}
+        <div className="p-4 border-t border-slate-100">
+          <Button 
+            variant="ghost" 
+            className="w-full justify-start text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
+            onClick={() => setShowSecurityInfo(true)}
+          >
+            <Shield className="w-4 h-4 mr-2" />
+            Security Info
+          </Button>
         </div>
       </div>
 
@@ -270,9 +407,15 @@ export function IssuerDashboard() {
         <AnimatePresence mode="wait">
           {activeTab === 'dashboard' && (
             <motion.div key="dashboard" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-slate-900">Overview</h1>
-                <p className="text-slate-500 mt-1">Manage your institution's digital credentials.</p>
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900">Welcome back, {issuerData.name}</h1>
+                  <p className="text-slate-500 mt-1">Manage your institution's digital credentials and student records.</p>
+                </div>
+                <div className="flex items-center space-x-2 bg-emerald-50 text-emerald-700 px-4 py-2 rounded-full border border-emerald-100 text-sm font-medium">
+                  <Lock className="w-4 h-4" />
+                  <span>Secure Session: {shortenAddress(account)}</span>
+                </div>
               </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -308,16 +451,50 @@ export function IssuerDashboard() {
                   </CardContent>
                 </Card>
                 
-                <Card className="bg-indigo-600 text-white border-none">
-                  <CardContent className="p-8 flex flex-col items-center justify-center text-center h-full">
-                    <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mb-6">
-                      <Plus className="w-8 h-8 text-white" />
+                <Card className="border-slate-200 shadow-sm">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center">
+                      <Users className="w-5 h-5 mr-2 text-indigo-600" /> Registered Students
+                    </CardTitle>
+                    <CardDescription>Students available for issuance.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {Object.entries(registeredStudents).slice(0, 5).map(([addr, studentData]) => {
+                        const student = studentData as StudentProfile;
+                        return (
+                          <div key={addr} className="flex items-center space-x-3 p-3 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-all">
+                            {student.avatarUrl ? (
+                              <img src={student.avatarUrl} alt={student.name} className="w-10 h-10 rounded-full object-cover" />
+                            ) : (
+                              <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
+                                <User className="w-5 h-5 text-slate-400" />
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-bold text-slate-900 truncate">{student.name}</p>
+                              <p className="text-xs text-slate-500 truncate">{shortenAddress(addr)}</p>
+                            </div>
+                            <Button size="icon" variant="ghost" className="h-8 w-8 text-indigo-600" onClick={() => {
+                              setFormData({...formData, studentAddress: addr, studentName: student.name});
+                              setActiveTab('issue');
+                            }}>
+                              <Plus className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        );
+                      })}
+                      {Object.keys(registeredStudents).length === 0 && (
+                        <div className="text-center py-6 text-slate-400 italic text-sm">
+                          No students registered yet.
+                        </div>
+                      )}
+                      <div className="pt-4 border-t border-slate-100 mt-2">
+                        <p className="text-xs text-slate-400 leading-relaxed">
+                          Students must register their profiles in their dashboard before they appear here for quick selection.
+                        </p>
+                      </div>
                     </div>
-                    <h3 className="text-2xl font-bold mb-2">Issue New Credential</h3>
-                    <p className="text-indigo-100 mb-6 max-w-sm">Mint a new verifiable degree, diploma, or transcript directly to a student's wallet.</p>
-                    <Button variant="secondary" size="lg" onClick={() => setActiveTab('issue')} className="w-full sm:w-auto">
-                      Get Started
-                    </Button>
                   </CardContent>
                 </Card>
               </div>
@@ -617,6 +794,8 @@ export function IssuerDashboard() {
                       details={{
                         issuerName: issuerData.name,
                         issuerAddress: account,
+                        issuerLogoUrl: issuerData.logoUrl,
+                        issuerLocation: issuerData.location,
                         studentAddress: formData.studentAddress || '0x1234...5678',
                         timestamp: Date.now(),
                         ipfsHash: 'Qm...'
@@ -864,6 +1043,8 @@ export function IssuerDashboard() {
                       details={{
                         issuerName: issuerData.name,
                         issuerAddress: account,
+                        issuerLogoUrl: issuerData.logoUrl,
+                        issuerLocation: issuerData.location,
                         studentAddress: '0x1234...5678',
                         timestamp: Date.now(),
                         ipfsHash: 'Qm...'
@@ -877,6 +1058,78 @@ export function IssuerDashboard() {
           )}
         </AnimatePresence>
       </div>
+      {/* Security Info Modal */}
+      <AnimatePresence>
+        {showSecurityInfo && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }} 
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setShowSecurityInfo(false)}
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden"
+            >
+              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div className="flex items-center space-x-2">
+                  <ShieldCheck className="w-6 h-6 text-indigo-600" />
+                  <h3 className="font-bold text-xl text-slate-900">Security & Authentication</h3>
+                </div>
+                <Button variant="ghost" size="icon" onClick={() => setShowSecurityInfo(false)}>
+                  <XCircle className="w-6 h-6 text-slate-400" />
+                </Button>
+              </div>
+              <div className="p-6 space-y-6">
+                <div className="flex items-start space-x-4">
+                  <div className="bg-indigo-50 p-3 rounded-xl">
+                    <Key className="w-6 h-6 text-indigo-600" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900 mb-1">Wallet-Based Identity</h4>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Your identity is tied to your cryptographic wallet address. Only the person who holds the private keys for <strong>{shortenAddress(account)}</strong> can access this dashboard.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-4">
+                  <div className="bg-emerald-50 p-3 rounded-xl">
+                    <ShieldCheck className="w-6 h-6 text-emerald-600" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900 mb-1">Admin Verification</h4>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Even with a connected wallet, you cannot issue credentials until an administrator has verified your institution's identity and approved your address.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-4">
+                  <div className="bg-amber-50 p-3 rounded-xl">
+                    <Lock className="w-6 h-6 text-amber-600" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900 mb-1">Immutable Records</h4>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      Every credential you issue is cryptographically signed and stored on the blockchain. This ensures that records cannot be tampered with by unauthorized parties.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="p-6 bg-slate-50 border-t border-slate-100">
+                <Button className="w-full bg-slate-900 text-white" onClick={() => setShowSecurityInfo(false)}>
+                  I Understand
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

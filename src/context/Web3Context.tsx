@@ -28,6 +28,14 @@ export interface IssuedCredential {
   timestamp: number;
 }
 
+export interface StudentProfile {
+  name: string;
+  email: string;
+  studentId?: string;
+  bio?: string;
+  avatarUrl?: string;
+}
+
 interface Web3ContextType {
   account: string | null;
   isConnecting: boolean;
@@ -36,12 +44,33 @@ interface Web3ContextType {
   disconnectWallet: () => void;
   
   // Mock Blockchain State
-  registeredIssuers: Record<string, { name: string, status: 'pending' | 'approved' | 'rejected' | 'suspended', progress?: number, notes?: string }>;
+  registeredIssuers: Record<string, { 
+    name: string, 
+    status: 'pending' | 'approved' | 'rejected' | 'suspended', 
+    progress?: number, 
+    notes?: string,
+    website?: string,
+    location?: string,
+    description?: string,
+    contactEmail?: string,
+    institutionType?: string,
+    logoUrl?: string
+  }>;
+  registeredStudents: Record<string, StudentProfile>;
   credentials: Record<string, IssuedCredential>;
   ipfsStorage: Record<string, CredentialData>;
   
   // Mock Blockchain Actions
-  registerIssuer: (address: string, name: string) => Promise<void>;
+  registerIssuer: (address: string, data: {
+    name: string;
+    website: string;
+    location: string;
+    description: string;
+    contactEmail: string;
+    institutionType: string;
+    logoUrl?: string;
+  }) => Promise<void>;
+  registerStudent: (data: StudentProfile) => Promise<void>;
   approveIssuer: (address: string) => Promise<void>;
   rejectIssuer: (address: string) => Promise<void>;
   suspendIssuer: (address: string) => Promise<void>;
@@ -61,8 +90,33 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   // --- Mock Blockchain State ---
-  const [registeredIssuers, setRegisteredIssuers] = useState<Record<string, { name: string, status: 'pending' | 'approved' | 'rejected' | 'suspended', progress?: number, notes?: string }>>({
-    // Pre-register an issuer for testing if needed, or let them register themselves
+  const [registeredIssuers, setRegisteredIssuers] = useState<Record<string, { 
+    name: string, 
+    status: 'pending' | 'approved' | 'rejected' | 'suspended', 
+    progress?: number, 
+    notes?: string,
+    website?: string,
+    location?: string,
+    description?: string,
+    contactEmail?: string,
+    institutionType?: string,
+    logoUrl?: string
+  }>>({});
+  const [registeredStudents, setRegisteredStudents] = useState<Record<string, StudentProfile>>({
+    '0x70997970c51812dc3a010c7d01b50e0d17dc79c8': {
+      name: 'Alice Johnson',
+      email: 'alice@example.edu',
+      studentId: 'STU-001',
+      bio: 'Computer Science student at Tech University.',
+      avatarUrl: 'https://i.pravatar.cc/150?u=alice'
+    },
+    '0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc': {
+      name: 'Bob Smith',
+      email: 'bob@example.edu',
+      studentId: 'STU-002',
+      bio: 'Economics major interested in blockchain technology.',
+      avatarUrl: 'https://i.pravatar.cc/150?u=bob'
+    }
   });
   const [credentials, setCredentials] = useState<Record<string, IssuedCredential>>({});
   const [ipfsStorage, setIpfsStorage] = useState<Record<string, CredentialData>>({});
@@ -111,12 +165,29 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   // --- Mock Smart Contract Methods ---
   
-  const registerIssuer = async (address: string, name: string) => {
+  const registerIssuer = async (address: string, data: {
+    name: string;
+    website: string;
+    location: string;
+    description: string;
+    contactEmail: string;
+    institutionType: string;
+    logoUrl?: string;
+  }) => {
     // In a real app, only an admin could do this
     await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
     setRegisteredIssuers(prev => ({
       ...prev,
-      [address.toLowerCase()]: { name, status: 'pending' }
+      [address.toLowerCase()]: { ...data, status: 'pending' }
+    }));
+  };
+
+  const registerStudent = async (data: StudentProfile) => {
+    if (!account) throw new Error("Wallet not connected");
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
+    setRegisteredStudents(prev => ({
+      ...prev,
+      [account.toLowerCase()]: data
     }));
   };
 
@@ -242,6 +313,8 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       details: {
         issuerAddress: cred.issuerAddress,
         issuerName: issuer.name,
+        issuerLogoUrl: issuer.logoUrl,
+        issuerLocation: issuer.location,
         studentAddress: cred.studentAddress,
         timestamp: cred.timestamp,
         ipfsHash: cred.ipfsHash
@@ -261,9 +334,11 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       connectWallet,
       disconnectWallet,
       registeredIssuers,
+      registeredStudents,
       credentials,
       ipfsStorage,
       registerIssuer,
+      registerStudent,
       approveIssuer,
       rejectIssuer,
       suspendIssuer,
