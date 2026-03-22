@@ -5,11 +5,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "../components/ui/dialog";
 import { 
   Building2, Plus, CheckCircle2, AlertCircle, XCircle, 
   LayoutDashboard, FileBadge, Users, Palette, Search, 
   GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
-  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity
+  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
@@ -23,6 +31,10 @@ export function IssuerDashboard() {
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [isRegistering, setIsRegistering] = useState(false);
   const [showSecurityInfo, setShowSecurityInfo] = useState(false);
+  const [editingStudentId, setEditingStudentId] = useState<number | null>(null);
+  const [dbSearchQuery, setDbSearchQuery] = useState('');
+  const [selectedCandidate, setSelectedCandidate] = useState<StudentProfile | null>(null);
+  const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
   const [registrationData, setRegistrationData] = useState({
     name: '',
     website: '',
@@ -66,15 +78,30 @@ export function IssuerDashboard() {
       const response = await fetch('/api/students', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...newDbStudent, issuerAddress: account })
+        body: JSON.stringify({ 
+          ...newDbStudent, 
+          issuerAddress: account,
+          id: editingStudentId // Include ID if editing
+        })
       });
       if (response.ok) {
         setNewDbStudent({ name: '', email: '', internalRef: '', studentAddress: '' });
+        setEditingStudentId(null);
         fetchDbStudents();
       }
     } catch (err) {
-      console.error("Failed to add student to DB:", err);
+      console.error("Failed to add/update student in DB:", err);
     }
+  };
+
+  const handleEditDbStudent = (student: any) => {
+    setNewDbStudent({
+      name: student.name,
+      email: student.email || '',
+      internalRef: student.internalRef,
+      studentAddress: student.studentAddress || ''
+    });
+    setEditingStudentId(student.id);
   };
 
   const handleDeleteDbStudent = async (id: number) => {
@@ -114,6 +141,36 @@ export function IssuerDashboard() {
   const [filterType, setFilterType] = useState<CredentialType | 'All'>('All');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isVerifying, setIsVerifying] = useState<string | null>(null);
+
+  const handleVerifyStudent = async (addr: string) => {
+    setIsVerifying(addr);
+    try {
+      await verifyStudentAtUniversity(addr);
+      
+      // If there's a DB match but no address linked, update the DB record
+      const dbMatch = dbStudents.find(s => 
+        (s.studentAddress && s.studentAddress.toLowerCase() === addr.toLowerCase()) ||
+        (s.email && registeredStudents[addr]?.email && s.email.toLowerCase() === registeredStudents[addr].email.toLowerCase())
+      );
+
+      if (dbMatch && !dbMatch.studentAddress) {
+        await fetch('/api/students', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            id: dbMatch.id,
+            studentAddress: addr,
+            issuerAddress: account 
+          })
+        });
+        fetchDbStudents();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsVerifying(null);
+    }
+  };
   const [issueStudentSearch, setIssueStudentSearch] = useState('');
   const [issueDegreeSearch, setIssueDegreeSearch] = useState('');
   const [showStudentResults, setShowStudentResults] = useState(false);
@@ -591,9 +648,12 @@ export function IssuerDashboard() {
                 <Card className="lg:col-span-1 border-slate-200 shadow-sm">
                   <CardHeader className="bg-slate-50/50 border-b border-slate-100">
                     <CardTitle className="text-lg flex items-center">
-                      <Plus className="w-5 h-5 mr-2 text-indigo-600" /> Add New Record
+                      {editingStudentId ? <Pencil className="w-5 h-5 mr-2 text-indigo-600" /> : <Plus className="w-5 h-5 mr-2 text-indigo-600" />}
+                      {editingStudentId ? 'Edit Record' : 'Add New Record'}
                     </CardTitle>
-                    <CardDescription>Insert a new student into the SQL database.</CardDescription>
+                    <CardDescription>
+                      {editingStudentId ? 'Update existing student record.' : 'Insert a new student into the SQL database.'}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="pt-6">
                     <form onSubmit={handleAddDbStudent} className="space-y-4">
@@ -633,19 +693,46 @@ export function IssuerDashboard() {
                           className="font-mono text-xs"
                         />
                       </div>
-                      <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700">
-                        <Save className="w-4 h-4 mr-2" /> Save to Database
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button type="submit" className="flex-1 bg-indigo-600 hover:bg-indigo-700">
+                          <Save className="w-4 h-4 mr-2" /> {editingStudentId ? 'Update Record' : 'Save to Database'}
+                        </Button>
+                        {editingStudentId && (
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            onClick={() => {
+                              setEditingStudentId(null);
+                              setNewDbStudent({ name: '', email: '', internalRef: '', studentAddress: '' });
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        )}
+                      </div>
                     </form>
                   </CardContent>
                 </Card>
 
                 <Card className="lg:col-span-2 border-slate-200 shadow-sm">
                   <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-                    <CardTitle className="text-lg flex items-center">
-                      <History className="w-5 h-5 mr-2 text-indigo-600" /> Database Records
-                    </CardTitle>
-                    <CardDescription>Current records stored in the SQL database file.</CardDescription>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <CardTitle className="text-lg flex items-center">
+                          <History className="w-5 h-5 mr-2 text-indigo-600" /> Database Records
+                        </CardTitle>
+                        <CardDescription>Current records stored in the SQL database file.</CardDescription>
+                      </div>
+                      <div className="relative w-full sm:w-64">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Input 
+                          placeholder="Search records..." 
+                          className="pl-9 h-9 bg-white"
+                          value={dbSearchQuery}
+                          onChange={(e) => setDbSearchQuery(e.target.value)}
+                        />
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent className="p-0">
                     <div className="overflow-x-auto">
@@ -659,51 +746,76 @@ export function IssuerDashboard() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {dbStudents.map((student) => (
-                            <tr key={student.id} className="hover:bg-slate-50/50 transition-colors">
-                              <td className="px-6 py-4">
-                                <p className="text-sm font-bold text-slate-900">{student.name}</p>
-                              </td>
-                              <td className="px-6 py-4">
-                                <Badge variant="outline" className="bg-slate-50 font-mono text-xs">{student.internalRef}</Badge>
-                              </td>
-                              <td className="px-6 py-4">
-                                <p className="text-[10px] font-mono text-slate-500">{student.studentAddress ? shortenAddress(student.studentAddress) : 'Not Linked'}</p>
-                              </td>
-                              <td className="px-6 py-4 text-right">
-                                <div className="flex items-center justify-end space-x-2">
-                                  <Button 
-                                    size="sm" 
-                                    variant="ghost" 
-                                    className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider"
-                                    onClick={() => {
-                                      setFormData({
-                                        ...formData,
-                                        studentAddress: student.studentAddress || '',
-                                        studentName: student.name,
-                                        internalRef: student.internalRef
-                                      });
-                                      setActiveTab('issue');
-                                    }}
-                                  >
-                                    Use
-                                  </Button>
-                                  <Button 
-                                    size="icon" 
-                                    variant="ghost" 
-                                    className="h-8 w-8 text-slate-400 hover:text-red-500"
-                                    onClick={() => handleDeleteDbStudent(student.id)}
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </Button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
+                          {dbStudents
+                            .filter(s => 
+                              s.name.toLowerCase().includes(dbSearchQuery.toLowerCase()) || 
+                              s.internalRef.toLowerCase().includes(dbSearchQuery.toLowerCase()) ||
+                              (s.email && s.email.toLowerCase().includes(dbSearchQuery.toLowerCase()))
+                            )
+                            .map((student) => (
+                              <tr key={student.id} className={`hover:bg-slate-50/50 transition-colors ${editingStudentId === student.id ? 'bg-indigo-50/50' : ''}`}>
+                                <td className="px-6 py-4">
+                                  <p className="text-sm font-bold text-slate-900">{student.name}</p>
+                                  {student.email && <p className="text-[10px] text-slate-500">{student.email}</p>}
+                                </td>
+                                <td className="px-6 py-4">
+                                  <Badge variant="outline" className="bg-slate-50 font-mono text-xs">{student.internalRef}</Badge>
+                                </td>
+                                <td className="px-6 py-4">
+                                  <p className="text-[10px] font-mono text-slate-500">{student.studentAddress ? shortenAddress(student.studentAddress) : 'Not Linked'}</p>
+                                </td>
+                                <td className="px-6 py-4 text-right">
+                                  <div className="flex items-center justify-end space-x-1">
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost" 
+                                      className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider"
+                                      onClick={() => {
+                                        setFormData({
+                                          ...formData,
+                                          studentAddress: student.studentAddress || '',
+                                          studentName: student.name,
+                                          internalRef: student.internalRef
+                                        });
+                                        setActiveTab('issue');
+                                      }}
+                                    >
+                                      Use
+                                    </Button>
+                                    <Button 
+                                      size="icon" 
+                                      variant="ghost" 
+                                      className="h-8 w-8 text-slate-400 hover:text-indigo-600"
+                                      onClick={() => handleEditDbStudent(student)}
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </Button>
+                                    <Button 
+                                      size="icon" 
+                                      variant="ghost" 
+                                      className="h-8 w-8 text-slate-400 hover:text-red-500"
+                                      onClick={() => handleDeleteDbStudent(student.id)}
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
                           {dbStudents.length === 0 && (
                             <tr>
                               <td colSpan={4} className="px-6 py-12 text-center text-slate-400 italic text-sm">
                                 No records found in the database. Add a student to get started.
+                              </td>
+                            </tr>
+                          )}
+                          {dbStudents.length > 0 && dbStudents.filter(s => 
+                              s.name.toLowerCase().includes(dbSearchQuery.toLowerCase()) || 
+                              s.internalRef.toLowerCase().includes(dbSearchQuery.toLowerCase())
+                            ).length === 0 && (
+                            <tr>
+                              <td colSpan={4} className="px-6 py-12 text-center text-slate-400 italic text-sm">
+                                No records match your search.
                               </td>
                             </tr>
                           )}
@@ -809,72 +921,43 @@ export function IssuerDashboard() {
                                 </td>
                                 <td className="px-6 py-4 text-right">
                                   <div className="flex items-center justify-end space-x-2">
-                                    {!dbMatch && (
-                                      <Button 
-                                        size="sm" 
-                                        variant="ghost"
-                                        className="text-[10px] font-bold uppercase tracking-wider h-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
-                                        onClick={() => {
-                                          setNewDbStudent({
-                                            name: student.name,
-                                            email: student.email || '',
-                                            studentAddress: addr,
-                                            internalRef: student.studentId || ''
-                                          });
-                                          setActiveTab('database');
-                                        }}
-                                      >
-                                        <Database className="w-3 h-3 mr-1" /> Add to DB
-                                      </Button>
-                                    )}
-                                    {!isVerified && (
-                                      <Button 
-                                        size="sm" 
-                                        className="bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold uppercase tracking-wider h-8"
-                                        onClick={async () => {
-                                          setIsVerifying(addr);
-                                          try {
-                                            await verifyStudentAtUniversity(addr);
-                                            // If there's a DB match but no address linked, update the DB record
-                                            if (dbMatch && !dbMatch.studentAddress) {
-                                              await fetch('/api/students', {
-                                                method: 'POST',
-                                                headers: { 'Content-Type': 'application/json' },
-                                                body: JSON.stringify({ 
-                                                  id: dbMatch.id, // The backend handles updates if ID is provided
-                                                  studentAddress: addr,
-                                                  issuerAddress: account 
-                                                })
-                                              });
-                                              fetchDbStudents();
-                                            }
-                                          } catch (err) {
-                                            console.error(err);
-                                          } finally {
-                                            setIsVerifying(null);
-                                          }
-                                        }}
-                                        disabled={isVerifying === addr}
-                                      >
-                                        {isVerifying === addr ? 'Verifying...' : 'Verify Candidate'}
-                                      </Button>
-                                    )}
                                     <Button 
                                       size="sm" 
-                                      variant="outline" 
-                                      className="text-[10px] font-bold uppercase tracking-wider h-8 border-slate-200"
+                                      variant="ghost" 
+                                      className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider h-8"
+                                      onClick={() => {
+                                        setSelectedCandidate(student);
+                                        setIsProfileDialogOpen(true);
+                                      }}
+                                    >
+                                      View Profile
+                                    </Button>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost" 
+                                      className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider h-8"
                                       onClick={() => {
                                         setFormData({
-                                          ...formData, 
-                                          studentAddress: addr, 
+                                          ...formData,
+                                          studentAddress: addr,
                                           studentName: student.name,
-                                          internalRef: dbMatch?.internalRef || student.studentId || ''
+                                          internalRef: student.studentId || dbMatch?.internalRef || ''
                                         });
                                         setActiveTab('issue');
                                       }}
                                     >
-                                      Issue Credential
+                                      Use
                                     </Button>
+                                    {!isVerified && (
+                                      <Button 
+                                        size="sm" 
+                                        className="bg-emerald-600 hover:bg-emerald-700 h-8 text-[10px] font-bold uppercase tracking-wider text-white"
+                                        onClick={() => handleVerifyStudent(addr)}
+                                        disabled={isVerifying === addr}
+                                      >
+                                        {isVerifying === addr ? 'Verifying...' : 'Verify'}
+                                      </Button>
+                                    )}
                                   </div>
                                 </td>
                               </tr>
@@ -948,10 +1031,18 @@ export function IssuerDashboard() {
                         className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-60 overflow-y-auto"
                       >
                         {/* SQL DB Results First */}
-                        {dbStudents.filter(s => s.name.toLowerCase().includes(issueStudentSearch.toLowerCase())).length > 0 && (
+                        {dbStudents.filter(s => 
+                          s.name.toLowerCase().includes(issueStudentSearch.toLowerCase()) || 
+                          s.internalRef.toLowerCase().includes(issueStudentSearch.toLowerCase()) ||
+                          (s.email && s.email.toLowerCase().includes(issueStudentSearch.toLowerCase()))
+                        ).length > 0 && (
                           <div className="p-2 bg-slate-50 text-[9px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">From SQL Database (XAMPP-style)</div>
                         )}
-                        {dbStudents.filter(s => s.name.toLowerCase().includes(issueStudentSearch.toLowerCase())).map(student => (
+                        {dbStudents.filter(s => 
+                          s.name.toLowerCase().includes(issueStudentSearch.toLowerCase()) || 
+                          s.internalRef.toLowerCase().includes(issueStudentSearch.toLowerCase()) ||
+                          (s.email && s.email.toLowerCase().includes(issueStudentSearch.toLowerCase()))
+                        ).map(student => (
                           <button
                             key={`db-${student.id}`}
                             className="w-full text-left px-4 py-3 hover:bg-indigo-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
@@ -1831,6 +1922,108 @@ export function IssuerDashboard() {
           </div>
         )}
       </AnimatePresence>
+      {/* Profile Dialog */}
+      <Dialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen}>
+        <DialogContent className="sm:max-w-[500px] border-none shadow-2xl p-0 overflow-hidden">
+          <div className="bg-indigo-600 h-24 relative">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="absolute right-2 top-2 text-white/70 hover:text-white hover:bg-white/10"
+              onClick={() => setIsProfileDialogOpen(false)}
+            >
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
+          <div className="px-6 pb-8 -mt-12 relative z-10">
+            <div className="flex flex-col items-center text-center">
+              <div className="w-24 h-24 rounded-2xl bg-white p-1 shadow-xl mb-4">
+                <div className="w-full h-full rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden">
+                  {selectedCandidate?.avatarUrl ? (
+                    <img 
+                      src={selectedCandidate.avatarUrl} 
+                      alt={selectedCandidate.name} 
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <User className="w-10 h-10 text-slate-300" />
+                  )}
+                </div>
+              </div>
+              <h2 className="text-2xl font-bold text-slate-900">{selectedCandidate?.name}</h2>
+              <p className="text-slate-500 font-medium">{selectedCandidate?.email}</p>
+              <div className="flex items-center mt-2 space-x-2">
+                <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-100 font-mono">
+                  {selectedCandidate?.studentId || 'No ID'}
+                </Badge>
+                <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200 font-mono">
+                  {selectedCandidate?.walletAddress ? shortenAddress(selectedCandidate.walletAddress) : 'No Wallet'}
+                </Badge>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-2 gap-4">
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Course</p>
+                <p className="text-sm font-semibold text-slate-900">{selectedCandidate?.course || 'N/A'}</p>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Year</p>
+                <p className="text-sm font-semibold text-slate-900">{selectedCandidate?.year || 'N/A'}</p>
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-4">
+              <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-lg shadow-sm">
+                <div className="flex items-center">
+                  <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center mr-3">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <span className="text-sm font-medium text-slate-700">Verification Status</span>
+                </div>
+                <Badge className={selectedCandidate?.verifiedByUniversities?.[account || ''] ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}>
+                  {selectedCandidate?.verifiedByUniversities?.[account || ''] ? 'Verified' : 'Pending'}
+                </Badge>
+              </div>
+            </div>
+
+            <div className="mt-8 flex gap-3">
+              <Button 
+                className="flex-1 bg-indigo-600 hover:bg-indigo-700"
+                onClick={() => {
+                  if (selectedCandidate) {
+                    setFormData({
+                      ...formData,
+                      studentAddress: selectedCandidate.walletAddress,
+                      studentName: selectedCandidate.name,
+                      internalRef: selectedCandidate.studentId || ''
+                    });
+                    setIsProfileDialogOpen(false);
+                    setActiveTab('issue');
+                  }
+                }}
+              >
+                Issue Credential
+              </Button>
+              {!selectedCandidate?.verifiedByUniversities?.[account || ''] && (
+                <Button 
+                  variant="outline" 
+                  className="flex-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                  onClick={() => {
+                    if (selectedCandidate) {
+                      handleVerifyStudent(selectedCandidate.walletAddress);
+                      setIsProfileDialogOpen(false);
+                    }
+                  }}
+                >
+                  Verify Now
+                </Button>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

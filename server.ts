@@ -2,8 +2,7 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
-import sqlite3 from "sqlite3";
-import { open } from "sqlite";
+import Database from "better-sqlite3";
 import cors from "cors";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -17,13 +16,10 @@ async function startServer() {
   app.use(cors());
 
   // Initialize SQLite Database
-  const db = await open({
-    filename: "./database.sqlite",
-    driver: sqlite3.Database,
-  });
+  const db = new Database("./database.sqlite");
 
   // Create Students Table (The "XAMPP-like" table)
-  await db.exec(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS students (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -37,7 +33,7 @@ async function startServer() {
 
   // Migration: Add email column if it doesn't exist
   try {
-    await db.exec("ALTER TABLE students ADD COLUMN email TEXT");
+    db.exec("ALTER TABLE students ADD COLUMN email TEXT");
   } catch (e) {
     // Column might already exist
   }
@@ -45,16 +41,15 @@ async function startServer() {
   // API Routes
   
   // Get all students for a specific issuer
-  app.get("/api/students", async (req, res) => {
+  app.get("/api/students", (req, res) => {
     const { issuerAddress } = req.query;
     if (!issuerAddress) {
       return res.status(400).json({ error: "issuerAddress is required" });
     }
     try {
-      const students = await db.all(
-        "SELECT * FROM students WHERE issuerAddress = ? ORDER BY createdAt DESC",
-        [issuerAddress]
-      );
+      const students = db.prepare(
+        "SELECT * FROM students WHERE issuerAddress = ? ORDER BY createdAt DESC"
+      ).all(issuerAddress);
       res.json(students);
     } catch (error) {
       res.status(500).json({ error: "Database error" });
@@ -62,7 +57,7 @@ async function startServer() {
   });
 
   // Add or update a student record
-  app.post("/api/students", async (req, res) => {
+  app.post("/api/students", (req, res) => {
     const { id, name, email, internalRef, studentAddress, issuerAddress } = req.body;
     
     // Basic Security: Ensure the request is coming from the claimed issuer
@@ -74,12 +69,18 @@ async function startServer() {
       if (id) {
         // Update existing record
         // Only update fields that are provided
-        const existing = await db.get("SELECT * FROM students WHERE id = ? AND issuerAddress = ?", [id, issuerAddress]);
+        const existing = db.prepare("SELECT * FROM students WHERE id = ? AND issuerAddress = ?").get(id, issuerAddress) as any;
         if (!existing) return res.status(404).json({ error: "Record not found" });
 
-        await db.run(
-          "UPDATE students SET name = ?, email = ?, internalRef = ?, studentAddress = ? WHERE id = ? AND issuerAddress = ?",
-          [name || existing.name, email || existing.email, internalRef || existing.internalRef, studentAddress || existing.studentAddress, id, issuerAddress]
+        db.prepare(
+          "UPDATE students SET name = ?, email = ?, internalRef = ?, studentAddress = ? WHERE id = ? AND issuerAddress = ?"
+        ).run(
+          name || existing.name, 
+          email || existing.email, 
+          internalRef || existing.internalRef, 
+          studentAddress || existing.studentAddress, 
+          id, 
+          issuerAddress
         );
         return res.json({ id, success: true });
       } else {
@@ -87,11 +88,10 @@ async function startServer() {
         if (!name || !internalRef) {
           return res.status(400).json({ error: "Missing required fields (name, internalRef)" });
         }
-        const result = await db.run(
-          "INSERT INTO students (name, email, internalRef, studentAddress, issuerAddress) VALUES (?, ?, ?, ?, ?)",
-          [name, email, internalRef, studentAddress, issuerAddress]
-        );
-        res.json({ id: result.lastID, name, email, internalRef, studentAddress, issuerAddress });
+        const result = db.prepare(
+          "INSERT INTO students (name, email, internalRef, studentAddress, issuerAddress) VALUES (?, ?, ?, ?, ?)"
+        ).run(name, email, internalRef, studentAddress, issuerAddress);
+        res.json({ id: result.lastInsertRowid, name, email, internalRef, studentAddress, issuerAddress });
       }
     } catch (error) {
       res.status(500).json({ error: "Database error" });
@@ -99,17 +99,16 @@ async function startServer() {
   });
 
   // Get a student profile by their wallet address (for auto-recognition)
-  app.get("/api/students/profile/:address", async (req, res) => {
+  app.get("/api/students/profile/:address", (req, res) => {
     const { address } = req.params;
     if (!address) {
       return res.status(400).json({ error: "address is required" });
     }
     try {
       // Find the student by their wallet address
-      const student = await db.get(
-        "SELECT * FROM students WHERE LOWER(studentAddress) = LOWER(?)",
-        [address]
-      );
+      const student = db.prepare(
+        "SELECT * FROM students WHERE LOWER(studentAddress) = LOWER(?)"
+      ).get(address);
       
       if (!student) {
         return res.status(404).json({ error: "Student not found" });
@@ -122,7 +121,7 @@ async function startServer() {
   });
 
   // Delete a student record
-  app.delete("/api/students/:id", async (req, res) => {
+  app.delete("/api/students/:id", (req, res) => {
     const { id } = req.params;
     const { issuerAddress } = req.query;
 
@@ -132,10 +131,9 @@ async function startServer() {
 
     try {
       // Security: Only allow the issuer who created the record to delete it
-      const result = await db.run(
-        "DELETE FROM students WHERE id = ? AND issuerAddress = ?",
-        [id, issuerAddress]
-      );
+      const result = db.prepare(
+        "DELETE FROM students WHERE id = ? AND issuerAddress = ?"
+      ).run(id, issuerAddress);
       
       if (result.changes === 0) {
         return res.status(403).json({ error: "Unauthorized or record not found" });

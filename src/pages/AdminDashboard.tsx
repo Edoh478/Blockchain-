@@ -16,7 +16,7 @@ import { shortenAddress } from '../lib/utils';
 type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract';
 
 export function AdminDashboard() {
-  const { account, registeredIssuers, credentials, ipfsStorage, registeredStudents, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer, isAdmin, setDemoAdmin } = useWeb3();
+  const { account, registeredIssuers, credentials, ipfsStorage, registeredStudents, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer, isAdmin, setDemoAdmin, auditLogs } = useWeb3();
   const [activeTab, setActiveTab] = useState<TabType>('approvals');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedIssuerAddress, setSelectedIssuerAddress] = useState<string | null>(null);
@@ -25,6 +25,34 @@ export function AdminDashboard() {
   const [editingProgress, setEditingProgress] = useState<string | null>(null);
   const [progressValue, setProgressValue] = useState<number>(0);
   const [progressNotes, setProgressNotes] = useState<string>('');
+
+  // Audit Stats
+  const auditStats = useMemo(() => {
+    const stats: Record<string, { count: number, recentCount: number, missingRef: number, unverified: number }> = {};
+    const oneDayAgo = Date.now() - (1000 * 60 * 60 * 24);
+    
+    Object.values(credentials).forEach((cred: any) => {
+      if (!stats[cred.issuerAddress]) {
+        stats[cred.issuerAddress] = { count: 0, recentCount: 0, missingRef: 0, unverified: 0 };
+      }
+      stats[cred.issuerAddress].count++;
+      if (cred.timestamp > oneDayAgo) {
+        stats[cred.issuerAddress].recentCount++;
+      }
+      // Check if IPFS data has internalRef
+      const data = ipfsStorage[cred.ipfsHash];
+      if (!data?.internalRef) {
+        stats[cred.issuerAddress].missingRef++;
+      }
+      
+      // Check if student is verified by this university
+      const student = registeredStudents[cred.studentAddress];
+      if (student && !student.verifiedByUniversities?.[cred.issuerAddress]) {
+        stats[cred.issuerAddress].unverified++;
+      }
+    });
+    return stats;
+  }, [credentials, ipfsStorage, registeredStudents]);
 
   if (!isAdmin) {
     return (
@@ -72,34 +100,6 @@ export function AdminDashboard() {
   const pendingIssuers = issuersList.filter(i => i.status === 'pending');
   const processedIssuers = issuersList.filter(i => i.status !== 'pending');
   const approvedIssuers = issuersList.filter(i => i.status === 'approved' || i.status === 'suspended');
-
-  // Audit Stats
-  const auditStats = useMemo(() => {
-    const stats: Record<string, { count: number, recentCount: number, missingRef: number, unverified: number }> = {};
-    const oneDayAgo = Date.now() - (1000 * 60 * 60 * 24);
-    
-    Object.values(credentials).forEach((cred: any) => {
-      if (!stats[cred.issuerAddress]) {
-        stats[cred.issuerAddress] = { count: 0, recentCount: 0, missingRef: 0, unverified: 0 };
-      }
-      stats[cred.issuerAddress].count++;
-      if (cred.timestamp > oneDayAgo) {
-        stats[cred.issuerAddress].recentCount++;
-      }
-      // Check if IPFS data has internalRef
-      const data = ipfsStorage[cred.ipfsHash];
-      if (!data?.internalRef) {
-        stats[cred.issuerAddress].missingRef++;
-      }
-      
-      // Check if student is verified by this university
-      const student = registeredStudents[cred.studentAddress];
-      if (student && !student.verifiedByUniversities?.[cred.issuerAddress]) {
-        stats[cred.issuerAddress].unverified++;
-      }
-    });
-    return stats;
-  }, [credentials, ipfsStorage, registeredStudents]);
 
   if (!account) {
     return (
@@ -497,7 +497,7 @@ export function AdminDashboard() {
                       </CardHeader>
                       <CardContent className="p-0">
                         <div className="divide-y divide-slate-100">
-                          {useWeb3().auditLogs
+                          {auditLogs
                             .filter(log => log.details.includes(selectedIssuer?.name) || log.actor === selectedIssuerAddress)
                             .slice(0, 5)
                             .map((log) => (
@@ -515,7 +515,7 @@ export function AdminDashboard() {
                               </div>
                             ))
                           }
-                          {useWeb3().auditLogs.filter(log => log.details.includes(selectedIssuer?.name) || log.actor === selectedIssuerAddress).length === 0 && (
+                          {auditLogs.filter(log => log.details.includes(selectedIssuer?.name) || log.actor === selectedIssuerAddress).length === 0 && (
                             <p className="p-8 text-center text-slate-400 text-xs italic">No specific audit history for this institution.</p>
                           )}
                         </div>
@@ -814,7 +814,7 @@ contract CredentialRegistry {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {(useWeb3().auditLogs || []).map((log) => (
+                      {(auditLogs || []).map((log) => (
                         <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
                           <td className="px-6 py-4">
                             <div className="flex items-center">
