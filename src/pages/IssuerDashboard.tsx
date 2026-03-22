@@ -17,16 +17,21 @@ import {
   Building2, Plus, CheckCircle2, AlertCircle, XCircle, 
   LayoutDashboard, FileBadge, Users, Palette, Search, 
   GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
-  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X
+  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X, Bell, Megaphone, ShieldAlert, HelpCircle, Send, MessageSquare, Mail, Loader2
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
-type TabType = 'dashboard' | 'issue' | 'records' | 'designer' | 'audit' | 'candidates' | 'database';
+type TabType = 'dashboard' | 'issue' | 'records' | 'designer' | 'audit' | 'candidates' | 'database' | 'notifications' | 'support';
 type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate';
 
 export function IssuerDashboard() {
-  const { account, registeredIssuers, registerIssuer, issueCredential, revokeCredential, credentials, ipfsStorage, registeredStudents, auditLogs, verifyStudentAtUniversity } = useWeb3();
+  const { 
+    account, registeredIssuers, registerIssuer, issueCredential, 
+    revokeCredential, credentials, ipfsStorage, registeredStudents, 
+    auditLogs, verifyStudentAtUniversity, broadcasts, platformSettings,
+    supportMessages, sendSupportMessage
+  } = useWeb3();
   
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [isRegistering, setIsRegistering] = useState(false);
@@ -141,6 +146,24 @@ export function IssuerDashboard() {
   const [filterType, setFilterType] = useState<CredentialType | 'All'>('All');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isVerifying, setIsVerifying] = useState<string | null>(null);
+  const [supportSubject, setSupportSubject] = useState('');
+  const [supportMessage, setSupportMessage] = useState('');
+  const [isSendingSupport, setIsSendingSupport] = useState(false);
+
+  const handleSendSupport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supportSubject || !supportMessage) return;
+    setIsSendingSupport(true);
+    try {
+      await sendSupportMessage(supportSubject, supportMessage);
+      setSupportSubject('');
+      setSupportMessage('');
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSendingSupport(false);
+    }
+  };
 
   const handleVerifyStudent = async (addr: string) => {
     setIsVerifying(addr);
@@ -433,6 +456,8 @@ export function IssuerDashboard() {
   }
 
   const issuedCreds = Object.values(credentials).filter((c: any) => c.issuerAddress === account) as IssuedCredential[];
+  const myBroadcasts = broadcasts.filter(b => !b.target || b.target === account?.toLowerCase());
+  const unreadCount = myBroadcasts.length; // Simple for now
   
   // Enrich credentials with IPFS data for filtering
   const enrichedCreds = issuedCreds.map(cred => ({
@@ -507,8 +532,10 @@ export function IssuerDashboard() {
           <SidebarItem icon={UserCheck} label="Candidates" active={activeTab === 'candidates'} onClick={() => { setActiveTab('candidates'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Plus} label="Issue Credential" active={activeTab === 'issue'} onClick={() => { setActiveTab('issue'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Users} label="Manage Records" active={activeTab === 'records'} onClick={() => { setActiveTab('records'); setIsSidebarOpen(false); }} />
+          <SidebarItem icon={Bell} label="Notifications" active={activeTab === 'notifications'} badge={unreadCount > 0 ? unreadCount : undefined} onClick={() => { setActiveTab('notifications'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={ShieldCheck} label="Audit Trail" active={activeTab === 'audit'} onClick={() => { setActiveTab('audit'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Palette} label="Certificate Designer" active={activeTab === 'designer'} onClick={() => { setActiveTab('designer'); setIsSidebarOpen(false); }} />
+          <SidebarItem icon={HelpCircle} label="Contact Admin" active={activeTab === 'support'} onClick={() => { setActiveTab('support'); setIsSidebarOpen(false); }} />
         </div>
         
         {/* Security Info Toggle */}
@@ -527,12 +554,39 @@ export function IssuerDashboard() {
       {/* Main Content */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 w-full">
         {/* Header Toggle */}
-        <div className="mb-6 flex items-center">
-          <Button variant="outline" size="sm" onClick={() => setIsSidebarOpen(true)} className="mr-3">
-            <Menu className="w-4 h-4 mr-2" /> Menu
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center">
+            <Button variant="outline" size="sm" onClick={() => setIsSidebarOpen(true)} className="mr-3">
+              <Menu className="w-4 h-4 mr-2" /> Menu
+            </Button>
+            <h1 className="text-xl font-bold text-slate-900 truncate">University Portal</h1>
+          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="relative"
+            onClick={() => setActiveTab('notifications')}
+          >
+            <Bell className="w-5 h-5 text-slate-600" />
+            {unreadCount > 0 && (
+              <span className="absolute top-0 right-0 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+                {unreadCount}
+              </span>
+            )}
           </Button>
-          <h1 className="text-xl font-bold text-slate-900 truncate">University Portal</h1>
         </div>
+
+        {platformSettings.isPaused && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center space-x-3 animate-pulse">
+            <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+              <ShieldAlert className="w-6 h-6 text-red-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-red-900">PLATFORM PAUSED</p>
+              <p className="text-xs text-red-700">The platform is currently undergoing security maintenance. All transactions are temporarily disabled.</p>
+            </div>
+          </div>
+        )}
 
         <AnimatePresence mode="wait">
           {activeTab === 'dashboard' && (
@@ -979,6 +1033,59 @@ export function IssuerDashboard() {
                   </div>
                 </CardContent>
               </Card>
+            </motion.div>
+          )}
+
+          {activeTab === 'notifications' && (
+            <motion.div key="notifications" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900">Notifications</h1>
+                  <p className="text-slate-500 mt-1">Important updates and broadcasts from the platform administration.</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {myBroadcasts.length === 0 ? (
+                  <Card className="border-dashed border-2 border-slate-200 bg-slate-50/50">
+                    <CardContent className="flex flex-col items-center justify-center py-12">
+                      <Bell className="w-12 h-12 text-slate-300 mb-4" />
+                      <p className="text-slate-500 font-medium">No notifications yet.</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  myBroadcasts.map((broadcast) => (
+                    <Card key={broadcast.id} className={`border-l-4 ${
+                      broadcast.type === 'urgent' ? 'border-l-red-500' : 
+                      broadcast.type === 'warning' ? 'border-l-amber-500' : 'border-l-indigo-500'
+                    } shadow-sm transition-all hover:shadow-md`}>
+                      <CardHeader className="pb-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <Megaphone className={`w-4 h-4 ${
+                              broadcast.type === 'urgent' ? 'text-red-500' : 
+                              broadcast.type === 'warning' ? 'text-amber-500' : 'text-indigo-500'
+                            }`} />
+                            <CardTitle className="text-lg">{broadcast.title}</CardTitle>
+                          </div>
+                          <span className="text-xs text-slate-400">{new Date(broadcast.timestamp).toLocaleString()}</span>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-wrap">{broadcast.message}</p>
+                        <div className="mt-4 flex items-center justify-between">
+                          <Badge variant="outline" className="text-[10px] uppercase tracking-wider">
+                            {broadcast.target ? 'Direct Message' : 'Global Broadcast'}
+                          </Badge>
+                          {broadcast.type === 'urgent' && (
+                            <Badge className="bg-red-100 text-red-700 border-red-200">Action Required</Badge>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
             </motion.div>
           )}
 
@@ -1848,6 +1955,168 @@ export function IssuerDashboard() {
               </div>
             </motion.div>
           )}
+
+          {activeTab === 'support' && (
+            <motion.div key="support" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8 pb-20">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900">Contact Administrator</h1>
+                  <p className="text-slate-500 mt-1">Submit a support ticket or inquiry to the platform administrators.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-2 space-y-6">
+                  <Card className="border-slate-200 shadow-sm">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center">
+                        <MessageSquare className="w-5 h-5 mr-2 text-indigo-600" /> New Support Ticket
+                      </CardTitle>
+                      <CardDescription>Describe your issue or request in detail.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <form onSubmit={handleSendSupport} className="space-y-4">
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-500 uppercase">Subject</label>
+                          <Input 
+                            placeholder="e.g., Request for verification, Technical issue..." 
+                            value={supportSubject}
+                            onChange={(e) => setSupportSubject(e.target.value)}
+                            required
+                            className="bg-slate-50 border-slate-200 focus:bg-white transition-all"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-slate-500 uppercase">Message</label>
+                          <textarea 
+                            className="flex min-h-[150px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 focus:bg-white transition-all"
+                            placeholder="Provide as much detail as possible..." 
+                            value={supportMessage}
+                            onChange={(e) => setSupportMessage(e.target.value)}
+                            required
+                          />
+                        </div>
+                        <Button 
+                          type="submit" 
+                          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white h-11 shadow-lg shadow-indigo-100"
+                          disabled={isSendingSupport || !supportSubject || !supportMessage}
+                        >
+                          {isSendingSupport ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Sending...
+                            </>
+                          ) : (
+                            <>
+                              <Send className="w-4 h-4 mr-2" />
+                              Submit Ticket
+                            </>
+                          )}
+                        </Button>
+                      </form>
+                    </CardContent>
+                  </Card>
+
+                  <div className="space-y-4">
+                    <h3 className="font-bold text-slate-900 flex items-center">
+                      <History className="w-4 h-4 mr-2 text-slate-400" /> Ticket History
+                    </h3>
+                    {supportMessages.filter(m => m.sender === account?.toLowerCase()).length === 0 ? (
+                      <div className="p-12 border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center bg-white">
+                        <MessageSquare className="w-12 h-12 text-slate-200 mb-4" />
+                        <p className="text-slate-500 font-medium">No support tickets found.</p>
+                        <p className="text-xs text-slate-400 mt-1">Your communication history with admins will appear here.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {supportMessages
+                          .filter(m => m.sender === account?.toLowerCase())
+                          .sort((a, b) => b.timestamp - a.timestamp)
+                          .map((msg) => (
+                            <Card key={msg.id} className="border-slate-200 shadow-sm overflow-hidden">
+                              <div className="p-4 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
+                                <div className="flex items-center space-x-3">
+                                  <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center">
+                                    <MessageSquare className="w-4 h-4 text-slate-400" />
+                                  </div>
+                                  <div>
+                                    <h4 className="text-sm font-bold text-slate-900">{msg.subject}</h4>
+                                    <p className="text-[10px] text-slate-500">{new Date(msg.timestamp).toLocaleString()}</p>
+                                  </div>
+                                </div>
+                                <Badge className={
+                                  msg.status === 'open' ? "bg-amber-100 text-amber-700" :
+                                  msg.status === 'replied' ? "bg-indigo-100 text-indigo-700" :
+                                  "bg-slate-100 text-slate-700"
+                                }>
+                                  {msg.status.toUpperCase()}
+                                </Badge>
+                              </div>
+                              <CardContent className="p-4 space-y-4">
+                                <div className="p-3 bg-white border border-slate-100 rounded-lg text-sm text-slate-700">
+                                  {msg.message}
+                                </div>
+                                {msg.reply && (
+                                  <div className="mt-4 pl-4 border-l-2 border-indigo-200 space-y-2">
+                                    <div className="flex items-center space-x-2">
+                                      <Badge className="bg-indigo-600 text-white text-[9px] px-1.5 py-0">ADMIN REPLY</Badge>
+                                      <span className="text-[10px] text-slate-400">{msg.replyTimestamp ? new Date(msg.replyTimestamp).toLocaleString() : ''}</span>
+                                    </div>
+                                    <div className="p-3 bg-indigo-50/50 border border-indigo-100 rounded-lg text-sm text-slate-800 italic">
+                                      {msg.reply}
+                                    </div>
+                                  </div>
+                                )}
+                              </CardContent>
+                            </Card>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <Card className="bg-indigo-600 text-white border-none shadow-lg shadow-indigo-200">
+                    <CardContent className="p-6">
+                      <h3 className="font-bold text-lg mb-4">Need Immediate Help?</h3>
+                      <div className="space-y-4">
+                        <div className="flex items-start space-x-3">
+                          <Mail className="w-5 h-5 text-indigo-200 shrink-0" />
+                          <div>
+                            <p className="text-xs font-bold text-indigo-200 uppercase">Email Support</p>
+                            <p className="text-sm">support@vericred.io</p>
+                          </div>
+                        </div>
+                        <div className="flex items-start space-x-3">
+                          <Clock className="w-5 h-5 text-indigo-200 shrink-0" />
+                          <div>
+                            <p className="text-xs font-bold text-indigo-200 uppercase">Response Time</p>
+                            <p className="text-sm">Typically within 24 hours</p>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-slate-200 shadow-sm">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-sm font-bold">FAQ</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-900 mb-1">How do I verify my institution?</h4>
+                        <p className="text-[11px] text-slate-600">Submit a request here with your official accreditation documents attached (via IPFS link or description).</p>
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-900 mb-1">Can I change my wallet address?</h4>
+                        <p className="text-[11px] text-slate-600">For security reasons, wallet changes must be handled by the system administrator after identity verification.</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
       {/* Security Info Modal */}
@@ -2028,18 +2297,25 @@ export function IssuerDashboard() {
   );
 }
 
-function SidebarItem({ icon: Icon, label, active, onClick }: { icon: any, label: string, active: boolean, onClick: () => void }) {
+function SidebarItem({ icon: Icon, label, active, onClick, badge }: { icon: any, label: string, active: boolean, onClick: () => void, badge?: string | number }) {
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+      className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 ${
         active 
           ? 'bg-indigo-50 text-indigo-700 font-semibold' 
           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
       }`}
     >
-      <Icon className={`w-5 h-5 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
-      <span>{label}</span>
+      <div className="flex items-center space-x-3">
+        <Icon className={`w-5 h-5 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
+        <span>{label}</span>
+      </div>
+      {badge !== undefined && (
+        <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+          {badge}
+        </span>
+      )}
     </button>
   );
 }

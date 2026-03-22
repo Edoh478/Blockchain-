@@ -31,6 +31,35 @@ async function startServer() {
     )
   `);
 
+  // Create Broadcasts Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS broadcasts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      type TEXT NOT NULL,
+      target TEXT,
+      timestamp INTEGER NOT NULL,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // Create Support Messages Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id TEXT PRIMARY KEY,
+      timestamp INTEGER NOT NULL,
+      sender TEXT NOT NULL,
+      senderName TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL,
+      reply TEXT,
+      replyTimestamp INTEGER,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
   // Migration: Add email column if it doesn't exist
   try {
     db.exec("ALTER TABLE students ADD COLUMN email TEXT");
@@ -140,6 +169,77 @@ async function startServer() {
       }
       
       res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // Broadcasts API
+  app.get("/api/broadcasts", (req, res) => {
+    try {
+      const broadcasts = db.prepare(
+        "SELECT * FROM broadcasts ORDER BY timestamp DESC"
+      ).all();
+      res.json(broadcasts);
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/broadcasts", (req, res) => {
+    const { title, message, type, target, timestamp } = req.body;
+    if (!title || !message || !type || !timestamp) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+    try {
+      const result = db.prepare(
+        "INSERT INTO broadcasts (title, message, type, target, timestamp) VALUES (?, ?, ?, ?, ?)"
+      ).run(title, message, type, target || null, timestamp);
+      res.json({ id: result.lastInsertRowid, title, message, type, target, timestamp });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // Support Endpoints
+  app.get("/api/support", (req, res) => {
+    try {
+      const messages = db.prepare(
+        "SELECT * FROM support_messages ORDER BY timestamp DESC"
+      ).all();
+      res.json(messages);
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/support", (req, res) => {
+    const { id, timestamp, sender, senderName, subject, message, status } = req.body;
+    if (!id || !timestamp || !sender || !senderName || !subject || !message || !status) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+    try {
+      db.prepare(
+        "INSERT INTO support_messages (id, timestamp, sender, senderName, subject, message, status) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      ).run(id, timestamp, sender, senderName, subject, message, status);
+      res.json({ id, timestamp, sender, senderName, subject, message, status });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/support/:id/reply", (req, res) => {
+    const { id } = req.params;
+    const { reply } = req.body;
+    if (!reply) {
+      return res.status(400).json({ error: "Reply is required" });
+    }
+    try {
+      const timestamp = Date.now();
+      db.prepare(
+        "UPDATE support_messages SET reply = ?, replyTimestamp = ?, status = 'replied' WHERE id = ?"
+      ).run(reply, timestamp, id);
+      res.json({ id, reply, replyTimestamp: timestamp, status: 'replied' });
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }

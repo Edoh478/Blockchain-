@@ -12,7 +12,7 @@ import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
 export function StudentDashboard() {
-  const { account, getStudentCredentials, ipfsStorage, registeredIssuers, registeredStudents, registerStudent } = useWeb3();
+  const { account, getStudentCredentials, ipfsStorage, registeredIssuers, registeredStudents, registerStudent, platformSettings } = useWeb3();
   const [selectedCred, setSelectedCred] = useState<string | null>(null);
   const [previewCred, setPreviewCred] = useState<IssuedCredential | null>(null);
   const [copied, setCopied] = useState(false);
@@ -56,6 +56,17 @@ export function StudentDashboard() {
   if (!profile) {
     return (
       <div className="min-h-[calc(100vh-4rem)] bg-slate-50 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-12">
+        {platformSettings.isPaused && (
+          <div className="max-w-2xl mx-auto mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center space-x-3 animate-pulse">
+            <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+              <ShieldAlert className="w-6 h-6 text-red-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-red-900">PLATFORM PAUSED</p>
+              <p className="text-xs text-red-700">The platform is currently undergoing security maintenance. Registration is temporarily disabled.</p>
+            </div>
+          </div>
+        )}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl mx-auto">
           <Card className="shadow-xl border-slate-200">
             <CardHeader className="text-center pb-2">
@@ -235,6 +246,18 @@ export function StudentDashboard() {
     <div className="min-h-[calc(100vh-4rem)] bg-slate-50 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-10">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-10">
         
+        {platformSettings.isPaused && (
+          <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center space-x-3 animate-pulse">
+            <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+              <ShieldAlert className="w-6 h-6 text-red-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-red-900">PLATFORM PAUSED</p>
+              <p className="text-xs text-red-700">The platform is currently undergoing security maintenance. All transactions are temporarily disabled.</p>
+            </div>
+          </div>
+        )}
+
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-slate-200">
           <div className="flex items-center space-x-6">
@@ -552,6 +575,15 @@ export function StudentDashboard() {
                           className="overflow-hidden relative z-20"
                         >
                           <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col items-center shadow-inner">
+                            <div className="p-3 bg-slate-50 rounded-lg border border-slate-100 mb-4 w-full">
+                              <div className="flex items-center space-x-2 mb-1">
+                                <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                                <span className="text-[10px] font-bold text-slate-700 uppercase">Secure Sharing</span>
+                              </div>
+                              <p className="text-[9px] text-slate-500 leading-tight">
+                                This shares a public preview and verification hash. Your private keys remain secure.
+                              </p>
+                            </div>
                             <div className="bg-white p-2 rounded-lg mb-3 shadow-sm border border-slate-100">
                               <QRCodeSVG value={`${window.location.origin}/credential/${cred.hash}`} size={100} level="H" />
                             </div>

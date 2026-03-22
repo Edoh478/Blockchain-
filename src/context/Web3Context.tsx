@@ -52,6 +52,37 @@ export interface AuditLog {
   type: 'info' | 'warning' | 'success' | 'danger';
 }
 
+export interface Broadcast {
+  id: string;
+  timestamp: number;
+  title: string;
+  message: string;
+  type: 'info' | 'warning' | 'urgent';
+  target?: string; // If undefined, it's for everyone. If address, it's for a specific issuer.
+}
+
+export interface SupportMessage {
+  id: string;
+  timestamp: number;
+  sender: string;
+  senderName: string;
+  subject: string;
+  message: string;
+  status: 'open' | 'closed' | 'replied';
+  reply?: string;
+  replyTimestamp?: number;
+}
+
+export interface PlatformSettings {
+  maintenanceMode: boolean;
+  publicRegistration: boolean;
+  issuanceFee: string;
+  verificationFee: string;
+  royalty: string;
+  isPaused: boolean;
+  adminAddress: string;
+}
+
 interface Web3ContextType {
   account: string | null;
   isConnecting: boolean;
@@ -76,6 +107,9 @@ interface Web3ContextType {
   credentials: Record<string, IssuedCredential>;
   ipfsStorage: Record<string, CredentialData>;
   auditLogs: AuditLog[];
+  broadcasts: Broadcast[];
+  supportMessages: SupportMessage[];
+  platformSettings: PlatformSettings;
   
   // Mock Blockchain Actions
   registerIssuer: (address: string, data: {
@@ -93,6 +127,12 @@ interface Web3ContextType {
   suspendIssuer: (address: string) => Promise<void>;
   updateIssuer: (address: string, data: any) => Promise<void>;
   updateStudent: (address: string, data: Partial<StudentProfile>) => Promise<void>;
+  sendBroadcast: (title: string, message: string, type: 'info' | 'warning' | 'urgent', target?: string) => Promise<void>;
+  sendSupportMessage: (subject: string, message: string) => Promise<void>;
+  replyToSupportMessage: (messageId: string, reply: string) => Promise<void>;
+  updatePlatformSettings: (settings: Partial<PlatformSettings>) => Promise<void>;
+  transferOwnership: (newAdmin: string) => Promise<void>;
+  migrateUniversityData: (sourceAddress: string, destinationAddress: string) => Promise<void>;
   issueCredential: (studentAddress: string, data: CredentialData) => Promise<{ hash: string, ipfsHash: string }>;
   uploadToIPFS: (data: CredentialData) => Promise<string>;
   revokeCredential: (hash: string) => Promise<void>;
@@ -252,6 +292,53 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     }
   ]);
 
+  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
+  const [supportMessages, setSupportMessages] = useState<SupportMessage[]>([]);
+
+  const [platformSettings, setPlatformSettings] = useState<PlatformSettings>({
+    maintenanceMode: false,
+    publicRegistration: true,
+    issuanceFee: '0.001',
+    verificationFee: '0',
+    royalty: '2.5',
+    isPaused: false,
+    adminAddress: '0x1234567890123456789012345678901234567890'.toLowerCase()
+  });
+
+  const fetchBroadcasts = async () => {
+    try {
+      const response = await fetch('/api/broadcasts');
+      if (response.ok) {
+        const data = await response.json();
+        setBroadcasts(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch broadcasts:", err);
+    }
+  };
+
+  const fetchSupportMessages = async () => {
+    try {
+      const response = await fetch('/api/support');
+      if (response.ok) {
+        const data = await response.json();
+        setSupportMessages(data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch support messages:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchBroadcasts();
+    fetchSupportMessages();
+    const interval = setInterval(() => {
+      fetchBroadcasts();
+      fetchSupportMessages();
+    }, 30000); // Poll every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+
   const addAuditLog = (log: Omit<AuditLog, 'id' | 'timestamp'>) => {
     const newLog: AuditLog = {
       ...log,
@@ -357,6 +444,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     institutionType: string;
     logoUrl?: string;
   }) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused for security maintenance.");
+    if (platformSettings.maintenanceMode || !platformSettings.publicRegistration) throw new Error("Institution registration is currently disabled.");
+    
     // In a real app, only an admin could do this
     await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
     setRegisteredIssuers(prev => ({
@@ -372,6 +462,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const registerStudent = async (data: StudentProfile) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused for security maintenance.");
+    if (platformSettings.maintenanceMode) throw new Error("Student registration is currently disabled.");
+    
     if (!account) throw new Error("Wallet not connected");
     await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
     setRegisteredStudents(prev => ({
@@ -390,6 +483,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const verifyStudentAtUniversity = async (studentAddress: string) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
     if (!account) throw new Error("Wallet not connected");
     if (registeredIssuers[account]?.status !== 'approved') throw new Error("Not an approved issuer");
 
@@ -420,6 +514,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const approveIssuer = async (address: string) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
     await new Promise(resolve => setTimeout(resolve, 500));
     const issuer = registeredIssuers[address.toLowerCase()];
     setRegisteredIssuers(prev => ({
@@ -435,6 +530,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const rejectIssuer = async (address: string) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
     await new Promise(resolve => setTimeout(resolve, 500));
     const issuer = registeredIssuers[address.toLowerCase()];
     setRegisteredIssuers(prev => ({
@@ -450,6 +546,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const suspendIssuer = async (address: string) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
     await new Promise(resolve => setTimeout(resolve, 500));
     const issuer = registeredIssuers[address.toLowerCase()];
     setRegisteredIssuers(prev => ({
@@ -471,11 +568,198 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ...prev,
       [address.toLowerCase()]: { ...prev[address.toLowerCase()], ...data }
     }));
+    
+    // If progress was updated, send a notification to the issuer
+    if (data.progress !== undefined) {
+      await sendBroadcast(
+        'Audit Score Updated',
+        `Your institution's validation score has been updated to ${data.progress}/100. ${data.notes ? `Notes: ${data.notes}` : ''}`,
+        'info',
+        address
+      );
+    }
+
     addAuditLog({
       action: 'Issuer Profile Updated',
       details: `Institution ${issuer?.name || address} profile was updated.`,
       actor: address,
       type: 'info'
+    });
+  };
+
+  const sendBroadcast = async (title: string, message: string, type: 'info' | 'warning' | 'urgent', target?: string) => {
+    const timestamp = Date.now();
+    try {
+      const response = await fetch('/api/broadcasts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          title, 
+          message, 
+          type, 
+          target: target?.toLowerCase(),
+          timestamp
+        })
+      });
+      
+      if (response.ok) {
+        fetchBroadcasts(); // Refresh list
+      } else {
+        // Fallback to local state if API fails
+        const newBroadcast: Broadcast = {
+          id: Math.random().toString(36).substring(7),
+          timestamp,
+          title,
+          message,
+          type,
+          target: target?.toLowerCase()
+        };
+        setBroadcasts(prev => [newBroadcast, ...prev]);
+      }
+    } catch (err) {
+      console.error("Failed to send broadcast to SQL:", err);
+    }
+    
+    addAuditLog({
+      action: 'Broadcast Sent',
+      details: `Admin sent a broadcast: ${title}`,
+      actor: 'Admin',
+      type: 'info'
+    });
+  };
+
+  const sendSupportMessage = async (subject: string, message: string) => {
+    if (!account) throw new Error("Wallet not connected");
+    const issuer = registeredIssuers[account.toLowerCase()];
+    const newMsg: SupportMessage = {
+      id: Math.random().toString(36).substring(7),
+      timestamp: Date.now(),
+      sender: account.toLowerCase(),
+      senderName: issuer?.name || shortenAddress(account),
+      subject,
+      message,
+      status: 'open'
+    };
+
+    try {
+      await fetch('/api/support', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newMsg)
+      });
+      fetchSupportMessages();
+      addAuditLog({
+        action: 'Support Message Sent',
+        details: `Subject: ${subject}`,
+        actor: account,
+        type: 'info'
+      });
+    } catch (err) {
+      console.error("Failed to send support message:", err);
+    }
+  };
+
+  const replyToSupportMessage = async (messageId: string, reply: string) => {
+    const isAdminUser = isDemoAdmin || account?.toLowerCase() === platformSettings.adminAddress;
+    if (!isAdminUser) throw new Error("Only admins can reply to support messages");
+    
+    try {
+      await fetch(`/api/support/${messageId}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reply })
+      });
+      fetchSupportMessages();
+      addAuditLog({
+        action: 'Support Reply Sent',
+        details: `Replied to message ${messageId}`,
+        actor: account || 'Admin',
+        type: 'success'
+      });
+    } catch (err) {
+      console.error("Failed to reply to support message:", err);
+    }
+  };
+
+  const updatePlatformSettings = async (settings: Partial<PlatformSettings>) => {
+    await new Promise(resolve => setTimeout(resolve, 800));
+    setPlatformSettings(prev => ({ ...prev, ...settings }));
+    addAuditLog({
+      action: 'Platform Settings Updated',
+      details: `Platform parameters were modified by administrator.`,
+      actor: 'Admin',
+      type: 'info'
+    });
+  };
+
+  const transferOwnership = async (newAdmin: string) => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    setPlatformSettings(prev => ({ ...prev, adminAddress: newAdmin.toLowerCase() }));
+    addAuditLog({
+      action: 'Ownership Transferred',
+      details: `Platform ownership transferred to ${newAdmin}`,
+      actor: 'Admin',
+      type: 'danger'
+    });
+  };
+
+  const migrateUniversityData = async (sourceAddress: string, destinationAddress: string) => {
+    const src = sourceAddress.toLowerCase();
+    const dest = destinationAddress.toLowerCase();
+    
+    if (src === dest) throw new Error("Source and destination must be different.");
+    
+    await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate migration time
+    
+    // 1. Migrate Credentials
+    setCredentials(prev => {
+      const updated = { ...prev };
+      Object.keys(updated).forEach(hash => {
+        if (updated[hash].issuerAddress === src) {
+          updated[hash] = { ...updated[hash], issuerAddress: dest };
+        }
+      });
+      return updated;
+    });
+    
+    // 2. Migrate Student Verifications
+    setRegisteredStudents(prev => {
+      const updated = { ...prev };
+      Object.keys(updated).forEach(studentAddr => {
+        const student = updated[studentAddr];
+        if (student.verifiedByUniversities?.[src]) {
+          const newVerified = { ...student.verifiedByUniversities };
+          delete newVerified[src];
+          newVerified[dest] = true;
+          
+          const newRegistered = student.registeredUniversities?.map(addr => 
+            addr.toLowerCase() === src ? dest : addr
+          ) || [];
+          
+          updated[studentAddr] = { 
+            ...student, 
+            verifiedByUniversities: newVerified,
+            registeredUniversities: newRegistered
+          };
+        }
+      });
+      return updated;
+    });
+    
+    // 3. Mark old issuer as suspended/migrated
+    setRegisteredIssuers(prev => {
+      const updated = { ...prev };
+      if (updated[src]) {
+        updated[src] = { ...updated[src], status: 'suspended', notes: `Data migrated to ${dest}` };
+      }
+      return updated;
+    });
+    
+    addAuditLog({
+      action: 'University Data Migration',
+      details: `All data from ${sourceAddress} was migrated to ${destinationAddress}.`,
+      actor: 'Admin',
+      type: 'warning'
     });
   };
 
@@ -509,6 +793,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const issueCredential = async (studentAddress: string, data: CredentialData) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused for security maintenance.");
+    if (platformSettings.maintenanceMode) throw new Error("Credential issuance is currently disabled.");
+    
     if (!account) throw new Error("Wallet not connected");
     if (registeredIssuers[account]?.status !== 'approved') throw new Error("Not an approved issuer");
 
@@ -548,6 +835,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const revokeCredential = async (hash: string) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
     if (!account) throw new Error("Wallet not connected");
     const cred = credentials[hash];
     if (!cred) throw new Error("Credential not found");
@@ -628,12 +916,17 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       credentials,
       ipfsStorage,
       auditLogs,
+      broadcasts,
+      supportMessages,
       registerIssuer,
       registerStudent,
       approveIssuer,
       rejectIssuer,
       suspendIssuer,
       updateIssuer,
+      sendBroadcast,
+      sendSupportMessage,
+      replyToSupportMessage,
       issueCredential,
       uploadToIPFS,
       revokeCredential,
@@ -641,8 +934,12 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       getStudentCredentials,
       verifyStudentAtUniversity,
       updateStudent,
+      updatePlatformSettings,
+      transferOwnership,
+      migrateUniversityData,
       addAuditLog,
-      isAdmin: isDemoAdmin || account?.toLowerCase() === '0x1234567890123456789012345678901234567890'.toLowerCase(),
+      isAdmin: isDemoAdmin || account?.toLowerCase() === platformSettings.adminAddress,
+      platformSettings,
       setDemoAdmin: (val: boolean) => {
         setIsDemoAdmin(val);
         if (val && !account) {

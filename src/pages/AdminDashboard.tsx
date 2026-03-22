@@ -9,17 +9,65 @@ import {
   ShieldAlert, Check, X, Building2, Menu, XCircle, Search, Settings, 
   Activity, FileText, AlertTriangle, CheckCircle2, SlidersHorizontal, 
   PauseCircle, GraduationCap, ExternalLink, UserCheck, History, Info,
-  ChevronRight, ArrowLeft, Globe, MapPin, Mail, Code2, Cpu
+  ChevronRight, ArrowLeft, Globe, MapPin, Mail, Code2, Cpu, Loader2, MessageSquare, Send
 } from 'lucide-react';
+import { ethers } from 'ethers';
 import { shortenAddress } from '../lib/utils';
 
-type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract';
+type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract' | 'fraud' | 'broadcast' | 'migration' | 'support';
 
 export function AdminDashboard() {
-  const { account, registeredIssuers, credentials, ipfsStorage, registeredStudents, approveIssuer, rejectIssuer, suspendIssuer, updateIssuer, isAdmin, setDemoAdmin, auditLogs } = useWeb3();
+  const { 
+    account, registeredIssuers, credentials, ipfsStorage, registeredStudents, 
+    approveIssuer, rejectIssuer, suspendIssuer, updateIssuer, isAdmin, 
+    setDemoAdmin, auditLogs, sendBroadcast, platformSettings, 
+    updatePlatformSettings, transferOwnership, migrateUniversityData,
+    supportMessages, replyToSupportMessage
+  } = useWeb3();
   const [activeTab, setActiveTab] = useState<TabType>('approvals');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedIssuerAddress, setSelectedIssuerAddress] = useState<string | null>(null);
+  
+  // Loading States
+  const [isScanning, setIsScanning] = useState(false);
+  const [suspendingIssuers, setSuspendingIssuers] = useState<Set<string>>(new Set());
+  const [isUpdatingProgress, setIsUpdatingProgress] = useState(false);
+  const [isVerifyingSQL, setIsVerifyingSQL] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [isBroadcasting, setIsBroadcasting] = useState(false);
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [broadcastType, setBroadcastType] = useState<'info' | 'warning' | 'urgent'>('info');
+  const [broadcastTarget, setBroadcastTarget] = useState('all');
+  const [isTransferring, setIsTransferring] = useState(false);
+  const [isUpdatingParams, setIsUpdatingParams] = useState(false);
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [replyText, setReplyText] = useState<Record<string, string>>({});
+  const [isReplying, setIsReplying] = useState<string | null>(null);
+
+  const handleReplySupport = async (messageId: string) => {
+    const reply = replyText[messageId];
+    if (!reply) return;
+    setIsReplying(messageId);
+    try {
+      await replyToSupportMessage(messageId, reply);
+      setReplyText(prev => ({ ...prev, [messageId]: '' }));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsReplying(null);
+    }
+  };
+  
+  // Settings Form State
+  const [newAdminAddress, setNewAdminAddress] = useState('');
+  const [issuanceFee, setIssuanceFee] = useState(platformSettings.issuanceFee);
+  const [verificationFee, setVerificationFee] = useState(platformSettings.verificationFee);
+  const [royalty, setRoyalty] = useState(platformSettings.royalty);
+
+  // Migration Form State
+  const [sourceIssuer, setSourceIssuer] = useState('');
+  const [destIssuer, setDestIssuer] = useState('');
   
   // Progress View State
   const [editingProgress, setEditingProgress] = useState<string | null>(null);
@@ -112,8 +160,131 @@ export function AdminDashboard() {
   }
 
   const handleSaveProgress = async (address: string) => {
-    await updateIssuer(address, { progress: progressValue, notes: progressNotes });
-    setEditingProgress(null);
+    setIsUpdatingProgress(true);
+    try {
+      await updateIssuer(address, { progress: progressValue, notes: progressNotes });
+      setEditingProgress(null);
+    } finally {
+      setIsUpdatingProgress(false);
+    }
+  };
+
+  const handleSuspend = async (address: string) => {
+    setSuspendingIssuers(prev => new Set(prev).add(address));
+    try {
+      await suspendIssuer(address);
+    } finally {
+      setSuspendingIssuers(prev => {
+        const next = new Set(prev);
+        next.delete(address);
+        return next;
+      });
+    }
+  };
+
+  const handleApprove = async (address: string) => {
+    setSuspendingIssuers(prev => new Set(prev).add(address));
+    try {
+      await approveIssuer(address);
+    } finally {
+      setSuspendingIssuers(prev => {
+        const next = new Set(prev);
+        next.delete(address);
+        return next;
+      });
+    }
+  };
+
+  const handleRunScan = async () => {
+    setIsScanning(true);
+    // Simulate deep scan
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setIsScanning(false);
+  };
+
+  const handleVerifySQLIntegrity = async () => {
+    setIsVerifyingSQL(true);
+    setVerificationStatus('idle');
+    // Simulate SQL integrity check
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    setIsVerifyingSQL(false);
+    setVerificationStatus('success');
+    // Reset status after 5 seconds
+    setTimeout(() => setVerificationStatus('idle'), 5000);
+  };
+
+  const handleSendBroadcast = async () => {
+    if (!broadcastTitle || !broadcastMessage) return;
+    setIsBroadcasting(true);
+    try {
+      await sendBroadcast(
+        broadcastTitle,
+        broadcastMessage,
+        broadcastType,
+        broadcastTarget === 'all' ? undefined : broadcastTarget
+      );
+      setBroadcastTitle('');
+      setBroadcastMessage('');
+      setBroadcastTarget('all');
+    } finally {
+      setIsBroadcasting(false);
+    }
+  };
+
+  const handleTransferOwnership = async () => {
+    if (!newAdminAddress || !ethers.isAddress(newAdminAddress)) {
+      return;
+    }
+    setIsTransferring(true);
+    try {
+      await transferOwnership(newAdminAddress);
+      setNewAdminAddress('');
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsTransferring(false);
+    }
+  };
+
+  const handleUpdateParams = async () => {
+    setIsUpdatingParams(true);
+    try {
+      await updatePlatformSettings({
+        issuanceFee,
+        verificationFee,
+        royalty
+      });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsUpdatingParams(false);
+    }
+  };
+
+  const handleMigrateData = async () => {
+    if (!sourceIssuer || !destIssuer || sourceIssuer === destIssuer) return;
+    setIsMigrating(true);
+    try {
+      await migrateUniversityData(sourceIssuer, destIssuer);
+      setSourceIssuer('');
+      setDestIssuer('');
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsMigrating(false);
+    }
+  };
+
+  const toggleMaintenanceMode = () => {
+    updatePlatformSettings({ maintenanceMode: !platformSettings.maintenanceMode });
+  };
+
+  const togglePublicRegistration = () => {
+    updatePlatformSettings({ publicRegistration: !platformSettings.publicRegistration });
+  };
+
+  const toggleGlobalPause = () => {
+    updatePlatformSettings({ isPaused: !platformSettings.isPaused });
   };
 
   const navItems = [
@@ -121,6 +292,10 @@ export function AdminDashboard() {
     { id: 'manage', label: 'Managing Institutions', icon: Building2 },
     { id: 'explorer', label: 'University Explorer', icon: Search },
     { id: 'audit', label: 'Auditing University', icon: Activity },
+    { id: 'fraud', label: 'Fraud Detection', icon: ShieldAlert },
+    { id: 'broadcast', label: 'Broadcast', icon: Mail },
+    { id: 'migration', label: 'Data Migration', icon: History },
+    { id: 'support', label: 'Support Tickets', icon: MessageSquare },
     { id: 'contract', label: 'Smart Contract', icon: Code2 },
     { id: 'progress', label: 'Validation Progress', icon: SlidersHorizontal },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -257,15 +432,21 @@ export function AdminDashboard() {
                           <Search className="w-4 h-4 mr-1" /> View Activity
                         </Button>
                         {issuer.status === 'approved' && (
-                          <Button size="sm" variant="outline" className="text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => suspendIssuer(issuer.address)}>
-                            <PauseCircle className="w-4 h-4 mr-1" /> Suspend
-                          </Button>
+                          <div className="flex items-center space-x-2">
+                            <Button size="sm" variant="outline" className="text-amber-600 border-amber-200 hover:bg-amber-50" onClick={() => handleSuspend(issuer.address)} disabled={suspendingIssuers.has(issuer.address)}>
+                              {suspendingIssuers.has(issuer.address) ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <PauseCircle className="w-4 h-4 mr-1" />} 
+                              Suspend
+                            </Button>
+                          </div>
                         )}
-                        {(issuer.status === 'suspended' || issuer.status === 'rejected') && (
-                          <Button size="sm" variant="outline" className="text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => approveIssuer(issuer.address)}>
-                            <CheckCircle2 className="w-4 h-4 mr-1" /> Re-Approve
+                      {(issuer.status === 'suspended' || issuer.status === 'rejected') && (
+                        <div className="flex items-center space-x-2">
+                          <Button size="sm" variant="outline" className="text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => handleApprove(issuer.address)} disabled={suspendingIssuers.has(issuer.address)}>
+                            {suspendingIssuers.has(issuer.address) ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />} 
+                            Re-Approve
                           </Button>
-                        )}
+                        </div>
+                      )}
                       </div>
                     </div>
                   ))}
@@ -580,6 +761,33 @@ export function AdminDashboard() {
                     </div>
                     <p className="text-xs text-emerald-600">The CredentialRegistry contract is deployed and enforcing platform rules.</p>
                   </div>
+
+                  <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-indigo-700 uppercase">SQL Smart Sync</span>
+                      <Badge className="bg-indigo-500">SYNCED</Badge>
+                    </div>
+                    <p className="text-xs text-indigo-600">Off-chain SQL records are cryptographically hashed and anchored to the blockchain.</p>
+                    <Button 
+                      size="sm" 
+                      className="w-full mt-3 bg-indigo-600 hover:bg-indigo-700 text-white h-7 text-[10px]"
+                      onClick={handleVerifySQLIntegrity}
+                      disabled={isVerifyingSQL}
+                    >
+                      {isVerifyingSQL ? (
+                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                      ) : (
+                        <Activity className="w-3 h-3 mr-1" />
+                      )}
+                      {isVerifyingSQL ? 'Verifying...' : 'Verify SQL Integrity'}
+                    </Button>
+                    {verificationStatus === 'success' && (
+                      <div className="mt-2 flex items-center justify-center text-emerald-600 text-[10px] font-bold animate-in fade-in slide-in-from-top-1">
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                        SQL INTEGRITY VERIFIED
+                      </div>
+                    )}
+                  </div>
                   
                   <div className="space-y-3">
                     <div>
@@ -666,6 +874,201 @@ contract CredentialRegistry {
                 </CardContent>
               </Card>
             </div>
+          </div>
+        );
+      case 'fraud':
+        return (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Card className="border-slate-200 shadow-sm overflow-hidden">
+                <div className="h-2 bg-red-500" />
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-bold text-slate-500 uppercase tracking-wider">Suspicious Activity</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-baseline space-x-2">
+                    <span className="text-3xl font-bold text-slate-900">
+                      {Object.values(auditStats as Record<string, any>).filter(s => s.unverified > 0 || s.missingRef > 0).length}
+                    </span>
+                    <span className="text-sm text-red-600 font-medium flex items-center">
+                      <AlertTriangle className="w-4 h-4 mr-1" /> Flagged
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Institutions with data inconsistencies</p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-slate-200 shadow-sm overflow-hidden">
+                <div className="h-2 bg-amber-500" />
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-bold text-slate-500 uppercase tracking-wider">Integrity Gap</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-baseline space-x-2">
+                    <span className="text-3xl font-bold text-slate-900">
+                      {Object.values(auditStats as Record<string, any>).reduce((acc, s) => acc + s.missingRef, 0)}
+                    </span>
+                    <span className="text-sm text-amber-600 font-medium">Orphaned Records</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Credentials missing SQL reference</p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-slate-200 shadow-sm overflow-hidden">
+                <div className="h-2 bg-indigo-500" />
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-bold text-slate-500 uppercase tracking-wider">Scan Status</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-lg font-bold text-slate-900">Real-time Monitoring</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">Last full system scan: Just now</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card className="border-slate-200 shadow-sm">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 flex flex-row items-center justify-between space-y-0">
+                <div>
+                  <CardTitle className="flex items-center text-xl text-slate-800">
+                    <ShieldAlert className="w-5 h-5 mr-2 text-red-600" /> Fraud Detection Engine
+                  </CardTitle>
+                  <CardDescription>Automated scanning for credential forgery and institutional malpractice.</CardDescription>
+                </div>
+                <Button 
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                  onClick={handleRunScan}
+                  disabled={isScanning}
+                >
+                  {isScanning ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Scanning...
+                    </>
+                  ) : (
+                    <>
+                      <Activity className="w-4 h-4 mr-2" /> Run Deep Scan
+                    </>
+                  )}
+                </Button>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <div className="space-y-6">
+                  {/* Fraud Alerts List */}
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-bold text-slate-900 flex items-center">
+                      <AlertTriangle className="w-4 h-4 mr-2 text-red-600" /> Active Alerts
+                    </h3>
+                    
+                    {Object.entries(auditStats as Record<string, any>).filter(([_, s]) => s.unverified > 0 || s.missingRef > 0 || s.recentCount > 15).length === 0 ? (
+                      <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-3 opacity-20" />
+                        <p className="text-slate-500">No high-risk patterns detected in the current block.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4">
+                        {Object.entries(auditStats as Record<string, any>)
+                          .filter(([_, s]) => s.unverified > 0 || s.missingRef > 0 || s.recentCount > 15)
+                          .map(([address, stats]) => {
+                            const issuer = registeredIssuers[address];
+                            return (
+                              <div key={address} className="p-4 border border-red-100 bg-red-50/30 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div className="flex items-start space-x-4">
+                                  <div className="p-2 rounded-lg bg-red-100 text-red-600">
+                                    <ShieldAlert className="w-5 h-5" />
+                                  </div>
+                                  <div>
+                                    <h4 className="font-bold text-slate-900">{issuer?.name || 'Unknown Institution'}</h4>
+                                    <p className="text-xs text-slate-500 font-mono">{address}</p>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                      {(stats as any).unverified > 0 && (
+                                        <Badge variant="destructive" className="text-[10px] bg-red-600">
+                                          {(stats as any).unverified} Unverified Issuances
+                                        </Badge>
+                                      )}
+                                      {(stats as any).missingRef > 0 && (
+                                        <Badge variant="outline" className="text-[10px] border-red-200 text-red-700 bg-white">
+                                          {(stats as any).missingRef} SQL Sync Failures
+                                        </Badge>
+                                      )}
+                                      {(stats as any).recentCount > 15 && (
+                                        <Badge variant="outline" className="text-[10px] border-amber-200 text-amber-700 bg-white">
+                                          Abnormal Issuance Velocity
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                  <Button size="sm" variant="outline" className="border-slate-200" onClick={() => {
+                                    setSelectedIssuerAddress(address);
+                                    setActiveTab('explorer');
+                                  }}>
+                                    Investigate
+                                  </Button>
+                                  <Button 
+                                    size="sm" 
+                                    variant="destructive" 
+                                    onClick={() => handleSuspend(address)}
+                                    disabled={suspendingIssuers.has(address)}
+                                  >
+                                    {suspendingIssuers.has(address) ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Suspend Access'}
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          })
+                        }
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Fraud Detection Rules */}
+                  <div className="pt-6 border-t border-slate-100">
+                    <h3 className="text-sm font-bold text-slate-900 mb-4">Detection Heuristics</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Cpu className="w-4 h-4 text-indigo-600" />
+                          <span className="text-xs font-bold text-slate-700 uppercase">Velocity Analysis</span>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          Flags institutions issuing more than 15 credentials within a 24-hour window. Prevents automated credential farming.
+                        </p>
+                      </div>
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <History className="w-4 h-4 text-indigo-600" />
+                          <span className="text-xs font-bold text-slate-700 uppercase">SQL-Blockchain Sync</span>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">
+                          Cross-references blockchain records with the central SQL database. Flags "orphaned" credentials missing internal institutional references.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Management Tip */}
+                  <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-start">
+                    <Info className="w-5 h-5 text-indigo-600 mr-3 mt-0.5" />
+                    <div>
+                      <h4 className="text-sm font-bold text-indigo-900">Management Tip</h4>
+                      <p className="text-xs text-indigo-700 mt-1 leading-relaxed">
+                        To update an institution's validation score or add audit notes after an investigation, use the 
+                        <button 
+                          onClick={() => setActiveTab('progress')}
+                          className="mx-1 font-bold underline hover:text-indigo-900 transition-colors"
+                        >
+                          Validation Progress
+                        </button> 
+                        tab.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         );
       case 'audit':
@@ -908,10 +1311,15 @@ contract CredentialRegistry {
                             />
                           </div>
                           <div className="flex space-x-2 pt-2">
-                            <Button onClick={() => handleSaveProgress(issuer.address)} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                            <Button 
+                              onClick={() => handleSaveProgress(issuer.address)} 
+                              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                              disabled={isUpdatingProgress}
+                            >
+                              {isUpdatingProgress ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
                               Save Changes
                             </Button>
-                            <Button variant="ghost" onClick={() => setEditingProgress(null)}>
+                            <Button variant="ghost" onClick={() => setEditingProgress(null)} disabled={isUpdatingProgress}>
                               Cancel
                             </Button>
                           </div>
@@ -928,6 +1336,183 @@ contract CredentialRegistry {
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+        );
+      case 'broadcast':
+        return (
+          <Card className="border-slate-200 shadow-sm">
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+              <CardTitle className="flex items-center text-xl text-slate-800">
+                <Mail className="w-5 h-5 mr-2 text-indigo-600" /> Platform Broadcast
+              </CardTitle>
+              <CardDescription>Send notifications and updates to all registered universities or specific institutions.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="max-w-2xl space-y-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Target Audience</label>
+                    <select 
+                      className="w-full p-2 border border-slate-200 rounded-lg bg-white text-sm"
+                      value={broadcastTarget}
+                      onChange={(e) => setBroadcastTarget(e.target.value)}
+                    >
+                      <option value="all">All Universities</option>
+                      {approvedIssuers.map(issuer => (
+                        <option key={issuer.address} value={issuer.address}>{issuer.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Broadcast Type</label>
+                      <select 
+                        className="w-full p-2 border border-slate-200 rounded-lg bg-white text-sm"
+                        value={broadcastType}
+                        onChange={(e) => setBroadcastType(e.target.value as any)}
+                      >
+                        <option value="info">Information</option>
+                        <option value="warning">Warning</option>
+                        <option value="urgent">Urgent Alert</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
+                      <Input 
+                        placeholder="e.g., Scheduled Maintenance"
+                        value={broadcastTitle}
+                        onChange={(e) => setBroadcastTitle(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Message Body</label>
+                    <textarea 
+                      className="w-full p-3 border border-slate-200 rounded-lg bg-white text-sm min-h-[150px]"
+                      placeholder="Enter the message content here..."
+                      value={broadcastMessage}
+                      onChange={(e) => setBroadcastMessage(e.target.value)}
+                    />
+                  </div>
+
+                  <Button 
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                    onClick={handleSendBroadcast}
+                    disabled={isBroadcasting || !broadcastTitle || !broadcastMessage}
+                  >
+                    {isBroadcasting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Mail className="w-4 h-4 mr-2" />}
+                    {isBroadcasting ? 'Sending Broadcast...' : 'Send Broadcast'}
+                  </Button>
+                </div>
+
+                <div className="pt-6 border-t border-slate-100">
+                  <h3 className="text-sm font-bold text-slate-900 mb-4">Recent Broadcasts</h3>
+                  <div className="space-y-3">
+                    {auditLogs.filter(log => log.action === 'Broadcast Sent').slice(0, 5).map(log => (
+                      <div key={log.id} className="p-3 bg-slate-50 border border-slate-100 rounded-lg flex items-start justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-slate-900">{log.details}</p>
+                          <p className="text-[10px] text-slate-500 mt-1">{new Date(log.timestamp).toLocaleString()}</p>
+                        </div>
+                        <Badge variant="outline" className="text-[9px]">SENT</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      case 'migration':
+        return (
+          <Card className="border-slate-200 shadow-sm">
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+              <CardTitle className="flex items-center text-xl text-slate-800">
+                <History className="w-5 h-5 mr-2 text-indigo-600" /> Data Migration
+              </CardTitle>
+              <CardDescription>Transfer issued credentials and student verifications between institutions.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="max-w-2xl space-y-8">
+                <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start space-x-3">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-bold text-amber-900">Critical Operation</p>
+                    <p className="text-xs text-amber-700">
+                      This will re-assign all credentials and student records from the source university to the destination. 
+                      The source university will be suspended after migration. This action is recorded in the audit log.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Source University (Old)</label>
+                    <select 
+                      className="w-full p-2.5 border border-slate-200 rounded-lg bg-white text-sm"
+                      value={sourceIssuer}
+                      onChange={(e) => setSourceIssuer(e.target.value)}
+                    >
+                      <option value="">Select source...</option>
+                      {processedIssuers.map(issuer => (
+                        <option key={issuer.address} value={issuer.address}>{issuer.name} ({shortenAddress(issuer.address)})</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-slate-500 uppercase">Destination University (New)</label>
+                    <select 
+                      className="w-full p-2.5 border border-slate-200 rounded-lg bg-white text-sm"
+                      value={destIssuer}
+                      onChange={(e) => setDestIssuer(e.target.value)}
+                    >
+                      <option value="">Select destination...</option>
+                      {processedIssuers.map(issuer => (
+                        <option key={issuer.address} value={issuer.address}>{issuer.name} ({shortenAddress(issuer.address)})</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="pt-4">
+                  <Button 
+                    className="w-full bg-slate-900 hover:bg-slate-800 text-white h-11"
+                    onClick={handleMigrateData}
+                    disabled={isMigrating || !sourceIssuer || !destIssuer || sourceIssuer === destIssuer}
+                  >
+                    {isMigrating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Migrating Data...
+                      </>
+                    ) : (
+                      <>
+                        <History className="w-4 h-4 mr-2" />
+                        Execute Data Migration
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                <div className="pt-6 border-t border-slate-100">
+                  <h3 className="text-sm font-bold text-slate-900 mb-4">Recent Migrations</h3>
+                  <div className="space-y-3">
+                    {auditLogs.filter(log => log.action === 'University Data Migration').slice(0, 5).map(log => (
+                      <div key={log.id} className="p-3 bg-slate-50 border border-slate-100 rounded-lg">
+                        <p className="text-sm font-medium text-slate-900">{log.details}</p>
+                        <p className="text-[10px] text-slate-500 mt-1">{new Date(log.timestamp).toLocaleString()}</p>
+                      </div>
+                    ))}
+                    {auditLogs.filter(log => log.action === 'University Data Migration').length === 0 && (
+                      <p className="text-xs text-slate-400 italic">No migration history found.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         );
@@ -951,13 +1536,27 @@ contract CredentialRegistry {
                     <div className="p-4 border border-slate-200 rounded-xl bg-slate-50/50">
                       <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Current Administrator</p>
                       <div className="flex items-center justify-between">
-                        <code className="text-xs font-mono text-slate-700 truncate mr-2">{account}</code>
+                        <code className="text-xs font-mono text-slate-700 truncate mr-2">{platformSettings.adminAddress}</code>
                         <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">Authorized</Badge>
                       </div>
                     </div>
-                    <Button variant="outline" size="sm" className="w-full">
-                      Transfer Ownership
-                    </Button>
+                    <div className="space-y-2">
+                      <Input 
+                        placeholder="New Admin Address (0x...)" 
+                        value={newAdminAddress}
+                        onChange={(e) => setNewAdminAddress(e.target.value)}
+                        className="h-9 text-xs"
+                      />
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full"
+                        onClick={handleTransferOwnership}
+                        disabled={isTransferring}
+                      >
+                        {isTransferring ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Transfer Ownership'}
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="space-y-4">
@@ -970,8 +1569,11 @@ contract CredentialRegistry {
                           <p className="text-sm font-medium text-slate-800">Maintenance Mode</p>
                           <p className="text-[10px] text-slate-500">Disable all issuance and registrations</p>
                         </div>
-                        <div className="w-10 h-5 bg-slate-200 rounded-full relative cursor-pointer">
-                          <div className="absolute left-1 top-1 w-3 h-3 bg-white rounded-full shadow-sm" />
+                        <div 
+                          className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${platformSettings.maintenanceMode ? 'bg-amber-500' : 'bg-slate-200'}`}
+                          onClick={toggleMaintenanceMode}
+                        >
+                          <div className={`absolute top-1 w-3 h-3 bg-white rounded-full shadow-sm transition-all ${platformSettings.maintenanceMode ? 'right-1' : 'left-1'}`} />
                         </div>
                       </div>
                       <div className="flex items-center justify-between p-3 border border-slate-100 rounded-lg bg-white">
@@ -979,8 +1581,11 @@ contract CredentialRegistry {
                           <p className="text-sm font-medium text-slate-800">Public Registration</p>
                           <p className="text-[10px] text-slate-500">Allow new institutions to apply</p>
                         </div>
-                        <div className="w-10 h-5 bg-indigo-600 rounded-full relative cursor-pointer">
-                          <div className="absolute right-1 top-1 w-3 h-3 bg-white rounded-full shadow-sm" />
+                        <div 
+                          className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${platformSettings.publicRegistration ? 'bg-indigo-600' : 'bg-slate-200'}`}
+                          onClick={togglePublicRegistration}
+                        >
+                          <div className={`absolute top-1 w-3 h-3 bg-white rounded-full shadow-sm transition-all ${platformSettings.publicRegistration ? 'right-1' : 'left-1'}`} />
                         </div>
                       </div>
                     </div>
@@ -995,19 +1600,43 @@ contract CredentialRegistry {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase">Issuance Fee (ETH)</label>
-                      <Input type="number" defaultValue="0.001" step="0.0001" className="h-9" />
+                      <Input 
+                        type="number" 
+                        value={issuanceFee}
+                        onChange={(e) => setIssuanceFee(e.target.value)}
+                        step="0.0001" 
+                        className="h-9" 
+                      />
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase">Verification Fee (ETH)</label>
-                      <Input type="number" defaultValue="0" step="0.0001" className="h-9" />
+                      <Input 
+                        type="number" 
+                        value={verificationFee}
+                        onChange={(e) => setVerificationFee(e.target.value)}
+                        step="0.0001" 
+                        className="h-9" 
+                      />
                     </div>
                     <div className="space-y-1.5">
                       <label className="text-[10px] font-bold text-slate-400 uppercase">Platform Royalty (%)</label>
-                      <Input type="number" defaultValue="2.5" step="0.1" className="h-9" />
+                      <Input 
+                        type="number" 
+                        value={royalty}
+                        onChange={(e) => setRoyalty(e.target.value)}
+                        step="0.1" 
+                        className="h-9" 
+                      />
                     </div>
                   </div>
                   <div className="mt-4 flex justify-end">
-                    <Button size="sm" className="bg-indigo-600 hover:bg-indigo-700">
+                    <Button 
+                      size="sm" 
+                      className="bg-indigo-600 hover:bg-indigo-700"
+                      onClick={handleUpdateParams}
+                      disabled={isUpdatingParams}
+                    >
+                      {isUpdatingParams ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                       Update Parameters
                     </Button>
                   </div>
@@ -1020,14 +1649,125 @@ contract CredentialRegistry {
                   </h3>
                   <div className="p-4 border border-red-100 bg-red-50/50 rounded-xl flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-bold text-red-900">Global Pause</p>
-                      <p className="text-xs text-red-700">Immediately freeze all contract interactions in case of exploit.</p>
+                      <p className="text-sm font-bold text-red-900">{platformSettings.isPaused ? 'Platform Paused' : 'Global Pause'}</p>
+                      <p className="text-xs text-red-700">
+                        {platformSettings.isPaused 
+                          ? 'The platform is currently frozen. No transactions can be processed.' 
+                          : 'Immediately freeze all contract interactions in case of exploit.'}
+                      </p>
                     </div>
-                    <Button variant="destructive" size="sm">
-                      ACTIVATE CIRCUIT BREAKER
+                    <Button 
+                      variant={platformSettings.isPaused ? "secondary" : "destructive"} 
+                      size="sm"
+                      onClick={toggleGlobalPause}
+                    >
+                      {platformSettings.isPaused ? 'RESUME PLATFORM' : 'ACTIVATE CIRCUIT BREAKER'}
                     </Button>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      case 'support':
+        return (
+          <div className="space-y-6">
+            <Card className="border-slate-200 shadow-sm">
+              <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                <CardTitle className="flex items-center text-xl text-slate-800">
+                  <MessageSquare className="w-5 h-5 mr-2 text-indigo-600" /> Support Tickets
+                </CardTitle>
+                <CardDescription>Manage and respond to inquiries from universities.</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-6">
+                {supportMessages.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                    <MessageSquare className="w-12 h-12 text-slate-300 mb-3" />
+                    <p>No support tickets found.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {supportMessages
+                      .sort((a, b) => b.timestamp - a.timestamp)
+                      .map((msg) => (
+                        <Card key={msg.id} className="border-slate-200 shadow-sm overflow-hidden">
+                          <div className="p-4 bg-slate-50/50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center space-x-4">
+                              <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center">
+                                <Building2 className="w-5 h-5 text-slate-400" />
+                              </div>
+                              <div>
+                                <h3 className="font-bold text-slate-900">{msg.senderName}</h3>
+                                <p className="text-xs text-slate-500 font-mono">{shortenAddress(msg.sender)}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-3">
+                              <span className="text-xs text-slate-400">{new Date(msg.timestamp).toLocaleString()}</span>
+                              <Badge className={
+                                msg.status === 'open' ? "bg-amber-100 text-amber-700" :
+                                msg.status === 'replied' ? "bg-indigo-100 text-indigo-700" :
+                                "bg-slate-100 text-slate-700"
+                              }>
+                                {msg.status.toUpperCase()}
+                              </Badge>
+                            </div>
+                          </div>
+                          <CardContent className="p-6 space-y-6">
+                            <div>
+                              <h4 className="text-sm font-bold text-slate-900 mb-2">Subject: {msg.subject}</h4>
+                              <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl text-sm text-slate-700 leading-relaxed">
+                                {msg.message}
+                              </div>
+                            </div>
+
+                            {msg.reply ? (
+                              <div className="mt-4 pl-4 border-l-2 border-indigo-200 space-y-2">
+                                <div className="flex items-center space-x-2">
+                                  <Badge className="bg-indigo-600 text-white text-[9px] px-1.5 py-0">YOUR REPLY</Badge>
+                                  <span className="text-[10px] text-slate-400">{msg.replyTimestamp ? new Date(msg.replyTimestamp).toLocaleString() : ''}</span>
+                                </div>
+                                <div className="p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl text-sm text-slate-800 italic">
+                                  {msg.reply}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-4">
+                                <div className="space-y-2">
+                                  <label className="text-xs font-bold text-slate-500 uppercase">Your Reply</label>
+                                  <textarea 
+                                    className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 focus:bg-white transition-all"
+                                    placeholder="Type your response here..." 
+                                    value={replyText[msg.id] || ''}
+                                    onChange={(e) => setReplyText(prev => ({ ...prev, [msg.id]: e.target.value }))}
+                                  />
+                                </div>
+                                <div className="flex justify-end">
+                                  <Button 
+                                    size="sm" 
+                                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                    onClick={() => handleReplySupport(msg.id)}
+                                    disabled={isReplying === msg.id || !replyText[msg.id]}
+                                  >
+                                    {isReplying === msg.id ? (
+                                      <>
+                                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                        Sending...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Send className="w-4 h-4 mr-2" />
+                                        Send Reply
+                                      </>
+                                    )}
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -1150,6 +1890,27 @@ contract CredentialRegistry {
 
           {/* Main Content Area */}
           <div className="flex-1 min-w-0">
+            {platformSettings.isPaused && (
+              <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center justify-between animate-pulse">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                    <ShieldAlert className="w-6 h-6 text-red-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-red-900">PLATFORM PAUSED</p>
+                    <p className="text-xs text-red-700">All contract interactions are currently frozen by administrative order.</p>
+                  </div>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="border-red-200 text-red-600 hover:bg-red-100"
+                  onClick={() => setActiveTab('settings')}
+                >
+                  Manage Controls
+                </Button>
+              </div>
+            )}
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 10 }}
