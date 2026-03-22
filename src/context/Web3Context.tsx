@@ -307,7 +307,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const fetchBroadcasts = async () => {
     try {
-      const response = await fetch('/api/broadcasts');
+      const response = await fetch(`${process.env.APP_URL}/api/broadcasts`);
       if (response.ok) {
         const data = await response.json();
         setBroadcasts(data);
@@ -319,7 +319,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const fetchSupportMessages = async () => {
     try {
-      const response = await fetch('/api/support');
+      const response = await fetch(`${process.env.APP_URL}/api/support`);
       if (response.ok) {
         const data = await response.json();
         setSupportMessages(data);
@@ -396,7 +396,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       if (!account) return;
       
       try {
-        const response = await fetch(`/api/students/profile/${account}`);
+        const response = await fetch(`${process.env.APP_URL}/api/students/profile/${account}`);
         if (response.ok) {
           const dbStudent = await response.json();
           
@@ -590,7 +590,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const sendBroadcast = async (title: string, message: string, type: 'info' | 'warning' | 'urgent', target?: string) => {
     const timestamp = Date.now();
     try {
-      const response = await fetch('/api/broadcasts', {
+      const response = await fetch(`${process.env.APP_URL}/api/broadcasts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -642,7 +642,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     };
 
     try {
-      await fetch('/api/support', {
+      await fetch(`${process.env.APP_URL}/api/support`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newMsg)
@@ -664,7 +664,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     if (!isAdminUser) throw new Error("Only admins can reply to support messages");
     
     try {
-      await fetch(`/api/support/${messageId}/reply`, {
+      await fetch(`${process.env.APP_URL}/api/support/${messageId}/reply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reply })

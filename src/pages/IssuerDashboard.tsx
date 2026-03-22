@@ -23,7 +23,7 @@ import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
 type TabType = 'dashboard' | 'issue' | 'records' | 'designer' | 'audit' | 'candidates' | 'database' | 'notifications' | 'support';
-type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate';
+type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate' | "Master's Degree" | 'Doctorate';
 
 export function IssuerDashboard() {
   const { 
@@ -64,7 +64,7 @@ export function IssuerDashboard() {
     if (!account) return;
     setIsDbLoading(true);
     try {
-      const response = await fetch(`/api/students?issuerAddress=${account}`);
+      const response = await fetch(`${process.env.APP_URL}/api/students?issuerAddress=${account}`);
       if (response.ok) {
         const data = await response.json();
         setDbStudents(data);
@@ -80,7 +80,7 @@ export function IssuerDashboard() {
     e.preventDefault();
     if (!account || !newDbStudent.name || !newDbStudent.internalRef) return;
     try {
-      const response = await fetch('/api/students', {
+      const response = await fetch(`${process.env.APP_URL}/api/students`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -112,7 +112,7 @@ export function IssuerDashboard() {
   const handleDeleteDbStudent = async (id: number) => {
     if (!account || !confirm("Are you sure you want to delete this student record?")) return;
     try {
-      const response = await fetch(`/api/students/${id}?issuerAddress=${account}`, {
+      const response = await fetch(`${process.env.APP_URL}/api/students/${id}?issuerAddress=${account}`, {
         method: 'DELETE'
       });
       if (response.ok) {
@@ -149,15 +149,17 @@ export function IssuerDashboard() {
   const [supportSubject, setSupportSubject] = useState('');
   const [supportMessage, setSupportMessage] = useState('');
   const [isSendingSupport, setIsSendingSupport] = useState(false);
+  const [showSupportForm, setShowSupportForm] = useState(false);
 
-  const handleSendSupport = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendSupport = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!supportSubject || !supportMessage) return;
     setIsSendingSupport(true);
     try {
       await sendSupportMessage(supportSubject, supportMessage);
       setSupportSubject('');
       setSupportMessage('');
+      setShowSupportForm(false);
     } catch (err) {
       console.error(err);
     } finally {
@@ -177,7 +179,7 @@ export function IssuerDashboard() {
       );
 
       if (dbMatch && !dbMatch.studentAddress) {
-        await fetch('/api/students', {
+        await fetch(`${process.env.APP_URL}/api/students`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
@@ -201,6 +203,7 @@ export function IssuerDashboard() {
   const [dbStudents, setDbStudents] = useState<any[]>([]);
   const [isDbLoading, setIsDbLoading] = useState(false);
   const [newDbStudent, setNewDbStudent] = useState({ name: '', email: '', internalRef: '', studentAddress: '' });
+  const [isReapplying, setIsReapplying] = useState(false);
 
   const issuerData = account ? registeredIssuers[account] : null;
 
@@ -210,6 +213,7 @@ export function IssuerDashboard() {
     setIsRegistering(true);
     try {
       await registerIssuer(walletAddress, registrationData);
+      setIsReapplying(false);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -271,12 +275,12 @@ export function IssuerDashboard() {
     );
   }
 
-  if (!issuerData) {
+  if (!issuerData || isReapplying) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto mt-12 mb-20">
         <Card className="shadow-xl border-slate-200">
           <CardHeader className="bg-slate-50/50 border-b border-slate-100">
-            <CardTitle className="text-2xl">Register Institution</CardTitle>
+            <CardTitle className="text-2xl">{isReapplying ? 'Re-apply for Approval' : 'Register Institution'}</CardTitle>
             <CardDescription>Provide detailed information to register as an authorized credential issuer.</CardDescription>
           </CardHeader>
           <CardContent className="p-8">
@@ -364,9 +368,21 @@ export function IssuerDashboard() {
                   <p className="text-[10px] text-slate-500">This address will be authorized to issue credentials on behalf of the institution.</p>
                 </div>
               </div>
-              <Button type="submit" className="w-full h-12 text-base bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100" disabled={isRegistering || !registrationData.name || !walletAddress}>
-                {isRegistering ? 'Submitting Application...' : 'Register Institution'}
-              </Button>
+              <div className="space-y-3">
+                <Button type="submit" className="w-full h-12 text-base bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100" disabled={isRegistering || !registrationData.name || !walletAddress}>
+                  {isRegistering ? 'Submitting Application...' : (isReapplying ? 'Submit Re-application' : 'Register Institution')}
+                </Button>
+                {isReapplying && (
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    className="w-full text-slate-500 hover:text-slate-700" 
+                    onClick={() => setIsReapplying(false)}
+                  >
+                    Cancel Re-application
+                  </Button>
+                )}
+              </div>
             </form>
           </CardContent>
         </Card>
@@ -428,6 +444,51 @@ export function IssuerDashboard() {
                 Our administrators are currently reviewing your institution's credentials. This process typically takes 1-2 business days. You will be notified once your status is updated.
               </p>
             </div>
+
+            <div className="pt-4 border-t border-slate-100">
+              {!showSupportForm ? (
+                <Button 
+                  variant="outline" 
+                  className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                  onClick={() => setShowSupportForm(true)}
+                >
+                  <MessageSquare className="w-4 h-4 mr-2" />
+                  Contact Support / Request Migration
+                </Button>
+              ) : (
+                <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  <h4 className="font-semibold text-slate-800 flex items-center">
+                    <MessageSquare className="w-4 h-4 mr-2 text-indigo-600" />
+                    Send Message to Admin
+                  </h4>
+                  <div className="space-y-3">
+                    <Input 
+                      placeholder="Subject (e.g., Data Migration Request)" 
+                      value={supportSubject}
+                      onChange={(e) => setSupportSubject(e.target.value)}
+                      className="bg-white"
+                    />
+                    <textarea 
+                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                      placeholder="Describe your issue. If requesting a migration, please provide your old wallet address..." 
+                      value={supportMessage}
+                      onChange={(e) => setSupportMessage(e.target.value)}
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button variant="ghost" onClick={() => setShowSupportForm(false)}>Cancel</Button>
+                      <Button 
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        onClick={() => handleSendSupport()}
+                        disabled={isSendingSupport || !supportSubject || !supportMessage}
+                      >
+                        {isSendingSupport ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
+                        Send Message
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       </motion.div>
@@ -445,10 +506,159 @@ export function IssuerDashboard() {
             </CardTitle>
             <CardDescription>Your application to become an issuer was declined.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
             <p className="text-sm text-slate-600">
               Unfortunately, your request to register as <strong>{issuerData.name}</strong> was not approved by the administrator.
             </p>
+            
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <Button 
+                variant="default" 
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                onClick={() => {
+                  setRegistrationData({
+                    name: issuerData.name || '',
+                    website: issuerData.website || '',
+                    location: issuerData.location || '',
+                    description: issuerData.description || '',
+                    contactEmail: issuerData.contactEmail || '',
+                    institutionType: issuerData.institutionType || 'University',
+                    logoUrl: issuerData.logoUrl || ''
+                  });
+                  setIsReapplying(true);
+                }}
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Update Details & Re-apply
+              </Button>
+              {!showSupportForm ? (
+                <Button 
+                  variant="outline" 
+                  className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                  onClick={() => setShowSupportForm(true)}
+                >
+                  <MessageSquare className="w-4 h-4 mr-2" />
+                  Appeal Decision / Contact Support
+                </Button>
+              ) : (
+                <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  <h4 className="font-semibold text-slate-800 flex items-center">
+                    <MessageSquare className="w-4 h-4 mr-2 text-indigo-600" />
+                    Send Message to Admin
+                  </h4>
+                  <div className="space-y-3">
+                    <Input 
+                      placeholder="Subject" 
+                      value={supportSubject}
+                      onChange={(e) => setSupportSubject(e.target.value)}
+                      className="bg-white"
+                    />
+                    <textarea 
+                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                      placeholder="Describe your issue..." 
+                      value={supportMessage}
+                      onChange={(e) => setSupportMessage(e.target.value)}
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button variant="ghost" onClick={() => setShowSupportForm(false)}>Cancel</Button>
+                      <Button 
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        onClick={() => handleSendSupport()}
+                        disabled={isSendingSupport || !supportSubject || !supportMessage}
+                      >
+                        {isSendingSupport ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
+                        Send Message
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    );
+  }
+
+  if (status === 'suspended') {
+    return (
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-md mx-auto mt-12">
+        <Card className="border-red-200 shadow-xl">
+          <CardHeader className="bg-red-50/50 border-b border-red-100">
+            <CardTitle className="flex items-center text-red-600">
+              <ShieldAlert className="w-6 h-6 mr-2" />
+              Account Suspended
+            </CardTitle>
+            <CardDescription className="text-red-700/70">Your issuer account has been temporarily suspended.</CardDescription>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6">
+            <p className="text-sm text-slate-700 leading-relaxed">
+              Your institution (<strong>{issuerData.name}</strong>) has been suspended by the platform administrators. You cannot issue new credentials or verify students at this time.
+            </p>
+            
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <Button 
+                variant="default" 
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                onClick={() => {
+                  setRegistrationData({
+                    name: issuerData.name || '',
+                    website: issuerData.website || '',
+                    location: issuerData.location || '',
+                    description: issuerData.description || '',
+                    contactEmail: issuerData.contactEmail || '',
+                    institutionType: issuerData.institutionType || 'University',
+                    logoUrl: issuerData.logoUrl || ''
+                  });
+                  setIsReapplying(true);
+                }}
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Update Details & Re-apply
+              </Button>
+              {!showSupportForm ? (
+                <Button 
+                  variant="outline" 
+                  className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                  onClick={() => setShowSupportForm(true)}
+                >
+                  <MessageSquare className="w-4 h-4 mr-2" />
+                  Contact Support
+                </Button>
+              ) : (
+                <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  <h4 className="font-semibold text-slate-800 flex items-center">
+                    <MessageSquare className="w-4 h-4 mr-2 text-indigo-600" />
+                    Send Message to Admin
+                  </h4>
+                  <div className="space-y-3">
+                    <Input 
+                      placeholder="Subject" 
+                      value={supportSubject}
+                      onChange={(e) => setSupportSubject(e.target.value)}
+                      className="bg-white"
+                    />
+                    <textarea 
+                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                      placeholder="Describe your issue..." 
+                      value={supportMessage}
+                      onChange={(e) => setSupportMessage(e.target.value)}
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button variant="ghost" onClick={() => setShowSupportForm(false)}>Cancel</Button>
+                      <Button 
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        onClick={() => handleSendSupport()}
+                        disabled={isSendingSupport || !supportSubject || !supportMessage}
+                      >
+                        {isSendingSupport ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
+                        Send Message
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
       </motion.div>
@@ -1097,7 +1307,7 @@ export function IssuerDashboard() {
                   <p className="text-slate-500 mt-1">Create a new on-chain record for a student.</p>
                 </div>
                 <div className="flex bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
-                  {(['Degree', 'Diploma', 'Transcript', 'Certificate'] as CredentialType[]).map(type => (
+                  {(['Degree', "Master's Degree", 'Doctorate', 'Diploma', 'Transcript', 'Certificate'] as CredentialType[]).map(type => (
                     <button
                       key={type}
                       onClick={() => setFormData({...formData, type})}
@@ -1286,12 +1496,12 @@ export function IssuerDashboard() {
                   <CardHeader className="border-b border-slate-100 bg-slate-50/50">
                     <div className="flex items-center space-x-3">
                       <div className={`p-2 rounded-lg ${
-                        formData.type === 'Degree' ? 'bg-blue-100 text-blue-600' :
+                        ['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) ? 'bg-blue-100 text-blue-600' :
                         formData.type === 'Diploma' ? 'bg-amber-100 text-amber-600' :
                         formData.type === 'Transcript' ? 'bg-indigo-100 text-indigo-600' :
                         'bg-emerald-100 text-emerald-600'
                       }`}>
-                        {formData.type === 'Degree' && <GraduationCap className="w-5 h-5" />}
+                        {['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) && <GraduationCap className="w-5 h-5" />}
                         {formData.type === 'Diploma' && <ScrollText className="w-5 h-5" />}
                         {formData.type === 'Transcript' && <FileText className="w-5 h-5" />}
                         {formData.type === 'Certificate' && <Award className="w-5 h-5" />}
@@ -1350,11 +1560,11 @@ export function IssuerDashboard() {
                         </div>
 
                         {/* Type-Specific Fields */}
-                        {formData.type === 'Degree' && (
+                        {['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) && (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2">
                             <div className="space-y-2">
                               <label className="text-sm font-semibold text-slate-900">Degree Title</label>
-                              <Input placeholder="Bachelor of Science" value={formData.degree} onChange={e => setFormData({...formData, degree: e.target.value})} required />
+                              <Input placeholder={formData.type === "Master's Degree" ? "Master of Science" : formData.type === "Doctorate" ? "Doctor of Philosophy" : "Bachelor of Science"} value={formData.degree} onChange={e => setFormData({...formData, degree: e.target.value})} required />
                             </div>
                             <div className="space-y-2">
                               <label className="text-sm font-semibold text-slate-900">Major / Field</label>
@@ -1552,7 +1762,7 @@ export function IssuerDashboard() {
                     <CertificateUI 
                       data={{
                         studentName: formData.studentName || 'Jane Doe',
-                        degree: formData.degree || (formData.type === 'Degree' ? 'Bachelor of Science' : formData.type === 'Diploma' ? 'Advanced Diploma' : 'Academic Record'),
+                        degree: formData.degree || (['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) ? (formData.type === "Master's Degree" ? 'Master of Science' : formData.type === "Doctorate" ? 'Doctor of Philosophy' : 'Bachelor of Science') : formData.type === 'Diploma' ? 'Advanced Diploma' : 'Academic Record'),
                         major: formData.major || (formData.type === 'Transcript' ? 'Computer Science' : 'Information Technology'),
                         gpa: formData.gpa || '3.8',
                         graduationDate: formData.graduationDate || new Date().toISOString().split('T')[0],
@@ -1832,7 +2042,7 @@ export function IssuerDashboard() {
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Credential Type</label>
                         <div className="grid grid-cols-2 gap-2">
-                          {(['Degree', 'Diploma', 'Transcript', 'Certificate'] as CredentialType[]).map(type => (
+                          {(['Degree', "Master's Degree", 'Doctorate', 'Diploma', 'Transcript', 'Certificate'] as CredentialType[]).map(type => (
                             <button
                               key={type}
                               onClick={() => setFormData({...formData, type})}
@@ -1881,7 +2091,7 @@ export function IssuerDashboard() {
                           <div className="space-y-2">
                             <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Title</label>
                             <Input 
-                              placeholder={formData.type === 'Degree' ? "Bachelor of Science" : "Advanced Diploma"}
+                              placeholder={['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) ? (formData.type === "Master's Degree" ? "Master of Science" : formData.type === "Doctorate" ? "Doctor of Philosophy" : "Bachelor of Science") : "Advanced Diploma"}
                               value={formData.degree} 
                               onChange={e => setFormData({...formData, degree: e.target.value})}
                             />
@@ -1930,7 +2140,7 @@ export function IssuerDashboard() {
                     <CertificateUI 
                       data={{
                         studentName: formData.studentName || 'Jane Doe',
-                        degree: formData.degree || (formData.type === 'Degree' ? 'Bachelor of Science' : formData.type === 'Diploma' ? 'Advanced Diploma' : 'Academic Record'),
+                        degree: formData.degree || (['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) ? (formData.type === "Master's Degree" ? 'Master of Science' : formData.type === "Doctorate" ? 'Doctor of Philosophy' : 'Bachelor of Science') : formData.type === 'Diploma' ? 'Advanced Diploma' : 'Academic Record'),
                         major: formData.major || (formData.type === 'Transcript' ? 'Computer Science' : 'Information Technology'),
                         gpa: formData.gpa || '3.8',
                         graduationDate: formData.graduationDate || new Date().toISOString().split('T')[0],

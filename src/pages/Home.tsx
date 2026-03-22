@@ -32,7 +32,7 @@ export function Home() {
               className="w-full h-64 md:h-80 relative overflow-hidden"
             >
               <img 
-                src="https://images.unsplash.com/photo-1523050853063-91589436026e?auto=format&fit=crop&q=80&w=1200&h=600" 
+                src="https://picsum.photos/seed/academic/1200/600" 
                 alt="Academic Excellence" 
                 className="w-full h-full object-cover opacity-90"
                 referrerPolicy="no-referrer"

@@ -9,7 +9,7 @@ import {
   ShieldAlert, Check, X, Building2, Menu, XCircle, Search, Settings, 
   Activity, FileText, AlertTriangle, CheckCircle2, SlidersHorizontal, 
   PauseCircle, GraduationCap, ExternalLink, UserCheck, History, Info,
-  ChevronRight, ArrowLeft, Globe, MapPin, Mail, Code2, Cpu, Loader2, MessageSquare, Send
+  ChevronRight, ArrowLeft, Globe, MapPin, Mail, Code2, Cpu, Loader2, MessageSquare, Send, Copy, Clock
 } from 'lucide-react';
 import { ethers } from 'ethers';
 import { shortenAddress } from '../lib/utils';
@@ -1674,10 +1674,18 @@ contract CredentialRegistry {
           <div className="space-y-6">
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
-                <CardTitle className="flex items-center text-xl text-slate-800">
-                  <MessageSquare className="w-5 h-5 mr-2 text-indigo-600" /> Support Tickets
-                </CardTitle>
-                <CardDescription>Manage and respond to inquiries from universities.</CardDescription>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="flex items-center text-xl text-slate-800">
+                      <MessageSquare className="w-5 h-5 mr-2 text-indigo-600" /> Support Tickets
+                    </CardTitle>
+                    <CardDescription>Manage and respond to inquiries from universities.</CardDescription>
+                  </div>
+                  <div className="bg-indigo-50 text-indigo-700 text-xs px-3 py-2 rounded-lg flex items-start max-w-sm">
+                    <ShieldAlert className="w-4 h-4 mr-2 shrink-0 mt-0.5" />
+                    <p>Always verify the sender's wallet address status before performing sensitive actions like data migration.</p>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent className="pt-6">
                 {supportMessages.length === 0 ? (
@@ -1697,8 +1705,49 @@ contract CredentialRegistry {
                                 <Building2 className="w-5 h-5 text-slate-400" />
                               </div>
                               <div>
-                                <h3 className="font-bold text-slate-900">{msg.senderName}</h3>
-                                <p className="text-xs text-slate-500 font-mono">{shortenAddress(msg.sender)}</p>
+                                <div className="flex items-center space-x-2">
+                                  <h3 className="font-bold text-slate-900">{msg.senderName}</h3>
+                                  {(() => {
+                                    const issuer = registeredIssuers[msg.sender.toLowerCase()];
+                                    if (issuer?.status === 'approved') {
+                                      return (
+                                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none px-1.5 py-0 text-[10px] flex items-center">
+                                          <CheckCircle2 className="w-3 h-3 mr-1" /> Verified Issuer
+                                        </Badge>
+                                      );
+                                    } else if (issuer?.status === 'pending') {
+                                      return (
+                                        <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none px-1.5 py-0 text-[10px] flex items-center">
+                                          <Clock className="w-3 h-3 mr-1" /> Pending Issuer
+                                        </Badge>
+                                      );
+                                    } else if (issuer?.status === 'suspended') {
+                                      return (
+                                        <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none px-1.5 py-0 text-[10px] flex items-center">
+                                          <ShieldAlert className="w-3 h-3 mr-1" /> Suspended Issuer
+                                        </Badge>
+                                      );
+                                    } else {
+                                      return (
+                                        <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 border-none px-1.5 py-0 text-[10px] flex items-center">
+                                          <AlertTriangle className="w-3 h-3 mr-1" /> Unknown Address
+                                        </Badge>
+                                      );
+                                    }
+                                  })()}
+                                </div>
+                                <p className="text-xs text-slate-500 font-mono flex items-center mt-0.5">
+                                  {shortenAddress(msg.sender)}
+                                  <button 
+                                    onClick={() => {
+                                      navigator.clipboard.writeText(msg.sender);
+                                    }}
+                                    className="ml-2 text-indigo-600 hover:text-indigo-800 flex items-center transition-colors"
+                                    title="Copy full address"
+                                  >
+                                    <Copy className="w-3 h-3 mr-1" /> Copy
+                                  </button>
+                                </p>
                               </div>
                             </div>
                             <div className="flex items-center space-x-3">
