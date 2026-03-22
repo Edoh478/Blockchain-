@@ -643,7 +643,13 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       updateStudent,
       addAuditLog,
       isAdmin: isDemoAdmin || account?.toLowerCase() === '0x1234567890123456789012345678901234567890'.toLowerCase(),
-      setDemoAdmin: (val: boolean) => setIsDemoAdmin(val)
+      setDemoAdmin: (val: boolean) => {
+        setIsDemoAdmin(val);
+        if (val && !account) {
+          // If enabling demo admin and no account is connected, set a mock admin account
+          setAccount('0x1234567890123456789012345678901234567890'.toLowerCase());
+        }
+      }
     }}>
       {children}
     </Web3Context.Provider>
