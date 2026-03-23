@@ -102,6 +102,20 @@ export function AdminDashboard() {
     return stats;
   }, [credentials, ipfsStorage, registeredStudents]);
 
+  const pendingCredentialApplications = useMemo(() => {
+    return Object.entries(registeredIssuers).flatMap(([address, issuerData]) => {
+      const issuer = issuerData as any;
+      if (issuer.pendingCredentialTypes && issuer.pendingCredentialTypes.length > 0) {
+        return issuer.pendingCredentialTypes.map((type: string) => ({
+          address,
+          issuerName: issuer.name,
+          type
+        }));
+      }
+      return [];
+    });
+  }, [registeredIssuers]);
+
   if (!isAdmin) {
     return (
       <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-50 p-4">
@@ -140,29 +154,6 @@ export function AdminDashboard() {
     );
   }
 
-  const issuersList = Object.entries(registeredIssuers).map(([address, data]: [string, any]) => ({
-    address,
-    ...data
-  }));
-
-  const pendingIssuers = issuersList.filter(i => i.status === 'pending');
-  const processedIssuers = issuersList.filter(i => i.status !== 'pending');
-  const approvedIssuers = issuersList.filter(i => i.status === 'approved' || i.status === 'suspended');
-
-  const pendingCredentialApplications = useMemo(() => {
-    return Object.entries(registeredIssuers).flatMap(([address, issuerData]) => {
-      const issuer = issuerData as any;
-      if (issuer.pendingCredentialTypes && issuer.pendingCredentialTypes.length > 0) {
-        return issuer.pendingCredentialTypes.map((type: string) => ({
-          address,
-          issuerName: issuer.name,
-          type
-        }));
-      }
-      return [];
-    });
-  }, [registeredIssuers]);
-
   if (!account) {
     return (
       <div className="flex flex-col items-center justify-center h-[60vh]">
@@ -172,6 +163,15 @@ export function AdminDashboard() {
       </div>
     );
   }
+
+  const issuersList = Object.entries(registeredIssuers).map(([address, data]: [string, any]) => ({
+    address,
+    ...data
+  }));
+
+  const pendingIssuers = issuersList.filter(i => i.status === 'pending');
+  const processedIssuers = issuersList.filter(i => i.status !== 'pending');
+  const approvedIssuers = issuersList.filter(i => i.status === 'approved' || i.status === 'suspended');
 
   const handleSaveProgress = async (address: string) => {
     setIsUpdatingProgress(true);

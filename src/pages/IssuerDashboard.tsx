@@ -32,7 +32,7 @@ export function IssuerDashboard() {
     account, registeredIssuers, registerIssuer, issueCredential, 
     revokeCredential, credentials, ipfsStorage, registeredStudents, 
     auditLogs, verifyStudentAtUniversity, broadcasts, platformSettings,
-    supportMessages, sendSupportMessage, applyForCredentialType
+    supportMessages, sendSupportMessage, applyForCredentialType, updateIssuer
   } = useWeb3();
   
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
