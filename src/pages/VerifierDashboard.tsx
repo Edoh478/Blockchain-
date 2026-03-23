@@ -5,40 +5,41 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
-import { ShieldCheck, Search, CheckCircle2, XCircle, AlertTriangle, FileText, Building2, User, Calendar, GraduationCap, ScanLine, Fingerprint, Clock, ExternalLink, ChevronRight } from 'lucide-react';
+import { ShieldCheck, Search, CheckCircle2, XCircle, AlertTriangle, FileText, Building2, User, Calendar, GraduationCap, ScanLine, Fingerprint, Clock, ExternalLink, ChevronRight, UploadCloud, Upload, Loader2, Activity, Database } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import Papa from 'papaparse';
 
 export function VerifierDashboard() {
   const { verifyCredential } = useWeb3();
-  const [hashInput, setHashInput] = useState('');
+  const [searchParams] = useSearchParams();
+  const [hashInput, setHashInput] = useState(searchParams.get('code') || '');
   const [isVerifying, setIsVerifying] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [recentVerifications, setRecentVerifications] = useState<{hash: string, isValid: boolean, timestamp: number, name?: string}[]>([]);
+  
+  // Batch Verification State
+  const [activeTab, setActiveTab] = useState<'single' | 'batch'>('single');
+  const [batchFile, setBatchFile] = useState<File | null>(null);
+  const [batchData, setBatchData] = useState<any[]>([]);
+  const [isBatchVerifying, setIsBatchVerifying] = useState(false);
+  const [batchResults, setBatchResults] = useState<{hash: string, isValid: boolean, name?: string, error?: string}[]>([]);
 
-  useEffect(() => {
-    const saved = localStorage.getItem('recentVerifications');
-    if (saved) {
-      try {
-        setRecentVerifications(JSON.parse(saved));
-      } catch (e) {}
-    }
-  }, []);
-
-  const handleVerify = async (e: React.FormEvent) => {
+  const handleVerify = async (e: React.FormEvent, overrideHash?: string) => {
     e.preventDefault();
-    if (!hashInput.trim()) return;
+    const hashToVerify = overrideHash || hashInput.trim();
+    if (!hashToVerify) return;
     
     setIsVerifying(true);
     setResult(null);
     
     try {
-      const res = await verifyCredential(hashInput.trim());
+      const res = await verifyCredential(hashToVerify);
       setResult(res);
       
       const newRecent = [
-        { hash: hashInput.trim(), isValid: res.isValid, timestamp: Date.now(), name: res.data?.studentName },
-        ...recentVerifications.filter(v => v.hash !== hashInput.trim())
+        { hash: hashToVerify, isValid: res.isValid, timestamp: Date.now(), name: res.data?.studentName },
+        ...recentVerifications.filter(v => v.hash !== hashToVerify)
       ].slice(0, 5);
       
       setRecentVerifications(newRecent);
@@ -47,8 +48,8 @@ export function VerifierDashboard() {
       setResult({ isValid: false, error: err.message });
       
       const newRecent = [
-        { hash: hashInput.trim(), isValid: false, timestamp: Date.now() },
-        ...recentVerifications.filter(v => v.hash !== hashInput.trim())
+        { hash: hashToVerify, isValid: false, timestamp: Date.now() },
+        ...recentVerifications.filter(v => v.hash !== hashToVerify)
       ].slice(0, 5);
       
       setRecentVerifications(newRecent);
@@ -57,6 +58,66 @@ export function VerifierDashboard() {
       setIsVerifying(false);
     }
   };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBatchFile(file);
+    
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        setBatchData(results.data);
+      },
+      error: (error) => {
+        console.error('Error parsing CSV:', error);
+        alert('Failed to parse CSV file. Please check the format.');
+      }
+    });
+  };
+
+  const handleBatchVerify = async () => {
+    if (batchData.length === 0) return;
+    setIsBatchVerifying(true);
+    setBatchResults([]);
+    
+    const results = [];
+    for (let i = 0; i < batchData.length; i++) {
+      const row = batchData[i];
+      const hash = row.hash || row.credentialHash || row.code;
+      
+      if (!hash) {
+        results.push({ hash: 'Unknown', isValid: false, error: 'Missing hash column' });
+        continue;
+      }
+      
+      try {
+        const res = await verifyCredential(hash);
+        results.push({ hash, isValid: res.isValid, name: res.data?.studentName, error: res.isValid ? undefined : 'Invalid credential' });
+      } catch (err: any) {
+        results.push({ hash, isValid: false, error: err.message });
+      }
+    }
+    
+    setBatchResults(results);
+    setIsBatchVerifying(false);
+  };
+
+  useEffect(() => {
+    const saved = localStorage.getItem('recentVerifications');
+    if (saved) {
+      try {
+        setRecentVerifications(JSON.parse(saved));
+      } catch (e) {}
+    }
+    
+    // Auto-verify if code is in URL
+    const code = searchParams.get('code');
+    if (code) {
+      handleVerify(new Event('submit') as any, code);
+    }
+  }, []);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-b from-white via-white to-slate-50/50 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-12 relative overflow-hidden">
@@ -92,43 +153,96 @@ export function VerifierDashboard() {
             <p className="text-slate-500 text-lg max-w-2xl mx-auto">
               Instantly verify the authenticity of academic records using secure blockchain technology.
             </p>
+            
+            <div className="flex justify-center mt-6">
+              <div className="bg-slate-100 p-1 rounded-xl inline-flex">
+                <button 
+                  onClick={() => setActiveTab('single')}
+                  className={`px-6 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'single' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  Single Verification
+                </button>
+                <button 
+                  onClick={() => setActiveTab('batch')}
+                  className={`px-6 py-2 rounded-lg text-sm font-medium transition-colors ${activeTab === 'batch' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                >
+                  Batch Verification
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Search Bar Area */}
-          <div className="p-8 md:p-12 bg-white/20">
-            <form id="verify-form" onSubmit={handleVerify} className="max-w-3xl mx-auto">
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-2xl blur opacity-10 group-hover:opacity-20 transition duration-500"></div>
-                <div className="relative flex flex-col sm:flex-row gap-3">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
-                    <Input 
-                      placeholder="Paste credential hash (0x...)" 
-                      className="pl-12 h-16 text-lg font-mono bg-white/60 border-white/80 shadow-sm rounded-xl focus-visible:ring-indigo-500 backdrop-blur-md"
-                      value={hashInput}
-                      onChange={(e) => setHashInput(e.target.value)}
-                    />
+          {activeTab === 'single' ? (
+            <div className="p-8 md:p-12 bg-white/20">
+              <form id="verify-form" onSubmit={handleVerify} className="max-w-3xl mx-auto">
+                <div className="relative group">
+                  <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-2xl blur opacity-10 group-hover:opacity-20 transition duration-500"></div>
+                  <div className="relative flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400" />
+                      <Input 
+                        placeholder="Paste credential hash (0x...)" 
+                        className="pl-12 h-16 text-lg font-mono bg-white/60 border-white/80 shadow-sm rounded-xl focus-visible:ring-indigo-500 backdrop-blur-md"
+                        value={hashInput}
+                        onChange={(e) => setHashInput(e.target.value)}
+                      />
+                    </div>
+                    <Button 
+                      type="submit" 
+                      size="lg" 
+                      className="h-16 px-10 bg-indigo-600/90 backdrop-blur-md border border-indigo-400/30 hover:bg-indigo-700 text-white rounded-xl text-lg font-semibold shadow-lg shadow-indigo-200/50 transition-all" 
+                      disabled={isVerifying || !hashInput.trim()}
+                    >
+                      {isVerifying ? (
+                        <span className="flex items-center"><ScanLine className="w-5 h-5 mr-2 animate-pulse" /> Verifying...</span>
+                      ) : (
+                        'Verify Now'
+                      )}
+                    </Button>
                   </div>
-                  <Button 
-                    type="submit" 
-                    size="lg" 
-                    className="h-16 px-10 bg-indigo-600/90 backdrop-blur-md border border-indigo-400/30 hover:bg-indigo-700 text-white rounded-xl text-lg font-semibold shadow-lg shadow-indigo-200/50 transition-all" 
-                    disabled={isVerifying || !hashInput.trim()}
-                  >
-                    {isVerifying ? (
-                      <span className="flex items-center"><ScanLine className="w-5 h-5 mr-2 animate-pulse" /> Verifying...</span>
-                    ) : (
-                      'Verify Now'
-                    )}
-                  </Button>
                 </div>
+              </form>
+            </div>
+          ) : (
+            <div className="p-8 md:p-12 bg-white/20">
+              <div className="max-w-3xl mx-auto space-y-6">
+                <div className="border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center hover:bg-slate-50/50 transition-colors cursor-pointer relative bg-white/40 backdrop-blur-sm">
+                  <input 
+                    type="file" 
+                    accept=".csv" 
+                    onChange={handleFileUpload} 
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                  <UploadCloud className="w-12 h-12 text-indigo-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-slate-700 mb-1">Upload CSV for Batch Verification</h3>
+                  <p className="text-sm text-slate-500 mb-4">Ensure your CSV has a column named "hash" or "code"</p>
+                  {batchFile && (
+                    <div className="inline-flex items-center bg-indigo-50 text-indigo-700 px-4 py-2 rounded-full text-sm font-medium border border-indigo-100">
+                      <FileText className="w-4 h-4 mr-2" />
+                      {batchFile.name} ({batchData.length} rows)
+                    </div>
+                  )}
+                </div>
+                
+                <Button 
+                  className="w-full h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-lg font-semibold shadow-lg shadow-indigo-200/50 transition-all" 
+                  disabled={batchData.length === 0 || isBatchVerifying}
+                  onClick={handleBatchVerify}
+                >
+                  {isBatchVerifying ? (
+                    <span className="flex items-center"><Loader2 className="w-5 h-5 mr-2 animate-spin" /> Verifying {batchData.length} Credentials...</span>
+                  ) : (
+                    <span className="flex items-center"><ScanLine className="w-5 h-5 mr-2" /> Verify {batchData.length > 0 ? batchData.length : ''} Credentials</span>
+                  )}
+                </Button>
               </div>
-            </form>
-          </div>
+            </div>
+          )}
 
           {/* Results Area */}
           <AnimatePresence mode="wait">
-            {result && (
+            {activeTab === 'single' && result && (
               <motion.div
                 key="result"
                 initial={{ opacity: 0, height: 0 }}
@@ -296,6 +410,73 @@ export function VerifierDashboard() {
                     </motion.div>
                   </div>
                 )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+          
+          {/* Batch Results Area */}
+          <AnimatePresence mode="wait">
+            {activeTab === 'batch' && batchResults.length > 0 && (
+              <motion.div
+                key="batch-result"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="border-t border-white/40 p-8 md:p-12"
+              >
+                <div className="bg-white/60 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl overflow-hidden">
+                  <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-white/50">
+                    <h3 className="text-xl font-bold text-slate-900 flex items-center">
+                      <Activity className="w-5 h-5 mr-2 text-indigo-600" />
+                      Batch Verification Results
+                    </h3>
+                    <div className="flex space-x-4">
+                      <div className="flex items-center">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 mr-1" />
+                        <span className="text-sm font-medium text-slate-700">{batchResults.filter(r => r.isValid).length} Valid</span>
+                      </div>
+                      <div className="flex items-center">
+                        <XCircle className="w-4 h-4 text-red-500 mr-1" />
+                        <span className="text-sm font-medium text-slate-700">{batchResults.filter(r => !r.isValid).length} Invalid</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="text-xs text-slate-500 uppercase bg-slate-50/50 border-b border-slate-200">
+                        <tr>
+                          <th className="px-6 py-4 font-medium">Status</th>
+                          <th className="px-6 py-4 font-medium">Hash</th>
+                          <th className="px-6 py-4 font-medium">Name</th>
+                          <th className="px-6 py-4 font-medium">Details</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {batchResults.map((res, i) => (
+                          <tr key={i} className={`hover:bg-slate-50/50 ${res.isValid ? 'bg-emerald-50/10' : 'bg-red-50/10'}`}>
+                            <td className="px-6 py-4">
+                              {res.isValid ? (
+                                <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100"><CheckCircle2 className="w-3 h-3 mr-1" /> Valid</Badge>
+                              ) : (
+                                <Badge className="bg-red-100 text-red-700 border-red-200 hover:bg-red-100"><XCircle className="w-3 h-3 mr-1" /> Invalid</Badge>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 font-mono text-xs text-slate-600">
+                              {shortenAddress(res.hash)}
+                            </td>
+                            <td className="px-6 py-4 text-slate-700 font-medium">
+                              {res.name || '-'}
+                            </td>
+                            <td className="px-6 py-4 text-slate-500 text-xs">
+                              {res.error || 'Verified on blockchain'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

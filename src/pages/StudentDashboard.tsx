@@ -299,9 +299,15 @@ export function StudentDashboard() {
           </div>
           
           <div className="flex items-center space-x-4">
-            <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => handleCopy(account)}>
-              <Share2 className="w-4 h-4 mr-2 text-indigo-600" /> Share Profile
-            </Button>
+            <div className="flex space-x-2">
+              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => handleCopy(`${process.env.APP_URL}/portfolio/${account}`)}>
+                {copied ? <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" /> : <Copy className="w-4 h-4 mr-2 text-slate-600" />}
+                {copied ? 'Copied Link' : 'Copy Link'}
+              </Button>
+              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => window.open(`/portfolio/${account}`, '_blank')}>
+                <ExternalLink className="w-4 h-4 mr-2 text-indigo-600" /> View Portfolio
+              </Button>
+            </div>
             <div className="bg-white border border-slate-200 shadow-sm rounded-2xl p-4 flex items-center space-x-4">
               <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
                 <Award className="w-6 h-6 text-emerald-600" />
@@ -585,7 +591,7 @@ export function StudentDashboard() {
                               </p>
                             </div>
                             <div className="bg-white p-2 rounded-lg mb-3 shadow-sm border border-slate-100">
-                              <QRCodeSVG value={`${window.location.origin}/credential/${cred.hash}`} size={100} level="H" />
+                              <QRCodeSVG value={`${process.env.APP_URL}/credential/${cred.hash}`} size={100} level="H" />
                             </div>
                             <div className="flex items-center w-full bg-slate-50 rounded-lg p-1 border border-slate-200">
                               <code className="text-[10px] text-slate-500 px-2 truncate flex-1 font-mono">
@@ -702,7 +708,8 @@ export function StudentDashboard() {
                     issuerAddress: previewCred.issuerAddress,
                     studentAddress: previewCred.studentAddress,
                     timestamp: previewCred.timestamp,
-                    ipfsHash: previewCred.ipfsHash
+                    ipfsHash: previewCred.ipfsHash,
+                    theme: registeredIssuers[previewCred.issuerAddress]?.theme
                   }} 
                   hash={previewCred.hash} 
                 />

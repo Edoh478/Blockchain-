@@ -22,7 +22,7 @@ export function AdminDashboard() {
     approveIssuer, rejectIssuer, suspendIssuer, updateIssuer, isAdmin, 
     setDemoAdmin, auditLogs, sendBroadcast, platformSettings, 
     updatePlatformSettings, transferOwnership, migrateUniversityData,
-    supportMessages, replyToSupportMessage
+    supportMessages, replyToSupportMessage, approveCredentialType, rejectCredentialType
   } = useWeb3();
   const [activeTab, setActiveTab] = useState<TabType>('approvals');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -148,6 +148,20 @@ export function AdminDashboard() {
   const pendingIssuers = issuersList.filter(i => i.status === 'pending');
   const processedIssuers = issuersList.filter(i => i.status !== 'pending');
   const approvedIssuers = issuersList.filter(i => i.status === 'approved' || i.status === 'suspended');
+
+  const pendingCredentialApplications = useMemo(() => {
+    return Object.entries(registeredIssuers).flatMap(([address, issuerData]) => {
+      const issuer = issuerData as any;
+      if (issuer.pendingCredentialTypes && issuer.pendingCredentialTypes.length > 0) {
+        return issuer.pendingCredentialTypes.map((type: string) => ({
+          address,
+          issuerName: issuer.name,
+          type
+        }));
+      }
+      return [];
+    });
+  }, [registeredIssuers]);
 
   if (!account) {
     return (
@@ -313,80 +327,126 @@ export function AdminDashboard() {
               <CardDescription>Review institutions waiting to become authorized issuers.</CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
-              {pendingIssuers.length === 0 ? (
+              {pendingIssuers.length === 0 && pendingCredentialApplications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
                   <CheckCircle2 className="w-12 h-12 text-slate-300 mb-3" />
-                  <p>No pending registrations.</p>
+                  <p>No pending approvals.</p>
                 </div>
               ) : (
-                <div className="space-y-6">
-                  {pendingIssuers.map((issuer) => (
-                    <div key={issuer.address} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
-                      <div className="p-6 border-b border-slate-100 bg-slate-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="flex items-center space-x-4">
-                          {issuer.logoUrl ? (
-                            <img src={issuer.logoUrl} alt={issuer.name} className="w-12 h-12 rounded-lg object-contain bg-white p-1 border border-slate-200" />
-                          ) : (
-                            <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200">
-                              <Building2 className="w-6 h-6 text-slate-400" />
+                <div className="space-y-8">
+                  {pendingIssuers.length > 0 && (
+                    <div className="space-y-6">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Institution Registrations</h3>
+                      {pendingIssuers.map((issuer) => (
+                        <div key={issuer.address} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+                          <div className="p-6 border-b border-slate-100 bg-slate-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center space-x-4">
+                              {issuer.logoUrl ? (
+                                <img src={issuer.logoUrl} alt={issuer.name} className="w-12 h-12 rounded-lg object-contain bg-white p-1 border border-slate-200" />
+                              ) : (
+                                <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200">
+                                  <Building2 className="w-6 h-6 text-slate-400" />
+                                </div>
+                              )}
+                              <div>
+                                <h3 className="font-bold text-lg text-slate-900">{issuer.name}</h3>
+                                <Badge variant="outline" className="bg-white text-slate-500 border-slate-200">{issuer.institutionType}</Badge>
+                              </div>
                             </div>
-                          )}
-                          <div>
-                            <h3 className="font-bold text-lg text-slate-900">{issuer.name}</h3>
-                            <Badge variant="outline" className="bg-white text-slate-500 border-slate-200">{issuer.institutionType}</Badge>
+                            <div className="flex items-center space-x-3">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                                onClick={() => rejectIssuer(issuer.address)}
+                              >
+                                <X className="w-4 h-4 mr-2" /> Reject
+                              </Button>
+                              <Button 
+                                size="sm"
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+                                onClick={() => approveIssuer(issuer.address)}
+                              >
+                                <Check className="w-4 h-4 mr-2" /> Approve
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center space-x-3">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
-                            onClick={() => rejectIssuer(issuer.address)}
-                          >
-                            <X className="w-4 h-4 mr-2" /> Reject
-                          </Button>
-                          <Button 
-                            size="sm"
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
-                            onClick={() => approveIssuer(issuer.address)}
-                          >
-                            <Check className="w-4 h-4 mr-2" /> Approve
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-                        <div className="space-y-4">
-                          <div>
-                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Wallet Address</span>
-                            <code className="text-xs font-mono text-slate-600 bg-slate-100 px-2 py-1 rounded break-all">{issuer.address}</code>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Website</span>
-                            <a href={issuer.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline flex items-center">
-                              {issuer.website}
-                            </a>
-                          </div>
-                        </div>
-                        
-                        <div className="space-y-4">
-                          <div>
-                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Contact Email</span>
-                            <span className="text-slate-700">{issuer.contactEmail}</span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Location</span>
-                            <span className="text-slate-700">{issuer.location}</span>
-                          </div>
-                        </div>
+                          
+                          <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                            <div className="space-y-4">
+                              <div>
+                                <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Wallet Address</span>
+                                <code className="text-xs font-mono text-slate-600 bg-slate-100 px-2 py-1 rounded break-all">{issuer.address}</code>
+                              </div>
+                              <div>
+                                <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Website</span>
+                                <a href={issuer.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline flex items-center">
+                                  {issuer.website}
+                                </a>
+                              </div>
+                            </div>
+                            
+                            <div className="space-y-4">
+                              <div>
+                                <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Contact Email</span>
+                                <span className="text-slate-700">{issuer.contactEmail}</span>
+                              </div>
+                              <div>
+                                <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Location</span>
+                                <span className="text-slate-700">{issuer.location}</span>
+                              </div>
+                            </div>
 
-                        <div>
-                          <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Institution Description</span>
-                          <p className="text-slate-600 leading-relaxed line-clamp-4 italic">"{issuer.description}"</p>
+                            <div>
+                              <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Institution Description</span>
+                              <p className="text-slate-600 leading-relaxed line-clamp-4 italic">"{issuer.description}"</p>
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
+
+                  {pendingCredentialApplications.length > 0 && (
+                    <div className="space-y-6">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Credential Type Applications</h3>
+                      {pendingCredentialApplications.map((app, index) => (
+                        <div key={`${app.address}-${app.type}-${index}`} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+                          <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center space-x-4">
+                              <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
+                                <GraduationCap className="w-6 h-6 text-indigo-600" />
+                              </div>
+                              <div>
+                                <h3 className="font-bold text-lg text-slate-900">{app.issuerName}</h3>
+                                <div className="flex items-center space-x-2 mt-1">
+                                  <span className="text-sm text-slate-500">Requesting permission to issue:</span>
+                                  <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200">{app.type}</Badge>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-3">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                                onClick={() => rejectCredentialType(app.address, app.type)}
+                              >
+                                <X className="w-4 h-4 mr-2" /> Reject
+                              </Button>
+                              <Button 
+                                size="sm"
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+                                onClick={() => approveCredentialType(app.address, app.type)}
+                              >
+                                <Check className="w-4 h-4 mr-2" /> Approve
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>

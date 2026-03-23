@@ -101,7 +101,14 @@ interface Web3ContextType {
     description?: string,
     contactEmail?: string,
     institutionType?: string,
-    logoUrl?: string
+    logoUrl?: string,
+    allowedCredentialTypes?: string[],
+    pendingCredentialTypes?: string[],
+    theme?: {
+      primaryColor: string;
+      secondaryColor: string;
+      fontFamily: string;
+    }
   }>;
   registeredStudents: Record<string, StudentProfile>;
   credentials: Record<string, IssuedCredential>;
@@ -126,6 +133,9 @@ interface Web3ContextType {
   rejectIssuer: (address: string) => Promise<void>;
   suspendIssuer: (address: string) => Promise<void>;
   updateIssuer: (address: string, data: any) => Promise<void>;
+  applyForCredentialType: (type: string) => Promise<void>;
+  approveCredentialType: (address: string, type: string) => Promise<void>;
+  rejectCredentialType: (address: string, type: string) => Promise<void>;
   updateStudent: (address: string, data: Partial<StudentProfile>) => Promise<void>;
   sendBroadcast: (title: string, message: string, type: 'info' | 'warning' | 'urgent', target?: string) => Promise<void>;
   sendSupportMessage: (subject: string, message: string) => Promise<void>;
@@ -163,7 +173,14 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     description?: string,
     contactEmail?: string,
     institutionType?: string,
-    logoUrl?: string
+    logoUrl?: string,
+    allowedCredentialTypes?: string[],
+    pendingCredentialTypes?: string[],
+    theme?: {
+      primaryColor: string;
+      secondaryColor: string;
+      fontFamily: string;
+    }
   }>>({
     '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266': {
       name: 'University of Technology',
@@ -173,7 +190,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       description: 'Leading institution in engineering and computer science.',
       contactEmail: 'registrar@tech-uni.edu',
       institutionType: 'Public Research University',
-      logoUrl: 'https://picsum.photos/seed/tech/200/200'
+      logoUrl: 'https://picsum.photos/seed/tech/200/200',
+      allowedCredentialTypes: ['Degree', 'Diploma', 'Transcript', 'Certificate', "Master's Degree", 'Doctorate'],
+      pendingCredentialTypes: []
     },
     '0x70997970c51812dc3a010c7d01b50e0d17dc79c8': {
       name: 'Global Business School',
@@ -183,7 +202,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       description: 'Premier business education with a global perspective.',
       contactEmail: 'admin@global-business.edu',
       institutionType: 'Private Business School',
-      logoUrl: 'https://picsum.photos/seed/business/200/200'
+      logoUrl: 'https://picsum.photos/seed/business/200/200',
+      allowedCredentialTypes: ['Degree', 'Diploma', 'Transcript', 'Certificate', "Master's Degree"],
+      pendingCredentialTypes: ['Doctorate']
     },
     '0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc': {
       name: 'Academy of Arts',
@@ -193,7 +214,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       description: 'Excellence in fine arts and design.',
       contactEmail: 'contact@arts-academy.fr',
       institutionType: 'Art Institute',
-      logoUrl: 'https://picsum.photos/seed/arts/200/200'
+      logoUrl: 'https://picsum.photos/seed/arts/200/200',
+      allowedCredentialTypes: ['Degree', 'Diploma', 'Certificate'],
+      pendingCredentialTypes: ["Master's Degree"]
     }
   });
 
@@ -587,6 +610,76 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     });
   };
 
+  const applyForCredentialType = async (type: string) => {
+    if (!account) throw new Error("Wallet not connected");
+    const address = account.toLowerCase();
+    const issuer = registeredIssuers[address];
+    if (!issuer) throw new Error("Issuer not found");
+    if (issuer.allowedCredentialTypes?.includes(type)) throw new Error("Already approved for this credential type");
+    if (issuer.pendingCredentialTypes?.includes(type)) throw new Error("Already applied for this credential type");
+
+    await new Promise(resolve => setTimeout(resolve, 500));
+    setRegisteredIssuers(prev => ({
+      ...prev,
+      [address]: {
+        ...prev[address],
+        pendingCredentialTypes: [...(prev[address].pendingCredentialTypes || []), type]
+      }
+    }));
+    
+    addAuditLog({
+      action: 'Credential Type Application',
+      details: `Institution ${issuer.name} applied to issue ${type}s.`,
+      actor: account,
+      type: 'info'
+    });
+  };
+
+  const approveCredentialType = async (address: string, type: string) => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const addr = address.toLowerCase();
+    setRegisteredIssuers(prev => {
+      const issuer = prev[addr];
+      return {
+        ...prev,
+        [addr]: {
+          ...issuer,
+          allowedCredentialTypes: [...(issuer.allowedCredentialTypes || []), type],
+          pendingCredentialTypes: (issuer.pendingCredentialTypes || []).filter(t => t !== type)
+        }
+      };
+    });
+    
+    addAuditLog({
+      action: 'Credential Type Approved',
+      details: `Institution ${registeredIssuers[addr]?.name || address} was approved to issue ${type}s.`,
+      actor: 'Admin',
+      type: 'success'
+    });
+  };
+
+  const rejectCredentialType = async (address: string, type: string) => {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const addr = address.toLowerCase();
+    setRegisteredIssuers(prev => {
+      const issuer = prev[addr];
+      return {
+        ...prev,
+        [addr]: {
+          ...issuer,
+          pendingCredentialTypes: (issuer.pendingCredentialTypes || []).filter(t => t !== type)
+        }
+      };
+    });
+    
+    addAuditLog({
+      action: 'Credential Type Rejected',
+      details: `Institution ${registeredIssuers[addr]?.name || address} application to issue ${type}s was rejected.`,
+      actor: 'Admin',
+      type: 'danger'
+    });
+  };
+
   const sendBroadcast = async (title: string, message: string, type: 'info' | 'warning' | 'urgent', target?: string) => {
     const timestamp = Date.now();
     try {
@@ -797,7 +890,11 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     if (platformSettings.maintenanceMode) throw new Error("Credential issuance is currently disabled.");
     
     if (!account) throw new Error("Wallet not connected");
-    if (registeredIssuers[account]?.status !== 'approved') throw new Error("Not an approved issuer");
+    const issuer = registeredIssuers[account];
+    if (issuer?.status !== 'approved') throw new Error("Not an approved issuer");
+    if (!issuer.allowedCredentialTypes?.includes(data.type)) {
+      throw new Error(`Your institution is not approved to issue ${data.type}s. Please apply for permission in the Settings tab.`);
+    }
 
     const normalizedStudentAddress = studentAddress.toLowerCase();
     const student = registeredStudents[normalizedStudentAddress];
@@ -895,7 +992,8 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         issuerLocation: issuer.location,
         studentAddress: cred.studentAddress,
         timestamp: cred.timestamp,
-        ipfsHash: cred.ipfsHash
+        ipfsHash: cred.ipfsHash,
+        theme: issuer.theme
       }
     };
   };
@@ -924,6 +1022,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       rejectIssuer,
       suspendIssuer,
       updateIssuer,
+      applyForCredentialType,
+      approveCredentialType,
+      rejectCredentialType,
       sendBroadcast,
       sendSupportMessage,
       replyToSupportMessage,

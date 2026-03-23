@@ -8,6 +8,7 @@ import { StudentDashboard } from './pages/StudentDashboard';
 import { VerifierDashboard } from './pages/VerifierDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { PublicCredential } from './pages/PublicCredential';
+import { PublicPortfolio } from './pages/PublicPortfolio';
 import { Settings } from './pages/Settings';
 import { Help } from './pages/Help';
 import { Directory } from './pages/Directory';
@@ -33,6 +34,7 @@ export default function App() {
           </Route>
           {/* Public route without layout sidebar */}
           <Route path="/credential/:hash" element={<PublicCredential />} />
+          <Route path="/portfolio/:studentAddress" element={<PublicPortfolio />} />
         </Routes>
       </BrowserRouter>
     </Web3Provider>

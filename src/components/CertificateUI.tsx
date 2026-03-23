@@ -25,17 +25,33 @@ interface CertificateUIProps {
     studentAddress: string;
     timestamp: number;
     ipfsHash: string;
+    theme?: {
+      primaryColor: string;
+      secondaryColor: string;
+      fontFamily: string;
+    };
   };
   hash: string;
 }
 
 export function CertificateUI({ data, details, hash }: CertificateUIProps) {
   const type = data.type || 'Degree';
+  const theme = details.theme;
+  
+  const primaryColor = theme?.primaryColor || '#4f46e5'; // indigo-600
+  const secondaryColor = theme?.secondaryColor || '#e0e7ff'; // indigo-100
+  const fontFamily = theme?.fontFamily || 'sans-serif';
+
+  const cssVars = {
+    '--cert-primary': primaryColor,
+    '--cert-secondary': secondaryColor,
+    'fontFamily': fontFamily,
+  } as React.CSSProperties;
 
   // Transcript Layout
   if (type === 'Transcript') {
     return (
-      <div className="bg-white rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.1)] border-t-[12px] border-indigo-600 overflow-hidden relative p-1 max-w-4xl mx-auto min-h-[800px]">
+      <div className="bg-white rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.1)] border-t-[12px] overflow-hidden relative p-1 max-w-4xl mx-auto min-h-[800px]" style={{...cssVars, borderTopColor: primaryColor}}>
         <div className="p-8 md:p-12 relative">
           {/* Header */}
           <div className="flex justify-between items-start mb-12 border-b pb-8">
@@ -43,7 +59,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               <h2 className="text-2xl font-bold text-slate-900 mb-1 uppercase tracking-tight">
                 {details.issuerName}
               </h2>
-              <p className="text-sm font-medium text-indigo-600 uppercase tracking-widest">Official Academic Transcript</p>
+              <p className="text-sm font-medium uppercase tracking-widest" style={{ color: primaryColor }}>Official Academic Transcript</p>
             </div>
             <div className="text-right">
               <div className="w-16 h-16 bg-slate-50 rounded-lg flex items-center justify-center border border-slate-200 ml-auto mb-2 overflow-hidden">
@@ -108,7 +124,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
                 <tr className="border-t-2 border-slate-900">
                   <td className="py-4 font-bold text-slate-900">Cumulative Totals</td>
                   <td className="py-4 text-center font-bold text-slate-900">{data.totalCredits || '14.0'}</td>
-                  <td className="py-4 text-right font-bold text-indigo-600">GPA: {data.gpa}</td>
+                  <td className="py-4 text-right font-bold" style={{ color: primaryColor }}>GPA: {data.gpa}</td>
                 </tr>
               </tfoot>
             </table>
@@ -118,7 +134,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
           <div className="mt-auto pt-12 border-t border-slate-100 flex justify-between items-end">
             <div className="space-y-4">
               <div className="flex items-center space-x-3">
-                <Hash className="w-4 h-4 text-indigo-600" />
+                <Hash className="w-4 h-4" style={{ color: primaryColor }} />
                 <div>
                   <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Verification Hash</p>
                   <p className="text-[10px] font-mono text-slate-600">{hash}</p>
@@ -126,13 +142,13 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               </div>
               <div className="bg-slate-50 px-3 py-1.5 rounded border border-slate-200 inline-block">
                 <p className="text-[8px] font-mono text-slate-500">
-                  {`${window.location.origin}/credential/${hash}`}
+                  {`${process.env.APP_URL}/credential/${hash}`}
                 </p>
               </div>
             </div>
             <div className="text-center">
-              <div className="w-24 h-24 rounded-full border-4 border-indigo-100 flex items-center justify-center bg-indigo-50/50 mb-2">
-                <ShieldCheck className="w-10 h-10 text-indigo-600" />
+              <div className="w-24 h-24 rounded-full border-4 flex items-center justify-center mb-2" style={{ borderColor: secondaryColor, backgroundColor: `${secondaryColor}80` }}>
+                <ShieldCheck className="w-10 h-10" style={{ color: primaryColor }} />
               </div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Registrar Seal</p>
             </div>
@@ -145,11 +161,11 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
   // Certificate Layout (Landscape-ish)
   if (type === 'Certificate') {
     return (
-      <div className="bg-slate-900 rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.3)] border-[20px] border-slate-800 overflow-hidden relative p-1 max-w-4xl mx-auto aspect-[1.414/1]">
+      <div style={cssVars} className="bg-slate-900 rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.3)] border-[20px] border-slate-800 overflow-hidden relative p-1 max-w-4xl mx-auto aspect-[1.414/1]">
         <div className="h-full border border-slate-700 p-12 flex flex-col items-center justify-center text-center relative overflow-hidden">
           {/* Background Pattern */}
           <div className="absolute inset-0 opacity-[0.05] pointer-events-none">
-            <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-500 via-transparent to-transparent"></div>
+            <div className="absolute top-0 left-0 w-full h-full" style={{ backgroundImage: `radial-gradient(circle at center, ${primaryColor}, transparent, transparent)` }}></div>
           </div>
 
           <div className="relative z-10 space-y-8">
@@ -200,7 +216,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
   // Master's Degree Layout
   if (type === "Master's Degree") {
     return (
-      <div className="bg-[#0f172a] rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.4)] border-[16px] border-[#1e293b] overflow-hidden relative p-1 max-w-4xl mx-auto">
+      <div style={cssVars} className="bg-[#0f172a] rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.4)] border-[16px] border-[#1e293b] overflow-hidden relative p-1 max-w-4xl mx-auto">
         <div className="border-2 border-amber-500/20 p-12 md:p-20 relative">
           {/* Gold Corner Accents */}
           <div className="absolute top-4 left-4 w-12 h-12 border-t-2 border-l-2 border-amber-500/40"></div>
@@ -274,27 +290,27 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
   // Diploma Layout
   if (type === 'Diploma') {
     return (
-      <div className="bg-[#fcfaf2] rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.1)] border-[16px] border-[#2c3e50] overflow-hidden relative p-1 max-w-4xl mx-auto">
-        <div className="border-4 border-[#c0392b]/20 p-12 md:p-20 relative">
+      <div className="bg-[#fcfaf2] rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.1)] border-[16px] overflow-hidden relative p-1 max-w-4xl mx-auto" style={{ ...cssVars, borderColor: primaryColor }}>
+        <div className="border-4 p-12 md:p-20 relative" style={{ borderColor: `${secondaryColor}40` }}>
           <div className="text-center space-y-12">
             <div className="space-y-4">
-              <h2 className="text-4xl font-serif font-bold text-[#2c3e50] uppercase tracking-tighter">
+              <h2 className="text-4xl font-serif font-bold uppercase tracking-tighter" style={{ color: primaryColor }}>
                 {details.issuerName}
               </h2>
               <div className="flex items-center justify-center space-x-4">
-                <div className="h-px w-16 bg-[#c0392b]"></div>
-                <p className="text-sm font-bold text-[#c0392b] uppercase tracking-[0.3em]">Diploma</p>
-                <div className="h-px w-16 bg-[#c0392b]"></div>
+                <div className="h-px w-16" style={{ backgroundColor: secondaryColor }}></div>
+                <p className="text-sm font-bold uppercase tracking-[0.3em]" style={{ color: secondaryColor }}>Diploma</p>
+                <div className="h-px w-16" style={{ backgroundColor: secondaryColor }}></div>
               </div>
             </div>
 
             <div className="space-y-6">
               <p className="text-xl font-serif italic text-slate-700">The Board of Trustees by virtue of the authority vested in them by law and on recommendation of the Faculty has conferred upon</p>
-              <h3 className="text-5xl font-serif font-bold text-[#2c3e50] py-4">
+              <h3 className="text-5xl font-serif font-bold py-4" style={{ color: primaryColor }}>
                 {data.studentName}
               </h3>
               <p className="text-xl font-serif italic text-slate-700">the degree of</p>
-              <h4 className="text-3xl font-bold text-[#2c3e50] uppercase tracking-wide">
+              <h4 className="text-3xl font-bold uppercase tracking-wide" style={{ color: primaryColor }}>
                 {data.degree}
               </h4>
               <p className="text-xl font-serif italic text-slate-700">with all the rights, privileges and honors appertaining thereto.</p>
@@ -306,8 +322,8 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
                 <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">President</p>
               </div>
               <div className="relative">
-                <div className="w-28 h-28 rounded-full border-4 border-[#c0392b]/30 flex items-center justify-center bg-[#c0392b]/5">
-                  <GraduationCap className="w-12 h-12 text-[#c0392b]" />
+                <div className="w-28 h-28 rounded-full border-4 flex items-center justify-center" style={{ borderColor: `${secondaryColor}50`, backgroundColor: `${secondaryColor}10` }}>
+                  <GraduationCap className="w-12 h-12" style={{ color: secondaryColor }} />
                 </div>
                 <div className="absolute -bottom-2 -right-2 bg-white rounded-full p-1 shadow-md">
                   <ShieldCheck className="w-6 h-6 text-emerald-600" />
@@ -330,13 +346,13 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
 
   // Default Degree Layout (The one we already had)
   return (
-    <div className="bg-white rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.1)] border-[12px] border-double border-slate-200 overflow-hidden relative p-1 max-w-4xl mx-auto">
+    <div style={cssVars} className="bg-white rounded-sm shadow-[0_20px_50px_rgba(0,0,0,0.1)] border-[12px] border-double border-slate-200 overflow-hidden relative p-1 max-w-4xl mx-auto">
       <div className="border border-slate-300 p-8 md:p-16 relative">
         {/* Decorative Corners */}
-        <div className="absolute top-0 left-0 w-16 h-16 border-t-2 border-l-2 border-indigo-200"></div>
-        <div className="absolute top-0 right-0 w-16 h-16 border-t-2 border-r-2 border-indigo-200"></div>
-        <div className="absolute bottom-0 left-0 w-16 h-16 border-b-2 border-l-2 border-indigo-200"></div>
-        <div className="absolute bottom-0 right-0 w-16 h-16 border-b-2 border-r-2 border-indigo-200"></div>
+        <div className="absolute top-0 left-0 w-16 h-16 border-t-2 border-l-2" style={{ borderColor: secondaryColor }}></div>
+        <div className="absolute top-0 right-0 w-16 h-16 border-t-2 border-r-2" style={{ borderColor: secondaryColor }}></div>
+        <div className="absolute bottom-0 left-0 w-16 h-16 border-b-2 border-l-2" style={{ borderColor: secondaryColor }}></div>
+        <div className="absolute bottom-0 right-0 w-16 h-16 border-b-2 border-r-2" style={{ borderColor: secondaryColor }}></div>
 
         {/* Watermark */}
         <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none select-none">
@@ -346,11 +362,11 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
         {/* Header */}
         <div className="text-center mb-12 relative z-10">
           <div className="flex justify-center mb-6">
-            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center border-2 border-indigo-100 shadow-inner overflow-hidden">
+            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center border-2 shadow-inner overflow-hidden" style={{ borderColor: secondaryColor }}>
               {details.issuerLogoUrl ? (
                 <img src={details.issuerLogoUrl} alt={details.issuerName} className="w-full h-full object-contain p-2" />
               ) : (
-                <Building2 className="w-10 h-10 text-indigo-600" />
+                <Building2 className="w-10 h-10" style={{ color: primaryColor }} />
               )}
             </div>
           </div>
@@ -360,7 +376,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
           {details.issuerLocation && (
             <p className="text-xs text-slate-500 uppercase tracking-widest mb-2">{details.issuerLocation}</p>
           )}
-          <div className="h-0.5 w-24 bg-indigo-600 mx-auto mb-4"></div>
+          <div className="h-0.5 w-24 mx-auto mb-4" style={{ backgroundColor: primaryColor }}></div>
           <p className="text-sm font-medium text-slate-500 uppercase tracking-[0.2em]">Official Academic Record</p>
         </div>
 
@@ -377,7 +393,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
           <p className="text-lg font-serif italic text-slate-600">has successfully completed the requirements for the degree of</p>
 
           <div className="space-y-2">
-            <h4 className="text-2xl md:text-3xl font-bold text-indigo-900">
+            <h4 className="text-2xl md:text-3xl font-bold" style={{ color: primaryColor }}>
               {data.degree}
             </h4>
             <p className="text-xl font-medium text-slate-700">
@@ -418,8 +434,8 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
         <div className="mt-20 pt-12 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <div className="p-2 bg-indigo-50 rounded-lg">
-                <Fingerprint className="w-4 h-4 text-indigo-600" />
+              <div className="p-2 rounded-lg" style={{ backgroundColor: secondaryColor }}>
+                <Fingerprint className="w-4 h-4" style={{ color: primaryColor }} />
               </div>
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Student ID Hash</p>
@@ -427,8 +443,8 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               </div>
             </div>
             <div className="flex items-center space-x-3">
-              <div className="p-2 bg-indigo-50 rounded-lg">
-                <Hash className="w-4 h-4 text-indigo-600" />
+              <div className="p-2 rounded-lg" style={{ backgroundColor: secondaryColor }}>
+                <Hash className="w-4 h-4" style={{ color: primaryColor }} />
               </div>
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Transaction Hash</p>
@@ -442,7 +458,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Verification Link</p>
               <div className="bg-slate-50 px-3 py-1.5 rounded border border-slate-200 inline-block">
                 <p className="text-[10px] font-mono text-slate-500 truncate max-w-[200px]">
-                  {`${window.location.origin}/credential/${hash}`}
+                  {`${process.env.APP_URL}/credential/${hash}`}
                 </p>
               </div>
             </div>

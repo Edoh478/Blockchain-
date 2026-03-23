@@ -17,12 +17,14 @@ import {
   Building2, Plus, CheckCircle2, AlertCircle, XCircle, 
   LayoutDashboard, FileBadge, Users, Palette, Search, 
   GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
-  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X, Bell, Megaphone, ShieldAlert, HelpCircle, Send, MessageSquare, Mail, Loader2
+  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X, Bell, Megaphone, ShieldAlert, HelpCircle, Send, MessageSquare, Mail, Loader2, Upload, UploadCloud
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
+import Papa from 'papaparse';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
-type TabType = 'dashboard' | 'issue' | 'records' | 'designer' | 'audit' | 'candidates' | 'database' | 'notifications' | 'support';
+type TabType = 'dashboard' | 'issue' | 'batch' | 'records' | 'designer' | 'audit' | 'candidates' | 'database' | 'notifications' | 'support' | 'analytics';
 type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate' | "Master's Degree" | 'Doctorate';
 
 export function IssuerDashboard() {
@@ -30,7 +32,7 @@ export function IssuerDashboard() {
     account, registeredIssuers, registerIssuer, issueCredential, 
     revokeCredential, credentials, ipfsStorage, registeredStudents, 
     auditLogs, verifyStudentAtUniversity, broadcasts, platformSettings,
-    supportMessages, sendSupportMessage
+    supportMessages, sendSupportMessage, applyForCredentialType
   } = useWeb3();
   
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
@@ -50,6 +52,85 @@ export function IssuerDashboard() {
     logoUrl: ''
   });
   const [walletAddress, setWalletAddress] = useState(account || '');
+  const [typeToApply, setTypeToApply] = useState<string | null>(null);
+  const [isApplying, setIsApplying] = useState(false);
+  
+  // Batch Issuance State
+  const [batchData, setBatchData] = useState<any[]>([]);
+  const [isBatchIssuing, setIsBatchIssuing] = useState(false);
+  const [batchResults, setBatchResults] = useState<{success: number, failed: number, errors: string[]}>({ success: 0, failed: 0, errors: [] });
+  const [batchFile, setBatchFile] = useState<File | null>(null);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBatchFile(file);
+    
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        setBatchData(results.data);
+      },
+      error: (error) => {
+        console.error('Error parsing CSV:', error);
+        alert('Failed to parse CSV file. Please check the format.');
+      }
+    });
+  };
+
+  const handleBatchIssue = async () => {
+    if (!account || batchData.length === 0) return;
+    setIsBatchIssuing(true);
+    setBatchResults({ success: 0, failed: 0, errors: [] });
+    
+    let successCount = 0;
+    let failedCount = 0;
+    const errors: string[] = [];
+
+    for (let i = 0; i < batchData.length; i++) {
+      const row = batchData[i];
+      try {
+        if (!row.studentAddress || !row.type || !row.title) {
+          throw new Error(`Row ${i + 1}: Missing required fields (studentAddress, type, title)`);
+        }
+        
+        await issueCredential(row.studentAddress, {
+          type: row.type as CredentialType,
+          title: row.title,
+          description: row.description || '',
+          issueDate: row.issueDate || new Date().toISOString().split('T')[0],
+          issuerName: registeredIssuers[account].name,
+          major: row.major || '',
+          gpa: row.gpa || '',
+          achievement: row.achievement || '',
+          totalCredits: row.totalCredits || '',
+          courses: [], // Simplified for batch
+          internalRef: row.internalRef || ''
+        });
+        successCount++;
+      } catch (err: any) {
+        failedCount++;
+        errors.push(`Row ${i + 1}: ${err.message}`);
+      }
+    }
+    
+    setBatchResults({ success: successCount, failed: failedCount, errors });
+    setIsBatchIssuing(false);
+  };
+  
+  const handleApplyForType = async () => {
+    if (!typeToApply) return;
+    setIsApplying(true);
+    try {
+      await applyForCredentialType(typeToApply);
+      setTypeToApply(null);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsApplying(false);
+    }
+  };
   
   useEffect(() => {
     if (account && !walletAddress) {
@@ -150,6 +231,12 @@ export function IssuerDashboard() {
   const [supportMessage, setSupportMessage] = useState('');
   const [isSendingSupport, setIsSendingSupport] = useState(false);
   const [showSupportForm, setShowSupportForm] = useState(false);
+  const [isSavingTheme, setIsSavingTheme] = useState(false);
+  const [themeData, setThemeData] = useState({
+    primaryColor: '#4f46e5',
+    secondaryColor: '#e0e7ff',
+    fontFamily: 'sans-serif'
+  });
 
   const handleSendSupport = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -164,6 +251,20 @@ export function IssuerDashboard() {
       console.error(err);
     } finally {
       setIsSendingSupport(false);
+    }
+  };
+
+  const handleSaveTheme = async () => {
+    if (!account) return;
+    setIsSavingTheme(true);
+    try {
+      await updateIssuer(account, { theme: themeData });
+      alert('Certificate theme saved successfully.');
+    } catch (err: any) {
+      console.error(err);
+      alert(err.message || 'Failed to save theme.');
+    } finally {
+      setIsSavingTheme(false);
     }
   };
 
@@ -741,9 +842,11 @@ export function IssuerDashboard() {
           <SidebarItem icon={Database} label="Student Database (SQL)" active={activeTab === 'database'} onClick={() => { setActiveTab('database'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={UserCheck} label="Candidates" active={activeTab === 'candidates'} onClick={() => { setActiveTab('candidates'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Plus} label="Issue Credential" active={activeTab === 'issue'} onClick={() => { setActiveTab('issue'); setIsSidebarOpen(false); }} />
+          <SidebarItem icon={UploadCloud} label="Batch Issue" active={activeTab === 'batch'} onClick={() => { setActiveTab('batch'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Users} label="Manage Records" active={activeTab === 'records'} onClick={() => { setActiveTab('records'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Bell} label="Notifications" active={activeTab === 'notifications'} badge={unreadCount > 0 ? unreadCount : undefined} onClick={() => { setActiveTab('notifications'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={ShieldCheck} label="Audit Trail" active={activeTab === 'audit'} onClick={() => { setActiveTab('audit'); setIsSidebarOpen(false); }} />
+          <SidebarItem icon={Activity} label="Analytics" active={activeTab === 'analytics'} onClick={() => { setActiveTab('analytics'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={Palette} label="Certificate Designer" active={activeTab === 'designer'} onClick={() => { setActiveTab('designer'); setIsSidebarOpen(false); }} />
           <SidebarItem icon={HelpCircle} label="Contact Admin" active={activeTab === 'support'} onClick={() => { setActiveTab('support'); setIsSidebarOpen(false); }} />
         </div>
@@ -799,6 +902,137 @@ export function IssuerDashboard() {
         )}
 
         <AnimatePresence mode="wait">
+          {activeTab === 'analytics' && (
+            <motion.div key="analytics" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900">Analytics Dashboard</h1>
+                  <p className="text-slate-500 mt-1">Insights and metrics on your issued credentials.</p>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card className="border-slate-200 shadow-sm">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center">
+                      <FileBadge className="w-5 h-5 mr-2 text-indigo-600" /> Credentials by Type
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-80">
+                    {enrichedCreds.length === 0 ? (
+                      <div className="h-full flex items-center justify-center text-slate-500">No data available</div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={Object.entries(
+                              enrichedCreds.reduce((acc, cred) => {
+                                const type = cred.data?.type || 'Unknown';
+                                acc[type] = (acc[type] || 0) + 1;
+                                return acc;
+                              }, {} as Record<string, number>)
+                            ).map(([name, value]) => ({ name, value }))}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={60}
+                            outerRadius={100}
+                            paddingAngle={5}
+                            dataKey="value"
+                          >
+                            {Object.keys(
+                              enrichedCreds.reduce((acc, cred) => {
+                                const type = cred.data?.type || 'Unknown';
+                                acc[type] = (acc[type] || 0) + 1;
+                                return acc;
+                              }, {} as Record<string, number>)
+                            ).map((entry, index) => {
+                              const colors = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+                              return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
+                            })}
+                          </Pie>
+                          <RechartsTooltip />
+                          <Legend />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className="border-slate-200 shadow-sm">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center">
+                      <Activity className="w-5 h-5 mr-2 text-indigo-600" /> Issuance Timeline
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-80">
+                    {enrichedCreds.length === 0 ? (
+                      <div className="h-full flex items-center justify-center text-slate-500">No data available</div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                          data={Object.entries(
+                            enrichedCreds.reduce((acc, cred) => {
+                              const date = new Date(cred.timestamp).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+                              acc[date] = (acc[date] || 0) + 1;
+                              return acc;
+                            }, {} as Record<string, number>)
+                          ).map(([date, count]) => ({ date, count })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())}
+                          margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                          <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
+                          <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} allowDecimals={false} />
+                          <RechartsTooltip 
+                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
+                          />
+                          <Line type="monotone" dataKey="count" stroke="#4f46e5" strokeWidth={3} dot={{ r: 4, fill: '#4f46e5', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    )}
+                  </CardContent>
+                </Card>
+                
+                <Card className="border-slate-200 shadow-sm lg:col-span-2">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center">
+                      <GraduationCap className="w-5 h-5 mr-2 text-indigo-600" /> Top Majors / Degrees
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="h-80">
+                    {enrichedCreds.length === 0 ? (
+                      <div className="h-full flex items-center justify-center text-slate-500">No data available</div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={Object.entries(
+                            enrichedCreds.reduce((acc, cred) => {
+                              const major = cred.data?.major || cred.data?.degree || 'Unspecified';
+                              if (major !== 'Unspecified') {
+                                acc[major] = (acc[major] || 0) + 1;
+                              }
+                              return acc;
+                            }, {} as Record<string, number>)
+                          ).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5)}
+                          layout="vertical"
+                          margin={{ top: 5, right: 30, left: 100, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                          <XAxis type="number" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} allowDecimals={false} />
+                          <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 12, fontWeight: 500 }} width={90} />
+                          <RechartsTooltip 
+                            cursor={{ fill: '#f1f5f9' }}
+                            contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
+                          />
+                          <Bar dataKey="count" fill="#10b981" radius={[0, 4, 4, 0]} barSize={32} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </motion.div>
+          )}
+
           {activeTab === 'dashboard' && (
             <motion.div key="dashboard" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1299,6 +1533,148 @@ export function IssuerDashboard() {
             </motion.div>
           )}
 
+          {activeTab === 'batch' && (
+            <motion.div key="batch" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-6xl mx-auto space-y-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900">Batch Issue</h1>
+                  <p className="text-slate-500 mt-1">Upload a CSV file to issue multiple credentials at once.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-1 space-y-6">
+                  <Card className="border-slate-200 shadow-sm overflow-hidden">
+                    <CardHeader className="bg-slate-50 border-b border-slate-100">
+                      <CardTitle className="text-lg flex items-center">
+                        <UploadCloud className="w-5 h-5 mr-2 text-indigo-600" />
+                        Upload CSV
+                      </CardTitle>
+                      <CardDescription>
+                        Ensure your CSV has the following headers: studentAddress, type, title, description, issueDate, major, gpa, achievement, totalCredits, internalRef
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-6 space-y-6">
+                      <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center hover:bg-slate-50 transition-colors cursor-pointer relative">
+                        <input 
+                          type="file" 
+                          accept=".csv" 
+                          onChange={handleFileUpload} 
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                        <Upload className="w-8 h-8 text-slate-400 mx-auto mb-3" />
+                        <p className="text-sm font-medium text-slate-700">Click or drag CSV file to upload</p>
+                        <p className="text-xs text-slate-500 mt-1">{batchFile ? batchFile.name : 'No file selected'}</p>
+                      </div>
+
+                      {batchData.length > 0 && (
+                        <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100">
+                          <p className="text-sm text-indigo-800 font-medium">
+                            <CheckCircle2 className="w-4 h-4 inline mr-2" />
+                            Parsed {batchData.length} rows successfully.
+                          </p>
+                        </div>
+                      )}
+
+                      <Button 
+                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white" 
+                        size="lg"
+                        disabled={batchData.length === 0 || isBatchIssuing}
+                        onClick={handleBatchIssue}
+                      >
+                        {isBatchIssuing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Issuing {batchData.length} Credentials...
+                          </>
+                        ) : (
+                          <>
+                            <Award className="w-4 h-4 mr-2" />
+                            Issue {batchData.length > 0 ? batchData.length : ''} Credentials
+                          </>
+                        )}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="lg:col-span-2 space-y-6">
+                  {(batchResults.success > 0 || batchResults.failed > 0) && (
+                    <Card className="border-slate-200 shadow-sm">
+                      <CardHeader className="bg-slate-50 border-b border-slate-100">
+                        <CardTitle className="text-lg flex items-center">
+                          <Activity className="w-5 h-5 mr-2 text-indigo-600" />
+                          Batch Results
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-6">
+                        <div className="grid grid-cols-2 gap-4 mb-6">
+                          <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100 flex flex-col items-center justify-center">
+                            <span className="text-3xl font-bold text-emerald-600">{batchResults.success}</span>
+                            <span className="text-sm text-emerald-800 font-medium">Successfully Issued</span>
+                          </div>
+                          <div className="bg-red-50 p-4 rounded-xl border border-red-100 flex flex-col items-center justify-center">
+                            <span className="text-3xl font-bold text-red-600">{batchResults.failed}</span>
+                            <span className="text-sm text-red-800 font-medium">Failed</span>
+                          </div>
+                        </div>
+
+                        {batchResults.errors.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="text-sm font-bold text-slate-700">Errors:</h4>
+                            <div className="bg-slate-50 rounded-lg p-4 border border-slate-200 max-h-60 overflow-y-auto">
+                              <ul className="space-y-1 text-xs text-red-600 font-mono">
+                                {batchResults.errors.map((err, i) => (
+                                  <li key={i}>{err}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {batchData.length > 0 && (
+                    <Card className="border-slate-200 shadow-sm">
+                      <CardHeader className="bg-slate-50 border-b border-slate-100">
+                        <CardTitle className="text-lg flex items-center">
+                          <Database className="w-5 h-5 mr-2 text-indigo-600" />
+                          Preview Data
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-0 overflow-x-auto">
+                        <table className="w-full text-sm text-left">
+                          <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-200">
+                            <tr>
+                              <th className="px-4 py-3 font-medium">Student Address</th>
+                              <th className="px-4 py-3 font-medium">Type</th>
+                              <th className="px-4 py-3 font-medium">Title</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {batchData.slice(0, 10).map((row, i) => (
+                              <tr key={i} className="hover:bg-slate-50/50">
+                                <td className="px-4 py-3 font-mono text-xs text-slate-600">{shortenAddress(row.studentAddress || '')}</td>
+                                <td className="px-4 py-3 text-slate-700">{row.type}</td>
+                                <td className="px-4 py-3 text-slate-700">{row.title}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {batchData.length > 10 && (
+                          <div className="p-3 text-center text-xs text-slate-500 border-t border-slate-100 bg-slate-50">
+                            Showing 10 of {batchData.length} rows
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {activeTab === 'issue' && (
             <motion.div key="issue" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-6xl mx-auto space-y-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1306,20 +1682,37 @@ export function IssuerDashboard() {
                   <h1 className="text-3xl font-bold tracking-tight text-slate-900">Issue Credential</h1>
                   <p className="text-slate-500 mt-1">Create a new on-chain record for a student.</p>
                 </div>
-                <div className="flex bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
-                  {(['Degree', "Master's Degree", 'Doctorate', 'Diploma', 'Transcript', 'Certificate'] as CredentialType[]).map(type => (
-                    <button
-                      key={type}
-                      onClick={() => setFormData({...formData, type})}
-                      className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-md transition-all ${
-                        formData.type === type 
-                          ? 'bg-indigo-600 text-white shadow-md' 
-                          : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                      }`}
-                    >
-                      {type}
-                    </button>
-                  ))}
+                <div className="flex bg-white p-1 rounded-lg border border-slate-200 shadow-sm overflow-x-auto max-w-full">
+                  {(['Degree', "Master's Degree", 'Doctorate', 'Diploma', 'Transcript', 'Certificate'] as CredentialType[]).map(type => {
+                    const isAllowed = issuerData?.allowedCredentialTypes?.includes(type);
+                    const isPending = issuerData?.pendingCredentialTypes?.includes(type);
+                    
+                    return (
+                      <button
+                        key={type}
+                        onClick={() => {
+                          if (isAllowed) {
+                            setFormData({...formData, type});
+                          } else if (!isPending) {
+                            setTypeToApply(type);
+                          }
+                        }}
+                        className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-md transition-all whitespace-nowrap flex items-center space-x-2 ${
+                          formData.type === type 
+                            ? 'bg-indigo-600 text-white shadow-md' 
+                            : isAllowed
+                              ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+                              : isPending
+                                ? 'text-amber-500 bg-amber-50 cursor-not-allowed'
+                                : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+                        }`}
+                      >
+                        <span>{type}</span>
+                        {!isAllowed && isPending && <Clock className="w-3 h-3 ml-1" />}
+                        {!isAllowed && !isPending && <Lock className="w-3 h-3 ml-1" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1724,8 +2117,13 @@ export function IssuerDashboard() {
                         </div>
                       )}
 
-                      <Button type="submit" size="lg" className="w-full bg-indigo-600 hover:bg-indigo-700 text-base h-12 shadow-lg shadow-indigo-100" disabled={isIssuing}>
-                        {isIssuing ? 'Minting to Blockchain...' : `Issue ${formData.type}`}
+                      <Button 
+                        type="submit" 
+                        size="lg" 
+                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-base h-12 shadow-lg shadow-indigo-100" 
+                        disabled={isIssuing || !issuerData?.allowedCredentialTypes?.includes(formData.type)}
+                      >
+                        {isIssuing ? 'Minting to Blockchain...' : !issuerData?.allowedCredentialTypes?.includes(formData.type) ? 'Credential Type Not Approved' : `Issue ${formData.type}`}
                       </Button>
                     </form>
 
@@ -2133,6 +2531,45 @@ export function IssuerDashboard() {
                       )}
                     </CardContent>
                   </Card>
+
+                  <Card className="shadow-md">
+                    <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                      <CardTitle className="text-lg">Theme Settings</CardTitle>
+                      <CardDescription>Customize the visual appearance of your certificates.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 p-6">
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Primary Color</label>
+                        <div className="flex items-center space-x-2">
+                          <input type="color" value={themeData.primaryColor} onChange={e => setThemeData({...themeData, primaryColor: e.target.value})} className="w-10 h-10 rounded cursor-pointer" />
+                          <Input value={themeData.primaryColor} onChange={e => setThemeData({...themeData, primaryColor: e.target.value})} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Secondary Color</label>
+                        <div className="flex items-center space-x-2">
+                          <input type="color" value={themeData.secondaryColor} onChange={e => setThemeData({...themeData, secondaryColor: e.target.value})} className="w-10 h-10 rounded cursor-pointer" />
+                          <Input value={themeData.secondaryColor} onChange={e => setThemeData({...themeData, secondaryColor: e.target.value})} />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Font Family</label>
+                        <select 
+                          className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                          value={themeData.fontFamily}
+                          onChange={e => setThemeData({...themeData, fontFamily: e.target.value})}
+                        >
+                          <option value="sans-serif">Sans Serif</option>
+                          <option value="serif">Serif</option>
+                          <option value="monospace">Monospace</option>
+                        </select>
+                      </div>
+                      <Button onClick={handleSaveTheme} disabled={isSavingTheme} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">
+                        {isSavingTheme ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                        Save Theme
+                      </Button>
+                    </CardContent>
+                  </Card>
                 </div>
 
                 <div className="xl:col-span-2 flex items-center justify-center bg-slate-200/50 p-4 sm:p-8 rounded-2xl border border-slate-200 overflow-x-auto min-h-[600px]">
@@ -2156,7 +2593,8 @@ export function IssuerDashboard() {
                         issuerLocation: issuerData.location,
                         studentAddress: '0x1234...5678',
                         timestamp: Date.now(),
-                        ipfsHash: 'Qm...'
+                        ipfsHash: 'Qm...',
+                        theme: themeData
                       }}
                       hash="0xabcdef1234567890"
                     />
@@ -2401,6 +2839,41 @@ export function IssuerDashboard() {
           </div>
         )}
       </AnimatePresence>
+      {/* Apply for Credential Type Dialog */}
+      <Dialog open={!!typeToApply} onOpenChange={(open) => !open && setTypeToApply(null)}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Apply for Credential Type</DialogTitle>
+            <DialogDescription>
+              You are requesting permission to issue <strong>{typeToApply}</strong> credentials. This request will be reviewed by the platform administrators.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100 flex items-start space-x-3">
+              <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+              <p className="text-sm text-indigo-900">
+                To maintain the integrity of the platform, certain credential types require administrative approval before they can be issued.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTypeToApply(null)} disabled={isApplying}>
+              Cancel
+            </Button>
+            <Button onClick={handleApplyForType} disabled={isApplying} className="bg-indigo-600 hover:bg-indigo-700">
+              {isApplying ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Applying...
+                </>
+              ) : (
+                'Submit Application'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Profile Dialog */}
       <Dialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen}>
         <DialogContent className="sm:max-w-[500px] border-none shadow-2xl p-0 overflow-hidden">
