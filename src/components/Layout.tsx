@@ -3,11 +3,11 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useWeb3 } from '../context/Web3Context';
 import { Button } from './ui/button';
 import { shortenAddress } from '../lib/utils';
-import { GraduationCap, Wallet, ShieldCheck, Building2, Menu, X, Home, LayoutDashboard, LogOut, Settings as SettingsIcon, Loader2, AlertCircle } from 'lucide-react';
+import { GraduationCap, Wallet, ShieldCheck, Building2, Menu, X, Home, LayoutDashboard, LogOut, Settings as SettingsIcon, Loader2, AlertCircle, Moon, Sun } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Layout() {
-  const { account, connectWallet, disconnectWallet, isConnecting, error } = useWeb3();
+  const { account, connectWallet, disconnectWallet, isConnecting, error, isDarkMode, toggleDarkMode } = useWeb3();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -22,27 +22,35 @@ export function Layout() {
   ];
 
   return (
-    <div className="flex h-screen bg-slate-50 font-sans text-slate-900 overflow-hidden">
+    <div className="flex h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 transition-colors duration-300 overflow-hidden">
       
       {/* Universal Header (Mobile & Desktop) */}
-      <div className="fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200 z-50 flex items-center justify-between px-4">
+      <div className="fixed top-0 left-0 right-0 h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 z-50 flex items-center justify-between px-4">
         <div className="flex items-center">
           <Button 
             variant="ghost" 
             size="icon" 
-            className="mr-2 text-slate-600" 
+            className="mr-2 text-slate-600 dark:text-slate-400" 
             onClick={() => setIsMobileMenuOpen(true)}
           >
             <Menu className="h-6 w-6" />
           </Button>
           <Link to="/" className="flex items-center space-x-2">
-            <GraduationCap className="h-6 w-6 text-indigo-600" />
-            <span className="font-bold text-lg tracking-tight">BlockCreds</span>
+            <GraduationCap className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+            <span className="font-bold text-lg tracking-tight dark:text-white">BlockCreds</span>
           </Link>
         </div>
-        <div>
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleDarkMode}
+            className="text-slate-600 dark:text-slate-400"
+          >
+            {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
           {account ? (
-            <div className="flex items-center px-3 py-1.5 bg-slate-100 rounded-full text-xs font-mono text-slate-600">
+            <div className="flex items-center px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-mono text-slate-600 dark:text-slate-300">
               <div className="w-2 h-2 rounded-full bg-emerald-500 mr-2"></div>
               {shortenAddress(account)}
             </div>
@@ -85,14 +93,14 @@ export function Layout() {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
-              className="fixed inset-y-0 left-0 w-64 bg-white shadow-2xl z-50 flex flex-col"
+              className="fixed inset-y-0 left-0 w-64 bg-white dark:bg-slate-900 shadow-2xl z-50 flex flex-col"
             >
-              <div className="h-16 flex items-center justify-between px-4 border-b border-slate-100">
+              <div className="h-16 flex items-center justify-between px-4 border-b border-slate-100 dark:border-slate-800">
                 <Link to="/" className="flex items-center space-x-2" onClick={() => setIsMobileMenuOpen(false)}>
-                  <GraduationCap className="h-6 w-6 text-indigo-600" />
-                  <span className="font-bold text-lg tracking-tight">BlockCreds</span>
+                  <GraduationCap className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
+                  <span className="font-bold text-lg tracking-tight dark:text-white">BlockCreds</span>
                 </Link>
-                <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)} className="text-slate-500">
+                <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)} className="text-slate-500 dark:text-slate-400">
                   <X className="h-5 w-5" />
                 </Button>
               </div>
@@ -106,23 +114,25 @@ export function Layout() {
                       to={item.path}
                       onClick={() => setIsMobileMenuOpen(false)}
                       className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                        isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        isActive 
+                          ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' 
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                       }`}
                     >
-                      <Icon className={`h-5 w-5 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
+                      <Icon className={`h-5 w-5 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'}`} />
                       <span>{item.label}</span>
                     </Link>
                   );
                 })}
               </div>
-              <div className="p-4 border-t border-slate-100">
+              <div className="p-4 border-t border-slate-100 dark:border-slate-800">
                 {account ? (
                   <div className="space-y-3">
-                    <div className="flex items-center px-3 py-2 bg-slate-50 rounded-lg text-sm font-mono text-slate-600 border border-slate-200">
+                    <div className="flex items-center px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm font-mono text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                       <div className="w-2 h-2 rounded-full bg-emerald-500 mr-2"></div>
                       {shortenAddress(account)}
                     </div>
-                    <Button variant="outline" className="w-full justify-start text-slate-600" onClick={() => { disconnectWallet(); setIsMobileMenuOpen(false); }}>
+                    <Button variant="outline" className="w-full justify-start text-slate-600 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-800" onClick={() => { disconnectWallet(); setIsMobileMenuOpen(false); }}>
                       <LogOut className="w-4 h-4 mr-2" /> Disconnect
                     </Button>
                   </div>
@@ -164,13 +174,13 @@ export function Layout() {
           </div>
           
           {/* Footer */}
-          <footer className="mt-12 py-6 border-t border-slate-200 text-center text-slate-500 text-sm">
+          <footer className="mt-12 py-6 border-t border-slate-200 dark:border-slate-800 text-center text-slate-500 dark:text-slate-400 text-sm">
             <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center px-4">
               <p>© {new Date().getFullYear()} BlockCreds. All rights reserved.</p>
               <div className="flex space-x-4 mt-4 md:mt-0">
-                <Link to="/help" className="hover:text-indigo-600 transition-colors">Help & FAQ</Link>
-                <Link to="/privacy" className="hover:text-indigo-600 transition-colors">Privacy Policy</Link>
-                <Link to="/terms" className="hover:text-indigo-600 transition-colors">Terms of Service</Link>
+                <Link to="/help" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Help & FAQ</Link>
+                <Link to="/privacy" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Privacy Policy</Link>
+                <Link to="/terms" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Terms of Service</Link>
               </div>
             </div>
           </footer>

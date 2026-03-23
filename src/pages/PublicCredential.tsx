@@ -60,7 +60,7 @@ export function PublicCredential() {
   const shareToLinkedIn = () => {
     if (!result?.data) return;
     
-    const certUrl = `${process.env.APP_URL}/credential/${hash}`;
+    const certUrl = `${window.location.origin}/credential/${hash}`;
     const name = encodeURIComponent(result.data.type || 'Credential');
     const organizationName = encodeURIComponent(result.details?.issuerName || 'BlockCreds');
     const issueYear = new Date(result.details?.issueDate * 1000).getFullYear();

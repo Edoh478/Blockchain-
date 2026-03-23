@@ -7,56 +7,31 @@ import { Button } from '../components/ui/button';
 export function Home() {
   return (
     <div className="flex flex-col w-full overflow-hidden">
-      {/* Hero Section - Redesigned Split Layout */}
-      <section className="relative pt-24 pb-20 lg:pt-32 lg:pb-32 overflow-hidden bg-gradient-to-b from-white via-white to-slate-50/50 text-slate-900">
+      {/* Hero Section - Redesigned to match Bento Grid style */}
+      <section className="relative pt-24 pb-20 lg:pt-32 lg:pb-32 overflow-hidden bg-white text-slate-900">
         {/* Background decorations */}
         <div className="absolute inset-0 -z-10">
-          <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/4 w-[800px] h-[800px] bg-indigo-500/10 rounded-full blur-[120px]"></div>
-          <div className="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/3 w-[600px] h-[600px] bg-violet-500/10 rounded-full blur-[100px]"></div>
-          {/* Subtle grid pattern */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000005_1px,transparent_1px),linear-gradient(to_bottom,#00000005_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#fff_70%,transparent_100%)]"></div>
+          <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/4 w-[800px] h-[800px] bg-indigo-500/5 rounded-full blur-[120px]"></div>
+          <div className="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/3 w-[600px] h-[600px] bg-violet-500/5 rounded-full blur-[100px]"></div>
         </div>
 
-        <div className="container mx-auto px-4 max-w-7xl relative z-10">
+        <div className="container mx-auto px-4 max-w-5xl relative z-10">
           <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="flex flex-col items-center text-center max-w-5xl mx-auto rounded-[2.5rem] bg-white/40 backdrop-blur-xl border border-white/60 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.05)] overflow-hidden"
+            className="relative bg-slate-50 rounded-[3rem] p-8 md:p-16 border border-slate-100 overflow-hidden group"
           >
-            {/* Hero Image inside container */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="w-full h-64 md:h-80 relative overflow-hidden"
-            >
-              <img 
-                src="https://picsum.photos/seed/academic/1200/600" 
-                alt="Academic Excellence" 
-                className="w-full h-full object-cover opacity-90"
-                referrerPolicy="no-referrer"
-              />
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent to-white/40"></div>
-            </motion.div>
+            {/* Decorative blobs like in Bento Grid */}
+            <div className="absolute right-0 top-0 w-96 h-96 bg-indigo-100/50 rounded-full blur-3xl -mr-32 -mt-32 transition-transform group-hover:scale-110 duration-1000"></div>
+            <div className="absolute left-0 bottom-0 w-80 h-80 bg-violet-100/50 rounded-full blur-3xl -ml-32 -mb-32 transition-transform group-hover:scale-110 duration-1000"></div>
 
-            {/* Content */}
-            <div className="w-full p-8 md:p-16 pt-10 md:pt-12">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-indigo-50/80 border border-indigo-100/50 text-indigo-600 text-sm font-medium mb-8 backdrop-blur-sm"
-              >
-                <Zap className="w-4 h-4" />
-                <span>The new standard for academic credentials</span>
-              </motion.div>
-              
+            <div className="relative z-10 flex flex-col items-center text-center">
               <motion.h1
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-                className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-6 leading-[1.05]"
+                className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight mb-8 leading-[0.95] text-slate-900"
               >
                 Trustless <br className="hidden md:block" />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">
@@ -68,7 +43,7 @@ export function Home() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-                className="text-lg md:text-xl text-slate-600 leading-relaxed mb-10 max-w-2xl mx-auto"
+                className="text-xl md:text-2xl text-slate-600 leading-relaxed mb-12 max-w-2xl mx-auto font-medium"
               >
                 Issue, manage, and verify academic credentials instantly using blockchain technology. Zero fraud, zero delays, complete ownership.
               </motion.p>
@@ -77,21 +52,16 @@ export function Home() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
-                className="flex flex-col sm:flex-row items-center justify-center gap-4"
+                className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto"
               >
                 <Link to="/issuer" className="w-full sm:w-auto">
-                  <Button size="lg" className="w-full h-14 px-8 text-base rounded-full bg-indigo-600/90 backdrop-blur-md border border-indigo-400/30 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-200/50 transition-all">
+                  <Button size="lg" className="w-full h-16 px-10 text-lg font-bold rounded-2xl bg-slate-900 text-white hover:bg-slate-800 shadow-xl shadow-slate-200 transition-all">
                     Start Issuing <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
                 </Link>
                 <Link to="/verifier" className="w-full sm:w-auto">
-                  <Button size="lg" variant="outline" className="w-full h-14 px-8 text-base rounded-full border-white/60 text-slate-700 hover:bg-white/60 hover:text-slate-900 transition-all bg-white/40 backdrop-blur-md shadow-sm">
-                    Verify a Credential
-                  </Button>
-                </Link>
-                <Link to="/directory" className="hidden sm:block w-full sm:w-auto">
-                  <Button size="lg" variant="ghost" className="w-full h-14 px-8 text-base rounded-full text-slate-500 hover:text-slate-900 hover:bg-white/30 backdrop-blur-sm transition-all">
-                    Directory
+                  <Button size="lg" variant="outline" className="w-full h-16 px-10 text-lg font-bold rounded-2xl border-slate-200 text-slate-900 hover:bg-white transition-all bg-white shadow-sm">
+                    Verify Now
                   </Button>
                 </Link>
               </motion.div>
@@ -100,23 +70,27 @@ export function Home() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.8, delay: 0.6 }}
-                className="mt-12 flex flex-col items-center gap-4 text-sm text-slate-500"
+                className="mt-16 flex flex-col items-center gap-4 text-xs font-bold uppercase tracking-widest text-slate-400"
               >
-                <p>Trusted by <span className="text-slate-900 font-medium">500+</span> institutions globally</p>
+                <p>Trusted by <span className="text-slate-900">500+</span> institutions globally</p>
               </motion.div>
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Stats / Trust Section */}
-      <section className="py-10 border-y border-slate-100 bg-white">
-        <div className="container mx-auto px-4 max-w-5xl">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-slate-100">
-            <StatBox number="10k+" label="Credentials Issued" />
-            <StatBox number="500+" label="Universities" />
-            <StatBox number="< 1s" label="Verification Time" />
-            <StatBox number="100%" label="Tamper-Proof" />
+      {/* Stats / Trust Section - Redesigned with Color */}
+      <section className="py-20 bg-slate-900 relative overflow-hidden">
+        {/* Background glow effects */}
+        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-64 h-64 bg-indigo-500/20 rounded-full blur-[100px]"></div>
+        <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-64 h-64 bg-violet-500/20 rounded-full blur-[100px]"></div>
+        
+        <div className="container mx-auto px-4 max-w-6xl relative z-10">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
+            <StatBox number="10k+" label="Credentials Issued" color="text-indigo-400" />
+            <StatBox number="500+" label="Universities" color="text-violet-400" />
+            <StatBox number="< 1s" label="Verification Time" color="text-emerald-400" />
+            <StatBox number="100%" label="Tamper-Proof" color="text-blue-400" />
           </div>
         </div>
       </section>
@@ -263,11 +237,11 @@ export function Home() {
   );
 }
 
-function StatBox({ number, label, dark = false }: { number: string, label: string, dark?: boolean }) {
+function StatBox({ number, label, color = 'text-slate-900' }: { number: string, label: string, color?: string }) {
   return (
     <div className="flex flex-col items-center justify-center p-4">
-      <span className={`text-3xl md:text-4xl font-extrabold mb-2 ${dark ? 'text-white' : 'text-slate-900'}`}>{number}</span>
-      <span className={`text-sm font-medium uppercase tracking-wider ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{label}</span>
+      <span className={`text-4xl md:text-5xl font-black mb-3 tracking-tight ${color}`}>{number}</span>
+      <span className="text-[10px] md:text-xs font-bold uppercase tracking-[0.2em] text-slate-500">{label}</span>
     </div>
   );
 }

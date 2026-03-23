@@ -145,7 +145,7 @@ export function IssuerDashboard() {
     if (!account) return;
     setIsDbLoading(true);
     try {
-      const response = await fetch(`${process.env.APP_URL}/api/students?issuerAddress=${account}`);
+      const response = await fetch(`/api/students?issuerAddress=${account}`);
       if (response.ok) {
         const data = await response.json();
         setDbStudents(data);
@@ -161,7 +161,7 @@ export function IssuerDashboard() {
     e.preventDefault();
     if (!account || !newDbStudent.name || !newDbStudent.internalRef) return;
     try {
-      const response = await fetch(`${process.env.APP_URL}/api/students`, {
+      const response = await fetch(`/api/students`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -193,7 +193,7 @@ export function IssuerDashboard() {
   const handleDeleteDbStudent = async (id: number) => {
     if (!account || !confirm("Are you sure you want to delete this student record?")) return;
     try {
-      const response = await fetch(`${process.env.APP_URL}/api/students/${id}?issuerAddress=${account}`, {
+      const response = await fetch(`/api/students/${id}?issuerAddress=${account}`, {
         method: 'DELETE'
       });
       if (response.ok) {
@@ -280,7 +280,7 @@ export function IssuerDashboard() {
       );
 
       if (dbMatch && !dbMatch.studentAddress) {
-        await fetch(`${process.env.APP_URL}/api/students`, {
+        await fetch(`/api/students`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 

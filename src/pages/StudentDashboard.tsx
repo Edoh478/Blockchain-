@@ -300,7 +300,7 @@ export function StudentDashboard() {
           
           <div className="flex items-center space-x-4">
             <div className="flex space-x-2">
-              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => handleCopy(`${process.env.APP_URL}/portfolio/${account}`)}>
+              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => handleCopy(`${window.location.origin}/portfolio/${account}`)}>
                 {copied ? <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" /> : <Copy className="w-4 h-4 mr-2 text-slate-600" />}
                 {copied ? 'Copied Link' : 'Copy Link'}
               </Button>
@@ -591,7 +591,7 @@ export function StudentDashboard() {
                               </p>
                             </div>
                             <div className="bg-white p-2 rounded-lg mb-3 shadow-sm border border-slate-100">
-                              <QRCodeSVG value={`${process.env.APP_URL}/credential/${cred.hash}`} size={100} level="H" />
+                              <QRCodeSVG value={`${window.location.origin}/credential/${cred.hash}`} size={100} level="H" />
                             </div>
                             <div className="flex items-center w-full bg-slate-50 rounded-lg p-1 border border-slate-200">
                               <code className="text-[10px] text-slate-500 px-2 truncate flex-1 font-mono">

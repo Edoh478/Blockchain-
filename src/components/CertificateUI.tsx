@@ -142,7 +142,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               </div>
               <div className="bg-slate-50 px-3 py-1.5 rounded border border-slate-200 inline-block">
                 <p className="text-[8px] font-mono text-slate-500">
-                  {`${process.env.APP_URL}/credential/${hash}`}
+                  {`${window.location.origin}/credential/${hash}`}
                 </p>
               </div>
             </div>
@@ -458,7 +458,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Verification Link</p>
               <div className="bg-slate-50 px-3 py-1.5 rounded border border-slate-200 inline-block">
                 <p className="text-[10px] font-mono text-slate-500 truncate max-w-[200px]">
-                  {`${process.env.APP_URL}/credential/${hash}`}
+                  {`${window.location.origin}/credential/${hash}`}
                 </p>
               </div>
             </div>

@@ -18,6 +18,64 @@ async function startServer() {
   // Initialize SQLite Database
   const db = new Database("./database.sqlite");
 
+  // --- IPFS Pinning (Pinata) ---
+  const pinToIPFS = async (metadata: any) => {
+    const apiKey = process.env.PINATA_API_KEY;
+    const secretKey = process.env.PINATA_SECRET_API_KEY;
+
+    if (!apiKey || !secretKey) {
+      console.log('Pinata keys not found, skipping pinning...');
+      return null;
+    }
+
+    try {
+      const axios = (await import('axios')).default;
+      const response = await axios.post('https://api.pinata.cloud/pinning/pinJSONToIPFS', metadata, {
+        headers: {
+          'pinata_api_key': apiKey,
+          'pinata_secret_api_key': secretKey
+        }
+      });
+      return response.data.IpfsHash;
+    } catch (error) {
+      console.error('Failed to pin to IPFS:', error);
+      return null;
+    }
+  };
+
+  // --- Email Service (Mock) ---
+  const sendMintingEmail = async (studentEmail: string, studentName: string, credentialHash: string) => {
+    const emailApiKey = process.env.EMAIL_API_KEY;
+    const fromAddress = process.env.EMAIL_FROM_ADDRESS || 'noreply@blockcreds.edu';
+    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+
+    console.log(`[EMAIL MOCK] Sending email to ${studentEmail}...`);
+    console.log(`Subject: Your Verifiable Credential is Ready!`);
+    console.log(`Body: Hello ${studentName}, your credential has been minted on the blockchain. View it here: ${appUrl}/credential/${credentialHash}`);
+
+    if (!emailApiKey) {
+      console.log('Email API key not found, email sent to console only.');
+      return;
+    }
+
+    // Example for Resend/SendGrid:
+    /*
+    try {
+      const axios = (await import('axios')).default;
+      await axios.post('https://api.resend.com/emails', {
+        from: fromAddress,
+        to: studentEmail,
+        subject: 'Your Verifiable Credential is Ready!',
+        html: `<p>Hello ${studentName},</p><p>Your credential has been minted on the blockchain. View it here: <a href="${appUrl}/credential/${credentialHash}">${appUrl}/credential/${credentialHash}</a></p>`
+      }, {
+        headers: { 'Authorization': `Bearer ${emailApiKey}` }
+      });
+    } catch (error) {
+      console.error('Failed to send email:', error);
+    }
+    */
+  };
+
   // Create Students Table (The "XAMPP-like" table)
   db.exec(`
     CREATE TABLE IF NOT EXISTS students (
@@ -68,6 +126,20 @@ async function startServer() {
   }
 
   // API Routes
+  
+  // IPFS Pinning Endpoint
+  app.post('/api/ipfs/pin', async (req, res) => {
+    const { metadata } = req.body;
+    const ipfsHash = await pinToIPFS(metadata);
+    res.json({ ipfsHash });
+  });
+
+  // Email Notification Endpoint
+  app.post('/api/notify/mint', async (req, res) => {
+    const { studentEmail, studentName, credentialHash } = req.body;
+    await sendMintingEmail(studentEmail, studentName, credentialHash);
+    res.json({ success: true });
+  });
   
   // Get all students for a specific issuer
   app.get("/api/students", (req, res) => {
@@ -243,6 +315,30 @@ async function startServer() {
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }
+  });
+
+  // --- IPFS Pinning Endpoint ---
+  app.post("/api/ipfs/pin", async (req, res) => {
+    const { metadata } = req.body;
+    if (!metadata) return res.status(400).json({ error: "Metadata is required" });
+    
+    const ipfsHash = await pinToIPFS(metadata);
+    if (ipfsHash) {
+      res.json({ ipfsHash });
+    } else {
+      res.status(500).json({ error: "Failed to pin to IPFS" });
+    }
+  });
+
+  // --- Notification Endpoint ---
+  app.post("/api/notify/mint", async (req, res) => {
+    const { studentEmail, studentName, credentialHash } = req.body;
+    if (!studentEmail || !studentName || !credentialHash) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+    
+    await sendMintingEmail(studentEmail, studentName, credentialHash);
+    res.json({ success: true });
   });
 
   // Vite middleware for development

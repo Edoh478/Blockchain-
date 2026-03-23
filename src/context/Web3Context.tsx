@@ -11,6 +11,7 @@ declare global {
 // --- Types ---
 export interface CredentialData {
   studentName: string;
+  email?: string; // Optional student email for notifications
   degree: string;
   major: string;
   gpa: string;
@@ -31,6 +32,7 @@ export interface IssuedCredential {
   ipfsHash: string;
   isRevoked: boolean;
   timestamp: number;
+  isSBT: boolean; // Soulbound Token flag
 }
 
 export interface StudentProfile {
@@ -152,6 +154,8 @@ interface Web3ContextType {
   addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
   isAdmin: boolean;
   setDemoAdmin: (val: boolean) => void;
+  isDarkMode: boolean;
+  toggleDarkMode: () => void;
 }
 
 const Web3Context = createContext<Web3ContextType | undefined>(undefined);
@@ -161,6 +165,25 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDemoAdmin, setIsDemoAdmin] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('theme') === 'dark' || 
+             (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [isDarkMode]);
+
+  const toggleDarkMode = () => setIsDarkMode(!isDarkMode);
 
   // --- Mock Blockchain State ---
   const [registeredIssuers, setRegisteredIssuers] = useState<Record<string, { 
@@ -330,7 +353,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const fetchBroadcasts = async () => {
     try {
-      const response = await fetch(`${process.env.APP_URL}/api/broadcasts`);
+      const response = await fetch(`/api/broadcasts`);
       if (response.ok) {
         const data = await response.json();
         setBroadcasts(data);
@@ -342,7 +365,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const fetchSupportMessages = async () => {
     try {
-      const response = await fetch(`${process.env.APP_URL}/api/support`);
+      const response = await fetch(`/api/support`);
       if (response.ok) {
         const data = await response.json();
         setSupportMessages(data);
@@ -419,7 +442,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       if (!account) return;
       
       try {
-        const response = await fetch(`${process.env.APP_URL}/api/students/profile/${account}`);
+        const response = await fetch(`/api/students/profile/${account}`);
         if (response.ok) {
           const dbStudent = await response.json();
           
@@ -683,7 +706,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const sendBroadcast = async (title: string, message: string, type: 'info' | 'warning' | 'urgent', target?: string) => {
     const timestamp = Date.now();
     try {
-      const response = await fetch(`${process.env.APP_URL}/api/broadcasts`, {
+      const response = await fetch(`/api/broadcasts`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
@@ -735,7 +758,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     };
 
     try {
-      await fetch(`${process.env.APP_URL}/api/support`, {
+      await fetch(`/api/support`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newMsg)
@@ -757,7 +780,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     if (!isAdminUser) throw new Error("Only admins can reply to support messages");
     
     try {
-      await fetch(`${process.env.APP_URL}/api/support/${messageId}/reply`, {
+      await fetch(`/api/support/${messageId}/reply`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reply })
@@ -872,10 +895,26 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   const uploadToIPFS = async (data: CredentialData) => {
-    // Simulate network delay for IPFS upload
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Generate a unique CID-like hash (skipping 0x prefix from generateHash)
+    // 1. Pin to IPFS via backend (Pinata)
+    try {
+      const response = await fetch('/api/ipfs/pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ metadata: data })
+      });
+      if (response.ok) {
+        const pinData = await response.json();
+        if (pinData.ipfsHash) {
+          const ipfsHash = "ipfs://" + pinData.ipfsHash;
+          setIpfsStorage(prev => ({ ...prev, [ipfsHash]: data }));
+          return ipfsHash;
+        }
+      }
+    } catch (err) {
+      console.error("IPFS Pinning failed, using mock hash", err);
+    }
+
+    // Fallback to mock hash
     const hash = generateHash(JSON.stringify(data) + Date.now().toString());
     const ipfsHash = "ipfs://" + hash.substring(2, 48);
     
@@ -916,10 +955,26 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       issuerAddress: account,
       ipfsHash,
       isRevoked: false,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      isSBT: true // All credentials are now SBTs (Soulbound Tokens)
     };
 
     setCredentials(prev => ({ ...prev, [credentialHash]: newCredential }));
+
+    // 3. Automated Email Notification
+    try {
+      await fetch('/api/notify/mint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          studentEmail: data.email || student?.email || 'student@example.com',
+          studentName: data.studentName,
+          credentialHash: credentialHash
+        })
+      });
+    } catch (err) {
+      console.error("Email notification failed", err);
+    }
 
     addAuditLog({
       action: 'Credential Issued',
@@ -1047,7 +1102,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
           // If enabling demo admin and no account is connected, set a mock admin account
           setAccount('0x1234567890123456789012345678901234567890'.toLowerCase());
         }
-      }
+      },
+      isDarkMode,
+      toggleDarkMode
     }}>
       {children}
     </Web3Context.Provider>
