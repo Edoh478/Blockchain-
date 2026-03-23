@@ -270,16 +270,23 @@ export function IssuerDashboard() {
 
   const handleVerifyStudent = async (addr: string) => {
     setIsVerifying(addr);
+    setError(null);
     try {
-      await verifyStudentAtUniversity(addr);
-      
-      // If there's a DB match but no address linked, update the DB record
+      // 1. Check if student exists in university's internal database
       const dbMatch = dbStudents.find(s => 
         (s.studentAddress && s.studentAddress.toLowerCase() === addr.toLowerCase()) ||
         (s.email && registeredStudents[addr]?.email && s.email.toLowerCase() === registeredStudents[addr].email.toLowerCase())
       );
 
-      if (dbMatch && !dbMatch.studentAddress) {
+      if (!dbMatch) {
+        throw new Error("This student was not found in your institution's internal database. Please add them to your records first.");
+      }
+
+      // 2. Perform blockchain verification
+      await verifyStudentAtUniversity(addr);
+      
+      // 3. If there's a DB match but no address linked, update the DB record
+      if (!dbMatch.studentAddress) {
         await fetch(`/api/students`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -291,8 +298,8 @@ export function IssuerDashboard() {
         });
         fetchDbStudents();
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setError(err.message || "Failed to verify student.");
     } finally {
       setIsVerifying(null);
     }
@@ -2877,6 +2884,10 @@ export function IssuerDashboard() {
       {/* Profile Dialog */}
       <Dialog open={isProfileDialogOpen} onOpenChange={setIsProfileDialogOpen}>
         <DialogContent className="sm:max-w-[500px] border-none shadow-2xl p-0 overflow-hidden">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Student Profile - {selectedCandidate?.name}</DialogTitle>
+            <DialogDescription>Detailed information about the student</DialogDescription>
+          </DialogHeader>
           <div className="bg-indigo-600 h-24 relative">
             <Button 
               variant="ghost" 

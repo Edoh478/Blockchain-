@@ -22,19 +22,26 @@ async function startServer() {
   const pinToIPFS = async (metadata: any) => {
     const apiKey = process.env.PINATA_API_KEY;
     const secretKey = process.env.PINATA_SECRET_API_KEY;
+    const jwt = process.env.PINATA_JWT;
 
-    if (!apiKey || !secretKey) {
+    if (!jwt && (!apiKey || !secretKey)) {
       console.log('Pinata keys not found, skipping pinning...');
       return null;
     }
 
     try {
       const axios = (await import('axios')).default;
+      const headers: any = {};
+      
+      if (jwt) {
+        headers['Authorization'] = `Bearer ${jwt}`;
+      } else {
+        headers['pinata_api_key'] = apiKey;
+        headers['pinata_secret_api_key'] = secretKey;
+      }
+
       const response = await axios.post('https://api.pinata.cloud/pinning/pinJSONToIPFS', metadata, {
-        headers: {
-          'pinata_api_key': apiKey,
-          'pinata_secret_api_key': secretKey
-        }
+        headers
       });
       return response.data.IpfsHash;
     } catch (error) {
@@ -46,34 +53,51 @@ async function startServer() {
   // --- Email Service (Mock) ---
   const sendMintingEmail = async (studentEmail: string, studentName: string, credentialHash: string) => {
     const emailApiKey = process.env.EMAIL_API_KEY;
-    const fromAddress = process.env.EMAIL_FROM_ADDRESS || 'noreply@blockcreds.edu';
+    const fromAddress = process.env.EMAIL_FROM_ADDRESS || 'onboarding@resend.dev';
     const appUrl = process.env.APP_URL || 'http://localhost:3000';
 
-    console.log(`[EMAIL MOCK] Sending email to ${studentEmail}...`);
-    console.log(`Subject: Your Verifiable Credential is Ready!`);
-    console.log(`Body: Hello ${studentName}, your credential has been minted on the blockchain. View it here: ${appUrl}/credential/${credentialHash}`);
-
+    console.log(`[EMAIL SERVICE] Attempting to send email to ${studentEmail}...`);
+    
     if (!emailApiKey) {
-      console.log('Email API key not found, email sent to console only.');
+      console.log('[EMAIL MOCK] Email API key not found, email sent to console only.');
+      console.log(`Subject: Your Verifiable Credential is Ready!`);
+      console.log(`Body: Hello ${studentName}, your credential has been minted on the blockchain. View it here: ${appUrl}/credential/${credentialHash}`);
       return;
     }
 
-    // Example for Resend/SendGrid:
-    /*
     try {
       const axios = (await import('axios')).default;
-      await axios.post('https://api.resend.com/emails', {
+      const response = await axios.post('https://api.resend.com/emails', {
         from: fromAddress,
         to: studentEmail,
         subject: 'Your Verifiable Credential is Ready!',
-        html: `<p>Hello ${studentName},</p><p>Your credential has been minted on the blockchain. View it here: <a href="${appUrl}/credential/${credentialHash}">${appUrl}/credential/${credentialHash}</a></p>`
+        html: `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+            <h2 style="color: #4f46e5;">Congratulations, ${studentName}!</h2>
+            <p>Your academic credential has been successfully minted on the blockchain.</p>
+            <p>This digital certificate is tamper-proof, verifiable, and belongs entirely to you.</p>
+            <div style="margin: 30px 0;">
+              <a href="${appUrl}/credential/${credentialHash}" 
+                 style="background-color: #4f46e5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+                View Your Credential
+              </a>
+            </div>
+            <p style="color: #666; font-size: 14px;">If the button above doesn't work, copy and paste this link into your browser:</p>
+            <p style="color: #666; font-size: 14px;">${appUrl}/credential/${credentialHash}</p>
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+            <p style="font-size: 12px; color: #999;">Sent via BlockCreds - Secure Academic Credentials</p>
+          </div>
+        `
       }, {
-        headers: { 'Authorization': `Bearer ${emailApiKey}` }
+        headers: { 
+          'Authorization': `Bearer ${emailApiKey}`,
+          'Content-Type': 'application/json'
+        }
       });
-    } catch (error) {
-      console.error('Failed to send email:', error);
+      console.log(`[EMAIL SERVICE] Email sent successfully to ${studentEmail}. Response ID: ${response.data.id}`);
+    } catch (error: any) {
+      console.error('[EMAIL SERVICE] Failed to send email:', error.response?.data || error.message);
     }
-    */
   };
 
   // Create Students Table (The "XAMPP-like" table)
@@ -273,7 +297,7 @@ async function startServer() {
     }
   });
 
-  // Support Endpoints
+  // --- Support Endpoints ---
   app.get("/api/support", (req, res) => {
     try {
       const messages = db.prepare(
@@ -315,30 +339,6 @@ async function startServer() {
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }
-  });
-
-  // --- IPFS Pinning Endpoint ---
-  app.post("/api/ipfs/pin", async (req, res) => {
-    const { metadata } = req.body;
-    if (!metadata) return res.status(400).json({ error: "Metadata is required" });
-    
-    const ipfsHash = await pinToIPFS(metadata);
-    if (ipfsHash) {
-      res.json({ ipfsHash });
-    } else {
-      res.status(500).json({ error: "Failed to pin to IPFS" });
-    }
-  });
-
-  // --- Notification Endpoint ---
-  app.post("/api/notify/mint", async (req, res) => {
-    const { studentEmail, studentName, credentialHash } = req.body;
-    if (!studentEmail || !studentName || !credentialHash) {
-      return res.status(400).json({ error: "Missing required fields" });
-    }
-    
-    await sendMintingEmail(studentEmail, studentName, credentialHash);
-    res.json({ success: true });
   });
 
   // Vite middleware for development

@@ -79,18 +79,20 @@ export function Home() {
         </div>
       </section>
 
-      {/* Stats / Trust Section - Redesigned with Color */}
-      <section className="py-20 bg-slate-900 relative overflow-hidden">
-        {/* Background glow effects */}
-        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-64 h-64 bg-indigo-500/20 rounded-full blur-[100px]"></div>
-        <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-64 h-64 bg-violet-500/20 rounded-full blur-[100px]"></div>
-        
-        <div className="container mx-auto px-4 max-w-6xl relative z-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
-            <StatBox number="10k+" label="Credentials Issued" color="text-indigo-400" />
-            <StatBox number="500+" label="Universities" color="text-violet-400" />
-            <StatBox number="< 1s" label="Verification Time" color="text-emerald-400" />
-            <StatBox number="100%" label="Tamper-Proof" color="text-blue-400" />
+      {/* Stats / Trust Section - Redesigned to match Bento style */}
+      <section className="py-12 bg-white">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="relative bg-slate-50 rounded-[2.5rem] p-8 md:p-12 border border-slate-100 overflow-hidden group">
+            {/* Small corner gradients */}
+            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-100/40 rounded-full blur-2xl -mr-16 -mt-16 transition-transform group-hover:scale-110 duration-700"></div>
+            <div className="absolute bottom-0 left-0 w-32 h-32 bg-violet-100/40 rounded-full blur-2xl -ml-16 -mb-16 transition-transform group-hover:scale-110 duration-700"></div>
+            
+            <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+              <StatBox number="10k+" label="Credentials Issued" color="text-indigo-600" />
+              <StatBox number="500+" label="Universities" color="text-violet-600" />
+              <StatBox number="< 1s" label="Verification Time" color="text-emerald-600" />
+              <StatBox number="100%" label="Tamper-Proof" color="text-blue-600" />
+            </div>
           </div>
         </div>
       </section>

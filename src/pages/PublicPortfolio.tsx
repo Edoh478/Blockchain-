@@ -23,12 +23,12 @@ export function PublicPortfolio() {
       setIsLoading(true);
       setError('');
       try {
-        const hashes = await getStudentCredentials(studentAddress);
+        const creds = await getStudentCredentials(studentAddress);
         const verifiedCreds = await Promise.all(
-          hashes.map(async (hash) => {
+          creds.map(async (cred) => {
             try {
-              const res = await verifyCredential(hash);
-              return { hash, ...res };
+              const res = await verifyCredential(cred.hash);
+              return { hash: cred.hash, ...res };
             } catch (e) {
               return null;
             }

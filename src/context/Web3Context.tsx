@@ -353,7 +353,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const fetchBroadcasts = async () => {
     try {
-      const response = await fetch(`/api/broadcasts`);
+      const response = await fetch('/api/broadcasts');
       if (response.ok) {
         const data = await response.json();
         setBroadcasts(data);
@@ -365,7 +365,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const fetchSupportMessages = async () => {
     try {
-      const response = await fetch(`/api/support`);
+      const response = await fetch('/api/support');
       if (response.ok) {
         const data = await response.json();
         setSupportMessages(data);
@@ -533,10 +533,20 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     if (!account) throw new Error("Wallet not connected");
     if (registeredIssuers[account]?.status !== 'approved') throw new Error("Not an approved issuer");
 
+    const normalizedAddr = studentAddress.toLowerCase();
+    const studentProfile = registeredStudents[normalizedAddr];
+    if (!studentProfile) {
+      throw new Error("Student profile not found. The student must register on the platform first.");
+    }
+
+    if (!studentProfile.registeredUniversities?.map(a => a.toLowerCase()).includes(account.toLowerCase())) {
+      throw new Error("This student has not selected your institution in their registration. They must add your university to their profile first.");
+    }
+
     await new Promise(resolve => setTimeout(resolve, 500));
     
     setRegisteredStudents(prev => {
-      const student = prev[studentAddress.toLowerCase()];
+      const student = prev[normalizedAddr];
       if (!student) return prev;
       
       return {
