@@ -48,6 +48,30 @@ export interface StudentProfile {
   microCredentials?: string[]; // Hashes of micro-credentials
 }
 
+export interface VerificationRecord {
+  id: string;
+  timestamp: number;
+  hash: string;
+  studentAddress: string;
+  employerAddress: string;
+  isValid: boolean;
+  credentialType: string;
+  achievement: string;
+}
+
+export interface EmployerJob {
+  id: string;
+  employerAddress: string;
+  title: string;
+  department: string;
+  location: string;
+  type: 'Full-time' | 'Part-time' | 'Contract' | 'Internship';
+  description: string;
+  requiredSkills: string[];
+  postedAt: number;
+  status: 'open' | 'closed';
+}
+
 export interface EmployerProfile {
   name: string;
   company: string;
@@ -127,6 +151,8 @@ interface Web3ContextType {
   registeredEmployers: Record<string, EmployerProfile>;
   credentials: Record<string, IssuedCredential>;
   ipfsStorage: Record<string, CredentialData>;
+  verificationHistory: VerificationRecord[];
+  employerJobs: EmployerJob[];
   auditLogs: AuditLog[];
   broadcasts: Broadcast[];
   supportMessages: SupportMessage[];
@@ -144,6 +170,8 @@ interface Web3ContextType {
   }) => Promise<void>;
   registerStudent: (data: StudentProfile) => Promise<void>;
   registerEmployer: (data: Omit<EmployerProfile, 'verified'>) => Promise<void>;
+  postJob: (data: Omit<EmployerJob, 'id' | 'employerAddress' | 'postedAt' | 'status'>) => Promise<void>;
+  closeJob: (jobId: string) => Promise<void>;
   approveEmployer: (address: string) => Promise<void>;
   rejectEmployer: (address: string) => Promise<void>;
   approveIssuer: (address: string) => Promise<void>;
@@ -367,6 +395,22 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [supportMessages, setSupportMessages] = useState<SupportMessage[]>([]);
+
+  const [verificationHistory, setVerificationHistory] = useState<VerificationRecord[]>([]);
+  const [employerJobs, setEmployerJobs] = useState<EmployerJob[]>([
+    {
+      id: 'job-1',
+      employerAddress: '0xemployer123',
+      title: 'Senior Blockchain Engineer',
+      department: 'Engineering',
+      location: 'Remote',
+      type: 'Full-time',
+      description: 'We are looking for an experienced blockchain engineer to lead our DeFi initiatives.',
+      requiredSkills: ['Blockchain Architecture', 'Smart Contract Auditing', 'Solidity'],
+      postedAt: Date.now() - 1000 * 60 * 60 * 24 * 7,
+      status: 'open'
+    }
+  ]);
 
   const [platformSettings, setPlatformSettings] = useState<PlatformSettings>({
     maintenanceMode: false,
@@ -604,6 +648,37 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       actor: 'Admin',
       type: 'danger'
     });
+  };
+
+  const postJob = async (data: Omit<EmployerJob, 'id' | 'employerAddress' | 'postedAt' | 'status'>) => {
+    if (!account) throw new Error("Wallet not connected");
+    const employer = registeredEmployers[account.toLowerCase()];
+    if (!employer || !employer.verified) throw new Error("Only verified employers can post jobs.");
+
+    await new Promise(resolve => setTimeout(resolve, 800));
+    const newJob: EmployerJob = {
+      ...data,
+      id: `job-${Date.now()}`,
+      employerAddress: account.toLowerCase(),
+      postedAt: Date.now(),
+      status: 'open'
+    };
+
+    setEmployerJobs(prev => [newJob, ...prev]);
+    addAuditLog({
+      action: 'Job Posted',
+      details: `Employer ${employer.company} posted a new job: ${data.title}`,
+      actor: account,
+      type: 'info'
+    });
+  };
+
+  const closeJob = async (jobId: string) => {
+    if (!account) throw new Error("Wallet not connected");
+    await new Promise(resolve => setTimeout(resolve, 500));
+    setEmployerJobs(prev => prev.map(job => 
+      job.id === jobId ? { ...job, status: 'closed' } : job
+    ));
   };
 
   const verifyStudentAtUniversity = async (studentAddress: string) => {
@@ -1200,6 +1275,21 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       return { isValid: false, error: "Cryptographic hash mismatch. The data may have been tampered with." };
     }
 
+    // Log verification if an employer is logged in
+    if (account && registeredEmployers[account.toLowerCase()]) {
+      const newRecord: VerificationRecord = {
+        id: `ver-${Date.now()}`,
+        timestamp: Date.now(),
+        hash,
+        studentAddress: cred.studentAddress,
+        employerAddress: account.toLowerCase(),
+        isValid: true,
+        credentialType: data.type,
+        achievement: data.achievement
+      };
+      setVerificationHistory(prev => [newRecord, ...prev]);
+    }
+
     return { 
       isValid: true, 
       data,
@@ -1304,7 +1394,11 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       isDarkMode,
       toggleDarkMode,
       registeredEmployers,
-      registerEmployer
+      registerEmployer,
+      verificationHistory,
+      employerJobs,
+      postJob,
+      closeJob
     }}>
       {children}
     </Web3Context.Provider>
