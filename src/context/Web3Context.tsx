@@ -17,12 +17,13 @@ export interface CredentialData {
   gpa: string;
   graduationDate: string;
   issuerName: string;
-  type?: 'Degree' | 'Diploma' | 'Transcript' | 'Certificate' | "Master's Degree" | 'Doctorate';
+  type?: 'Degree' | 'Diploma' | 'Transcript' | 'Certificate' | "Master's Degree" | 'Doctorate' | 'Skill Badge' | 'Micro-Credential';
   achievement?: string;
   issueDate?: string;
   totalCredits?: string;
   courses?: { name: string, credits: string, grade: string }[];
   internalRef?: string; // Internal university record ID for cross-referencing
+  isSBT?: boolean; // Soulbound Token flag
 }
 
 export interface IssuedCredential {
@@ -43,6 +44,16 @@ export interface StudentProfile {
   avatarUrl?: string;
   registeredUniversities?: string[]; // Addresses of universities the student is registered with
   verifiedByUniversities?: {[issuerAddress: string]: boolean}; // Verification status per university
+  skills?: string[]; // List of verified skills
+  microCredentials?: string[]; // Hashes of micro-credentials
+}
+
+export interface EmployerProfile {
+  name: string;
+  company: string;
+  industry: string;
+  website: string;
+  verified: boolean;
 }
 
 export interface AuditLog {
@@ -113,6 +124,7 @@ interface Web3ContextType {
     }
   }>;
   registeredStudents: Record<string, StudentProfile>;
+  registeredEmployers: Record<string, EmployerProfile>;
   credentials: Record<string, IssuedCredential>;
   ipfsStorage: Record<string, CredentialData>;
   auditLogs: AuditLog[];
@@ -131,6 +143,9 @@ interface Web3ContextType {
     logoUrl?: string;
   }) => Promise<void>;
   registerStudent: (data: StudentProfile) => Promise<void>;
+  registerEmployer: (data: Omit<EmployerProfile, 'verified'>) => Promise<void>;
+  approveEmployer: (address: string) => Promise<void>;
+  rejectEmployer: (address: string) => Promise<void>;
   approveIssuer: (address: string) => Promise<void>;
   rejectIssuer: (address: string) => Promise<void>;
   suspendIssuer: (address: string) => Promise<void>;
@@ -259,7 +274,19 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         '0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc': true,
         '0x70997970c51812dc3a010c7d01b50e0d17dc79c8': true,
         '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266': true
-      }
+      },
+      skills: ['Blockchain Architecture', 'React Development', 'Smart Contract Auditing'],
+      microCredentials: []
+    }
+  });
+
+  const [registeredEmployers, setRegisteredEmployers] = useState<Record<string, EmployerProfile>>({
+    '0xemployer123': {
+      name: 'Sarah Chen',
+      company: 'FutureTech Corp',
+      industry: 'Technology',
+      website: 'https://futuretech.io',
+      verified: true
     }
   });
 
@@ -525,6 +552,57 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       details: `Student ${data.name} registered their profile.`,
       actor: account,
       type: 'success'
+    });
+  };
+
+  const registerEmployer = async (data: Omit<EmployerProfile, 'verified'>) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
+    if (!account) throw new Error("Wallet not connected");
+    
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    setRegisteredEmployers(prev => ({
+      ...prev,
+      [account.toLowerCase()]: { ...data, verified: false }
+    }));
+    
+    addAuditLog({
+      action: 'Employer Registration',
+      details: `Employer ${data.name} from ${data.company} registered.`,
+      actor: account,
+      type: 'info'
+    });
+  };
+
+  const approveEmployer = async (address: string) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const employer = registeredEmployers[address.toLowerCase()];
+    setRegisteredEmployers(prev => ({
+      ...prev,
+      [address.toLowerCase()]: { ...prev[address.toLowerCase()], verified: true }
+    }));
+    addAuditLog({
+      action: 'Employer Approved',
+      details: `Employer ${employer?.name || address} from ${employer?.company || 'Unknown'} was approved by admin.`,
+      actor: 'Admin',
+      type: 'success'
+    });
+  };
+
+  const rejectEmployer = async (address: string) => {
+    if (platformSettings.isPaused) throw new Error("Platform is currently paused.");
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const employer = registeredEmployers[address.toLowerCase()];
+    setRegisteredEmployers(prev => {
+      const next = { ...prev };
+      delete next[address.toLowerCase()];
+      return next;
+    });
+    addAuditLog({
+      action: 'Employer Rejected',
+      details: `Employer ${employer?.name || address} registration was rejected.`,
+      actor: 'Admin',
+      type: 'danger'
     });
   };
 
@@ -966,11 +1044,26 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ipfsHash,
       isRevoked: false,
       timestamp: Date.now(),
-      isSBT: true // All credentials are now SBTs (Soulbound Tokens)
+      isSBT: data.isSBT !== undefined ? data.isSBT : (data.type === 'Degree' || data.type === 'Doctorate' || data.type === "Master's Degree") // Respect flag or default for degrees
     };
 
     setCredentials(prev => ({ ...prev, [credentialHash]: newCredential }));
     setIpfsStorage(prev => ({ ...prev, [ipfsHash]: data }));
+
+    // If it's a micro-credential, skill badge or skill-based certificate, update student skills
+    if (['Certificate', 'Skill Badge', 'Micro-Credential'].includes(data.type) && data.achievement) {
+      setRegisteredStudents(prev => {
+        const student = prev[normalizedStudentAddress];
+        if (!student) return prev;
+        return {
+          ...prev,
+          [normalizedStudentAddress]: {
+            ...student,
+            skills: [...new Set([...(student.skills || []), data.achievement])]
+          }
+        };
+      });
+    }
 
     // Save to backend for persistence
     try {
@@ -1180,6 +1273,8 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       rejectIssuer,
       suspendIssuer,
       updateIssuer,
+      approveEmployer,
+      rejectEmployer,
       applyForCredentialType,
       approveCredentialType,
       rejectCredentialType,
@@ -1207,7 +1302,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         }
       },
       isDarkMode,
-      toggleDarkMode
+      toggleDarkMode,
+      registeredEmployers,
+      registerEmployer
     }}>
       {children}
     </Web3Context.Provider>

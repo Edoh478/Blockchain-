@@ -17,6 +17,7 @@ export function Layout() {
     { path: '/issuer', label: 'Issuer Portal', icon: Building2 },
     { path: '/student', label: 'Student Wallet', icon: Wallet },
     { path: '/verifier', label: 'Verifier Portal', icon: ShieldCheck },
+    { path: '/employer', label: 'Employer Portal', icon: Building2 },
     { path: '/admin', label: 'Admin', icon: LayoutDashboard },
     { path: '/settings', label: 'Settings', icon: SettingsIcon },
   ];

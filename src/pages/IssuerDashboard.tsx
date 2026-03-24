@@ -25,7 +25,7 @@ import Papa from 'papaparse';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
 type TabType = 'dashboard' | 'issue' | 'batch' | 'records' | 'designer' | 'audit' | 'candidates' | 'database' | 'notifications' | 'support' | 'analytics';
-type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate' | "Master's Degree" | 'Doctorate';
+type CredentialType = 'Degree' | 'Diploma' | 'Transcript' | 'Certificate' | "Master's Degree" | 'Doctorate' | 'Skill Badge' | 'Micro-Credential';
 
 export function IssuerDashboard() {
   const { 
@@ -218,7 +218,8 @@ export function IssuerDashboard() {
     issueDate: '',
     totalCredits: '',
     courses: [] as { name: string; grade: string; credits: string }[],
-    internalRef: ''
+    internalRef: '',
+    isSBT: false
   });
   
   const [issueResult, setIssueResult] = useState<{ hash: string, ipfsHash: string } | null>(null);
@@ -354,7 +355,8 @@ export function IssuerDashboard() {
         issueDate: '',
         totalCredits: '',
         courses: [],
-        internalRef: ''
+        internalRef: '',
+        isSBT: false
       });
     } catch (err: any) {
       setError(err.message);
@@ -1690,8 +1692,8 @@ export function IssuerDashboard() {
                   <p className="text-slate-500 mt-1">Create a new on-chain record for a student.</p>
                 </div>
                 <div className="flex bg-white p-1 rounded-lg border border-slate-200 shadow-sm overflow-x-auto max-w-full">
-                  {(['Degree', "Master's Degree", 'Doctorate', 'Diploma', 'Transcript', 'Certificate'] as CredentialType[]).map(type => {
-                    const isAllowed = issuerData?.allowedCredentialTypes?.includes(type);
+                  {(['Degree', "Master's Degree", 'Doctorate', 'Diploma', 'Transcript', 'Certificate', 'Skill Badge', 'Micro-Credential'] as CredentialType[]).map(type => {
+                    const isAllowed = issuerData?.allowedCredentialTypes?.includes(type) || ['Skill Badge', 'Micro-Credential'].includes(type);
                     const isPending = issuerData?.pendingCredentialTypes?.includes(type);
                     
                     return (
@@ -2115,8 +2117,48 @@ export function IssuerDashboard() {
                             </div>
                           </div>
                         )}
+                        {['Skill Badge', 'Micro-Credential'].includes(formData.type) && (
+                          <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
+                            <div className="space-y-2">
+                              <label className="text-sm font-semibold text-slate-900">{formData.type} Name</label>
+                              <Input placeholder={formData.type === 'Skill Badge' ? "Advanced React Patterns" : "Full-Stack Web Development"} value={formData.achievement} onChange={e => setFormData({...formData, achievement: e.target.value})} required />
+                            </div>
+                            <div className="space-y-2">
+                              <label className="text-sm font-semibold text-slate-900">Description / Subject</label>
+                              <Input placeholder="Briefly describe the skill or credential..." value={formData.degree} onChange={e => setFormData({...formData, degree: e.target.value})} required />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <label className="text-sm font-semibold text-slate-900">Issue Date</label>
+                                <Input type="date" value={formData.graduationDate} onChange={e => setFormData({...formData, graduationDate: e.target.value})} required />
+                              </div>
+                              <div className="space-y-2">
+                                <label className="text-sm font-semibold text-slate-900">Level / Score</label>
+                                <Input placeholder="Advanced / 90%" value={formData.gpa} onChange={e => setFormData({...formData, gpa: e.target.value})} />
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       
+                      {/* SBT Toggle */}
+                      <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200">
+                        <div className="space-y-0.5">
+                          <div className="flex items-center space-x-2">
+                            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                            <label className="text-sm font-bold text-slate-900 uppercase tracking-tight">Soulbound Token (SBT)</label>
+                          </div>
+                          <p className="text-xs text-slate-500">SBTs are non-transferable and permanently linked to the student's wallet.</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, isSBT: !formData.isSBT })}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${formData.isSBT ? 'bg-indigo-600' : 'bg-slate-200'}`}
+                        >
+                          <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formData.isSBT ? 'translate-x-6' : 'translate-x-1'}`} />
+                        </button>
+                      </div>
+
                       {error && (
                         <div className="p-4 bg-red-50 text-red-600 text-sm rounded-lg flex items-start border border-red-100">
                           <AlertCircle className="w-5 h-5 mr-2 shrink-0" />

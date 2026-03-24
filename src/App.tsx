@@ -9,6 +9,7 @@ import { VerifierDashboard } from './pages/VerifierDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { PublicCredential } from './pages/PublicCredential';
 import { PublicPortfolio } from './pages/PublicPortfolio';
+import EmployerDashboard from './pages/EmployerDashboard';
 import { Settings } from './pages/Settings';
 import { Help } from './pages/Help';
 import { Directory } from './pages/Directory';
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="student" element={<StudentDashboard />} />
             <Route path="verifier" element={<VerifierDashboard />} />
             <Route path="admin" element={<AdminDashboard />} />
+            <Route path="employer" element={<EmployerDashboard />} />
             <Route path="settings" element={<Settings />} />
             <Route path="help" element={<Help />} />
             <Route path="directory" element={<Directory />} />

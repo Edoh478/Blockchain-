@@ -14,11 +14,12 @@ import {
 import { ethers } from 'ethers';
 import { shortenAddress } from '../lib/utils';
 
-type TabType = 'approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract' | 'fraud' | 'broadcast' | 'migration' | 'support';
+type TabType = 'approvals' | 'employer_approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract' | 'fraud' | 'broadcast' | 'migration' | 'support';
 
 export function AdminDashboard() {
   const { 
     account, registeredIssuers, credentials, ipfsStorage, registeredStudents, 
+    registeredEmployers, approveEmployer, rejectEmployer,
     approveIssuer, rejectIssuer, suspendIssuer, updateIssuer, isAdmin, 
     setDemoAdmin, auditLogs, sendBroadcast, platformSettings, 
     updatePlatformSettings, transferOwnership, migrateUniversityData,
@@ -303,6 +304,7 @@ export function AdminDashboard() {
 
   const navItems = [
     { id: 'approvals', label: 'Approving Universities', icon: CheckCircle2 },
+    { id: 'employer_approvals', label: 'Employer Approvals', icon: Building2 },
     { id: 'manage', label: 'Managing Institutions', icon: Building2 },
     { id: 'explorer', label: 'University Explorer', icon: Search },
     { id: 'audit', label: 'Auditing University', icon: Activity },
@@ -447,6 +449,73 @@ export function AdminDashboard() {
                       ))}
                     </div>
                   )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      case 'employer_approvals':
+        const pendingEmployers = Object.entries(registeredEmployers).filter(([_, data]) => !data.verified);
+        return (
+          <Card className="border-slate-200 shadow-sm">
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+              <CardTitle className="flex items-center text-xl text-slate-800">
+                <Building2 className="w-5 h-5 mr-2 text-indigo-600" /> Employer Approvals
+              </CardTitle>
+              <CardDescription>Review employers waiting to access the talent portal.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              {pendingEmployers.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  <CheckCircle2 className="w-12 h-12 text-slate-300 mb-3" />
+                  <p>No pending employer approvals.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {pendingEmployers.map(([address, employer]) => (
+                    <div key={address} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+                      <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
+                            <Building2 className="w-6 h-6 text-indigo-600" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-lg text-slate-900">{employer.company}</h3>
+                            <p className="text-sm text-slate-500">Contact: {employer.name} • {employer.industry}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-3">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                            onClick={() => rejectEmployer(address)}
+                          >
+                            <X className="w-4 h-4 mr-2" /> Reject
+                          </Button>
+                          <Button 
+                            size="sm"
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+                            onClick={() => approveEmployer(address)}
+                          >
+                            <Check className="w-4 h-4 mr-2" /> Approve
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Website</span>
+                          <a href={employer.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                            {employer.website}
+                          </a>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Wallet Address</span>
+                          <code className="text-xs font-mono text-slate-600 bg-slate-100 px-2 py-1 rounded break-all">{address}</code>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </CardContent>

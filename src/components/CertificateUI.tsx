@@ -158,6 +158,48 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
     );
   }
 
+  // Skill Badge / Micro-Credential Layout
+  if (type === 'Skill Badge' || type === 'Micro-Credential') {
+    return (
+      <div style={cssVars} className="bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] border border-slate-200 overflow-hidden relative p-1 max-w-md mx-auto aspect-square flex flex-col items-center justify-center text-center">
+        <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
+          <div className="absolute top-0 left-0 w-full h-full" style={{ backgroundImage: `radial-gradient(circle at center, ${primaryColor}, transparent)` }}></div>
+        </div>
+
+        <div className="relative z-10 p-8 space-y-6">
+          <div className="relative inline-block">
+            <div className="w-32 h-32 rounded-3xl rotate-12 absolute inset-0 opacity-20" style={{ backgroundColor: primaryColor }}></div>
+            <div className="w-32 h-32 rounded-3xl bg-white shadow-xl border-2 flex items-center justify-center relative z-10" style={{ borderColor: primaryColor }}>
+              <Award className="w-16 h-16" style={{ color: primaryColor }} />
+            </div>
+            <div className="absolute -bottom-2 -right-2 bg-emerald-500 rounded-full p-2 shadow-lg z-20">
+              <ShieldCheck className="w-6 h-6 text-white" />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em]" style={{ color: primaryColor }}>{type}</p>
+            <h2 className="text-2xl font-bold text-slate-900 leading-tight">{data.achievement}</h2>
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-xs text-slate-500 italic">Awarded to</p>
+            <p className="text-lg font-bold text-slate-800">{data.studentName}</p>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 w-full">
+            <p className="text-sm font-medium text-slate-600 mb-1">{details.issuerName}</p>
+            <div className="flex justify-center items-center space-x-4 text-[10px] text-slate-400 font-mono">
+              <span>{data.issueDate || data.graduationDate}</span>
+              <span>•</span>
+              <span>{shortenAddress(hash)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Certificate Layout (Landscape-ish)
   if (type === 'Certificate') {
     return (
