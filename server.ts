@@ -164,6 +164,78 @@ async function startServer() {
     )
   `);
 
+  // Create Issuers Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS issuers (
+      address TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      website TEXT,
+      status TEXT DEFAULT 'pending',
+      verified INTEGER DEFAULT 0,
+      timestamp INTEGER NOT NULL
+    )
+  `);
+
+  // Create Student Profiles Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS student_profiles (
+      address TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      studentId TEXT,
+      bio TEXT,
+      avatarUrl TEXT,
+      skills TEXT, -- JSON string
+      registeredUniversities TEXT, -- JSON string
+      verifiedByUniversities TEXT, -- JSON string
+      timestamp INTEGER NOT NULL
+    )
+  `);
+
+  // Create Employers Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS employers (
+      address TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      company TEXT NOT NULL,
+      industry TEXT,
+      website TEXT,
+      verified INTEGER DEFAULT 0,
+      timestamp INTEGER NOT NULL
+    )
+  `);
+
+  // Create Jobs Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS jobs (
+      id TEXT PRIMARY KEY,
+      employerAddress TEXT NOT NULL,
+      title TEXT NOT NULL,
+      department TEXT NOT NULL,
+      location TEXT NOT NULL,
+      type TEXT NOT NULL,
+      description TEXT NOT NULL,
+      requiredSkills TEXT NOT NULL, -- JSON string
+      status TEXT NOT NULL,
+      postedAt INTEGER NOT NULL
+    )
+  `);
+
+  // Create Verification History Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS verification_history (
+      id TEXT PRIMARY KEY,
+      timestamp INTEGER NOT NULL,
+      hash TEXT NOT NULL,
+      studentAddress TEXT NOT NULL,
+      employerAddress TEXT NOT NULL,
+      isValid INTEGER NOT NULL,
+      credentialType TEXT NOT NULL,
+      achievement TEXT NOT NULL
+    )
+  `);
+
   // Migration: Add email column if it doesn't exist
   try {
     db.exec("ALTER TABLE students ADD COLUMN email TEXT");
@@ -476,6 +548,235 @@ async function startServer() {
       db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)").run(key, value);
       res.json({ success: true });
     } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Issuers API ---
+  app.get("/api/issuers", (req, res) => {
+    try {
+      const issuers = db.prepare("SELECT * FROM issuers").all() as any[];
+      res.json(issuers.map(i => ({ ...i, verified: !!i.verified })));
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/issuers", (req, res) => {
+    const { address, name, email, website, verified, status, timestamp } = req.body;
+    try {
+      db.prepare(`
+        INSERT OR REPLACE INTO issuers (address, name, email, website, verified, status, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(address.toLowerCase(), name, email, website, verified ? 1 : 0, status || 'pending', timestamp);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/issuers/verify", (req, res) => {
+    const { address, verified, status } = req.body;
+    try {
+      if (status) {
+        db.prepare("UPDATE issuers SET status = ?, verified = ? WHERE address = ?").run(status, verified ? 1 : 0, address.toLowerCase());
+      } else {
+        db.prepare("UPDATE issuers SET verified = ? WHERE address = ?").run(verified ? 1 : 0, address.toLowerCase());
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Student Profiles API ---
+  app.get("/api/student-profiles", (req, res) => {
+    try {
+      const profiles = db.prepare("SELECT * FROM student_profiles").all() as any[];
+      res.json(profiles.map(p => ({
+        ...p,
+        skills: JSON.parse(p.skills || "[]"),
+        registeredUniversities: JSON.parse(p.registeredUniversities || "[]"),
+        verifiedByUniversities: JSON.parse(p.verifiedByUniversities || "{}")
+      })));
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/student-profiles", (req, res) => {
+    const { address, name, email, studentId, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp } = req.body;
+    try {
+      db.prepare(`
+        INSERT OR REPLACE INTO student_profiles (address, name, email, studentId, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        address.toLowerCase(), 
+        name, 
+        email, 
+        studentId, 
+        bio, 
+        avatarUrl, 
+        JSON.stringify(skills || []), 
+        JSON.stringify(registeredUniversities || []), 
+        JSON.stringify(verifiedByUniversities || {}),
+        timestamp
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Employers API ---
+  app.get("/api/employers", (req, res) => {
+    try {
+      const employers = db.prepare("SELECT * FROM employers").all() as any[];
+      res.json(employers.map(e => ({ ...e, verified: !!e.verified })));
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/employers", (req, res) => {
+    const { address, name, company, industry, website, verified, timestamp } = req.body;
+    try {
+      db.prepare(`
+        INSERT OR REPLACE INTO employers (address, name, company, industry, website, verified, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(address.toLowerCase(), name, company, industry, website, verified ? 1 : 0, timestamp);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/employers/verify", (req, res) => {
+    const { address, verified } = req.body;
+    try {
+      db.prepare("UPDATE employers SET verified = ? WHERE address = ?").run(verified ? 1 : 0, address.toLowerCase());
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Jobs API ---
+  app.get("/api/jobs", (req, res) => {
+    try {
+      const jobs = db.prepare("SELECT * FROM jobs").all() as any[];
+      res.json(jobs.map(j => ({ ...j, requiredSkills: JSON.parse(j.requiredSkills || "[]") })));
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/jobs", (req, res) => {
+    const { id, employerAddress, title, department, location, type, description, requiredSkills, status, postedAt } = req.body;
+    try {
+      db.prepare(`
+        INSERT OR REPLACE INTO jobs (id, employerAddress, title, department, location, type, description, requiredSkills, status, postedAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(id, employerAddress.toLowerCase(), title, department, location, type, description, JSON.stringify(requiredSkills || []), status, postedAt);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/jobs/close", (req, res) => {
+    const { id } = req.body;
+    try {
+      db.prepare("UPDATE jobs SET status = 'closed' WHERE id = ?").run(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Verification History API ---
+  app.get("/api/verifications", (req, res) => {
+    try {
+      const history = db.prepare("SELECT * FROM verification_history").all() as any[];
+      res.json(history.map(h => ({ ...h, isValid: !!h.isValid })));
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/verifications", (req, res) => {
+    const { id, timestamp, hash, studentAddress, employerAddress, isValid, credentialType, achievement } = req.body;
+    try {
+      db.prepare(`
+        INSERT OR REPLACE INTO verification_history (id, timestamp, hash, studentAddress, employerAddress, isValid, credentialType, achievement)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(id, timestamp, hash, studentAddress.toLowerCase(), employerAddress.toLowerCase(), isValid ? 1 : 0, credentialType, achievement);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Student Profile Update API ---
+  app.post("/api/student-profiles/update", (req, res) => {
+    const { address, ...data } = req.body;
+    if (!address) return res.status(400).json({ error: "Missing address" });
+
+    try {
+      const existing = db.prepare("SELECT * FROM student_profiles WHERE address = ?").get(address.toLowerCase());
+      
+      if (existing) {
+        const fields = Object.keys(data);
+        const setClause = fields.map(f => `${f} = ?`).join(', ');
+        const values = fields.map(f => {
+          if (f === 'skills' || f === 'registeredUniversities' || f === 'verifiedByUniversities') {
+            return JSON.stringify(data[f]);
+          }
+          return data[f];
+        });
+        
+        db.prepare(`UPDATE student_profiles SET ${setClause} WHERE address = ?`).run(...values, address.toLowerCase());
+      } else {
+        const fields = ['address', ...Object.keys(data)];
+        const placeholders = fields.map(() => '?').join(', ');
+        const values = [address.toLowerCase(), ...Object.keys(data).map(f => {
+          if (f === 'skills' || f === 'registeredUniversities' || f === 'verifiedByUniversities') {
+            return JSON.stringify(data[f]);
+          }
+          return data[f];
+        })];
+        
+        db.prepare(`INSERT INTO student_profiles (${fields.join(', ')}) VALUES (${placeholders})`).run(...values);
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to update student profile:", error);
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Platform Settings API ---
+  app.get("/api/config/platformSettings", (req, res) => {
+    try {
+      const config = db.prepare("SELECT value FROM config WHERE key = 'platformSettings'").get() as any;
+      if (config) {
+        res.json(config);
+      } else {
+        res.json({ value: null });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/settings", (req, res) => {
+    const settings = req.body;
+    try {
+      db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('platformSettings', ?)").run(JSON.stringify(settings));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to save platform settings:", error);
       res.status(500).json({ error: "Database error" });
     }
   });

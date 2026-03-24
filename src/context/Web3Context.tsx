@@ -228,6 +228,93 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const toggleDarkMode = () => setIsDarkMode(!isDarkMode);
 
+  // --- API Synchronization ---
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        // Fetch Issuers
+        const issuersRes = await fetch('/api/issuers');
+        if (issuersRes.ok) {
+          const issuers = await issuersRes.json();
+          const issuersMap: any = {};
+          issuers.forEach((i: any) => {
+            issuersMap[i.address] = {
+              name: i.name,
+              website: i.website,
+              email: i.email,
+              status: i.status || (i.verified ? 'approved' : 'pending'),
+              // Add other fields if needed or use defaults
+            };
+          });
+          if (Object.keys(issuersMap).length > 0) setRegisteredIssuers(prev => ({ ...prev, ...issuersMap }));
+        }
+
+        // Fetch Student Profiles
+        const studentsRes = await fetch('/api/student-profiles');
+        if (studentsRes.ok) {
+          const students = await studentsRes.json();
+          const studentsMap: any = {};
+          students.forEach((s: any) => {
+            studentsMap[s.address] = s;
+          });
+          if (Object.keys(studentsMap).length > 0) setRegisteredStudents(prev => ({ ...prev, ...studentsMap }));
+        }
+
+        // Fetch Employers
+        const employersRes = await fetch('/api/employers');
+        if (employersRes.ok) {
+          const employers = await employersRes.json();
+          const employersMap: any = {};
+          employers.forEach((e: any) => {
+            employersMap[e.address] = e;
+          });
+          if (Object.keys(employersMap).length > 0) setRegisteredEmployers(prev => ({ ...prev, ...employersMap }));
+        }
+
+        // Fetch Jobs
+        const jobsRes = await fetch('/api/jobs');
+        if (jobsRes.ok) {
+          const jobs = await jobsRes.json();
+          setEmployerJobs(jobs);
+        }
+
+        // Fetch Verification History
+        const verificationsRes = await fetch('/api/verifications');
+        if (verificationsRes.ok) {
+          const history = await verificationsRes.json();
+          setVerificationHistory(history);
+        }
+
+        // Fetch Broadcasts
+        const broadcastsRes = await fetch('/api/broadcasts');
+        if (broadcastsRes.ok) {
+          const broadcasts = await broadcastsRes.json();
+          setBroadcasts(broadcasts);
+        }
+
+        // Fetch Support Messages
+        const supportRes = await fetch('/api/support');
+        if (supportRes.ok) {
+          const messages = await supportRes.json();
+          setSupportMessages(messages);
+        }
+
+        // Fetch Config
+        const configRes = await fetch('/api/config/platformSettings');
+        if (configRes.ok) {
+          const config = await configRes.json();
+          if (config.value) {
+            setPlatformSettings(JSON.parse(config.value));
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch initial data from SQL:", err);
+      }
+    };
+
+    fetchData();
+  }, []);
+
   // --- Mock Blockchain State ---
   const [registeredIssuers, setRegisteredIssuers] = useState<Record<string, { 
     name: string, 
@@ -564,12 +651,30 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     if (platformSettings.isPaused) throw new Error("Platform is currently paused for security maintenance.");
     if (platformSettings.maintenanceMode || !platformSettings.publicRegistration) throw new Error("Institution registration is currently disabled.");
     
-    // In a real app, only an admin could do this
     await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
     setRegisteredIssuers(prev => ({
       ...prev,
       [address.toLowerCase()]: { ...data, status: 'pending' }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/issuers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          address: address.toLowerCase(),
+          name: data.name,
+          email: data.contactEmail,
+          website: data.website,
+          verified: 0,
+          timestamp: Date.now()
+        })
+      });
+    } catch (err) {
+      console.error("Failed to sync issuer to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Issuer Registration',
       details: `Institution ${data.name} submitted registration request.`,
@@ -591,6 +696,22 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         verifiedByUniversities: data.verifiedByUniversities || {}
       }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/student-profiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          address: account.toLowerCase(),
+          ...data,
+          timestamp: Date.now()
+        })
+      });
+    } catch (err) {
+      console.error("Failed to sync student profile to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Student Registration',
       details: `Student ${data.name} registered their profile.`,
@@ -608,6 +729,22 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ...prev,
       [account.toLowerCase()]: { ...data, verified: false }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/employers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          address: account.toLowerCase(),
+          ...data,
+          verified: 0,
+          timestamp: Date.now()
+        })
+      });
+    } catch (err) {
+      console.error("Failed to sync employer to SQL:", err);
+    }
     
     addAuditLog({
       action: 'Employer Registration',
@@ -625,6 +762,18 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ...prev,
       [address.toLowerCase()]: { ...prev[address.toLowerCase()], verified: true }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/employers/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: address.toLowerCase(), verified: true })
+      });
+    } catch (err) {
+      console.error("Failed to sync employer approval to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Employer Approved',
       details: `Employer ${employer?.name || address} from ${employer?.company || 'Unknown'} was approved by admin.`,
@@ -665,6 +814,18 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     };
 
     setEmployerJobs(prev => [newJob, ...prev]);
+
+    // Sync to SQL
+    try {
+      await fetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newJob)
+      });
+    } catch (err) {
+      console.error("Failed to sync job to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Job Posted',
       details: `Employer ${employer.company} posted a new job: ${data.title}`,
@@ -679,6 +840,17 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     setEmployerJobs(prev => prev.map(job => 
       job.id === jobId ? { ...job, status: 'closed' } : job
     ));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/jobs/close', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: jobId })
+      });
+    } catch (err) {
+      console.error("Failed to sync job closure to SQL:", err);
+    }
   };
 
   const verifyStudentAtUniversity = async (studentAddress: string) => {
@@ -698,6 +870,11 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
     await new Promise(resolve => setTimeout(resolve, 500));
     
+    const newVerifiedByUniversities = {
+      ...(studentProfile.verifiedByUniversities || {}),
+      [account.toLowerCase()]: true
+    };
+
     setRegisteredStudents(prev => {
       const student = prev[normalizedAddr];
       if (!student) return prev;
@@ -706,13 +883,24 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         ...prev,
         [studentAddress.toLowerCase()]: {
           ...student,
-          verifiedByUniversities: {
-            ...(student.verifiedByUniversities || {}),
-            [account.toLowerCase()]: true
-          }
+          verifiedByUniversities: newVerifiedByUniversities
         }
       };
     });
+
+    // Sync to SQL
+    try {
+      await fetch('/api/student-profiles/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          address: normalizedAddr,
+          verifiedByUniversities: newVerifiedByUniversities
+        })
+      });
+    } catch (err) {
+      console.error("Failed to sync student verification to SQL:", err);
+    }
 
     addAuditLog({
       action: 'Student Verified by University',
@@ -730,6 +918,18 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ...prev,
       [address.toLowerCase()]: { ...prev[address.toLowerCase()], status: 'approved' }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/issuers/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: address.toLowerCase(), verified: true, status: 'approved' })
+      });
+    } catch (err) {
+      console.error("Failed to sync issuer approval to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Issuer Approved',
       details: `Institution ${issuer?.name || address} was approved by admin.`,
@@ -746,6 +946,18 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ...prev,
       [address.toLowerCase()]: { ...prev[address.toLowerCase()], status: 'rejected' }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/issuers/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: address.toLowerCase(), verified: false, status: 'rejected' })
+      });
+    } catch (err) {
+      console.error("Failed to sync issuer rejection to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Issuer Rejected',
       details: `Institution ${issuer?.name || address} was rejected by admin.`,
@@ -762,6 +974,18 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ...prev,
       [address.toLowerCase()]: { ...prev[address.toLowerCase()], status: 'suspended' }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/issuers/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: address.toLowerCase(), status: 'suspended' })
+      });
+    } catch (err) {
+      console.error("Failed to sync issuer suspension to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Issuer Suspended',
       details: `Institution ${issuer?.name || address} was suspended.`,
@@ -963,6 +1187,18 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const updatePlatformSettings = async (settings: Partial<PlatformSettings>) => {
     await new Promise(resolve => setTimeout(resolve, 800));
     setPlatformSettings(prev => ({ ...prev, ...settings }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...platformSettings, ...settings })
+      });
+    } catch (err) {
+      console.error("Failed to sync platform settings to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Platform Settings Updated',
       details: `Platform parameters were modified by administrator.`,
@@ -1049,6 +1285,21 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       ...prev,
       [address.toLowerCase()]: { ...prev[address.toLowerCase()], ...data }
     }));
+
+    // Sync to SQL
+    try {
+      await fetch('/api/student-profiles/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          address: address.toLowerCase(),
+          ...data
+        })
+      });
+    } catch (err) {
+      console.error("Failed to sync student update to SQL:", err);
+    }
+
     addAuditLog({
       action: 'Student Profile Updated',
       details: `Student ${student?.name || address} profile was updated.`,
