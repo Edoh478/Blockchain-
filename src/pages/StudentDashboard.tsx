@@ -20,6 +20,8 @@ export function StudentDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'timeline'>('grid');
+  const [myCredentials, setMyCredentials] = useState<IssuedCredential[]>([]);
+  const [isLoadingCreds, setIsLoadingCreds] = useState(false);
   const [studentData, setStudentData] = useState<StudentProfile>({
     name: '',
     email: '',
@@ -40,6 +42,22 @@ export function StudentDashboard() {
   }
 
   const profile = registeredStudents[account.toLowerCase()];
+
+  React.useEffect(() => {
+    const fetchMyCredentials = async () => {
+      if (!account) return;
+      setIsLoadingCreds(true);
+      try {
+        const creds = await getStudentCredentials(account);
+        setMyCredentials(creds);
+      } catch (err) {
+        console.error("Failed to fetch credentials:", err);
+      } finally {
+        setIsLoadingCreds(false);
+      }
+    };
+    fetchMyCredentials();
+  }, [account, getStudentCredentials]);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,8 +239,6 @@ export function StudentDashboard() {
     );
   }
 
-  const myCredentials = getStudentCredentials(account);
-
   const filteredCredentials = myCredentials.filter(cred => {
     const data = ipfsStorage[cred.ipfsHash];
     const issuer = registeredIssuers[cred.issuerAddress];
@@ -319,6 +335,57 @@ export function StudentDashboard() {
             </div>
           </div>
         </div>
+
+        {/* Public Portfolio Section */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+          <Card className="border-indigo-100 bg-indigo-50/30 shadow-sm overflow-hidden">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg flex items-center text-indigo-900">
+                  <Share2 className="w-5 h-5 mr-2 text-indigo-600" /> Public Portfolio
+                </CardTitle>
+                <Badge variant="outline" className="bg-white text-indigo-700 border-indigo-100">
+                  Live
+                </Badge>
+              </div>
+              <CardDescription className="text-indigo-700/70">
+                Your academic records are private by default. Only you can choose who to share them with by providing your unique verification link.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="flex flex-col sm:flex-row items-center gap-4 bg-white p-3 rounded-xl border border-indigo-100 shadow-sm">
+                <div className="flex-1 min-w-0 w-full">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 ml-1">Your Unique Link</p>
+                  <div className="bg-slate-50 px-3 py-2 rounded-lg border border-slate-100 flex items-center">
+                    <code className="text-xs text-indigo-600 truncate flex-1 font-mono">
+                      {`${window.location.origin}/portfolio/${account}`}
+                    </code>
+                  </div>
+                </div>
+                <div className="flex gap-2 w-full sm:w-auto">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1 sm:flex-none rounded-xl border-slate-200 shadow-sm bg-white hover:bg-indigo-50 hover:text-indigo-600" 
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/portfolio/${account}`);
+                      alert('Portfolio link copied!');
+                    }}
+                  >
+                    <Copy className="w-4 h-4 mr-2" /> Copy
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    className="flex-1 sm:flex-none rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-100" 
+                    onClick={() => window.open(`/portfolio/${account}`, '_blank')}
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" /> View
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1 space-y-6">

@@ -17,7 +17,7 @@ import {
   Building2, Plus, CheckCircle2, AlertCircle, XCircle, 
   LayoutDashboard, FileBadge, Users, Palette, Search, 
   GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
-  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X, Bell, Megaphone, ShieldAlert, HelpCircle, Send, MessageSquare, Mail, Loader2, Upload, UploadCloud
+  Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X, Bell, Megaphone, ShieldAlert, HelpCircle, Send, MessageSquare, Mail, Loader2, Upload, UploadCloud, ExternalLink, Copy
 } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
@@ -2153,6 +2153,27 @@ export function IssuerDashboard() {
                             {issueResult.ipfsHash}
                           </div>
                         </div>
+                        <div className="mt-4 flex gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="flex-1 bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                            onClick={() => window.open(`/portfolio/${formData.studentAddress}`, '_blank')}
+                          >
+                            <ExternalLink className="w-4 h-4 mr-2" /> View Portfolio
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="flex-1 bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                            onClick={() => {
+                              navigator.clipboard.writeText(`${window.location.origin}/portfolio/${formData.studentAddress}`);
+                              alert('Portfolio link copied!');
+                            }}
+                          >
+                            <Copy className="w-4 h-4 mr-2" /> Copy Link
+                          </Button>
+                        </div>
                       </motion.div>
                     )}
                   </CardContent>
@@ -2951,38 +2972,51 @@ export function IssuerDashboard() {
               </div>
             </div>
 
-            <div className="mt-8 flex gap-3">
-              <Button 
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700"
-                onClick={() => {
-                  if (selectedCandidate) {
-                    setFormData({
-                      ...formData,
-                      studentAddress: selectedCandidate.walletAddress,
-                      studentName: selectedCandidate.name,
-                      internalRef: selectedCandidate.studentId || ''
-                    });
-                    setIsProfileDialogOpen(false);
-                    setActiveTab('issue');
-                  }
-                }}
-              >
-                Issue Credential
-              </Button>
-              {!selectedCandidate?.verifiedByUniversities?.[account || ''] && (
+            <div className="mt-8 flex flex-col gap-3">
+              <div className="flex gap-3">
                 <Button 
-                  variant="outline" 
-                  className="flex-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                  className="flex-1 bg-indigo-600 hover:bg-indigo-700"
                   onClick={() => {
                     if (selectedCandidate) {
-                      handleVerifyStudent(selectedCandidate.walletAddress);
+                      setFormData({
+                        ...formData,
+                        studentAddress: selectedCandidate.walletAddress,
+                        studentName: selectedCandidate.name,
+                        internalRef: selectedCandidate.studentId || ''
+                      });
                       setIsProfileDialogOpen(false);
+                      setActiveTab('issue');
                     }
                   }}
                 >
-                  Verify Now
+                  Issue Credential
                 </Button>
-              )}
+                {!selectedCandidate?.verifiedByUniversities?.[account || ''] && (
+                  <Button 
+                    variant="outline" 
+                    className="flex-1 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                    onClick={() => {
+                      if (selectedCandidate) {
+                        handleVerifyStudent(selectedCandidate.walletAddress);
+                        setIsProfileDialogOpen(false);
+                      }
+                    }}
+                  >
+                    Verify Now
+                  </Button>
+                )}
+              </div>
+              <Button 
+                variant="outline" 
+                className="w-full border-slate-200 text-slate-600 hover:bg-slate-50"
+                onClick={() => {
+                  if (selectedCandidate) {
+                    window.open(`/portfolio/${selectedCandidate.walletAddress}`, '_blank');
+                  }
+                }}
+              >
+                <ExternalLink className="w-4 h-4 mr-2" /> View Public Portfolio
+              </Button>
             </div>
           </div>
         </DialogContent>

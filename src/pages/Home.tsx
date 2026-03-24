@@ -1,18 +1,54 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Building2, Wallet, ShieldCheck, ArrowRight, Lock, Zap, Globe, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Building2, Wallet, ShieldCheck, ArrowRight, Lock, Zap, Globe, CheckCircle2, ChevronRight, Image as ImageIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import { generateHeroImage, getHeroImage } from '../lib/imageGenerator';
 
 export function Home() {
+  const [heroImage, setHeroImage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchHeroImage = async () => {
+      try {
+        // First try to get from DB
+        let image = await getHeroImage();
+        
+        // If not in DB, generate it (initial setup)
+        if (!image) {
+          image = await generateHeroImage();
+        }
+        
+        if (image) setHeroImage(image);
+      } catch (error) {
+        console.error("Failed to fetch hero image:", error);
+      }
+    };
+    fetchHeroImage();
+  }, []);
+
   return (
     <div className="flex flex-col w-full overflow-hidden">
       {/* Hero Section - Redesigned to match Bento Grid style */}
       <section className="relative pt-24 pb-20 lg:pt-32 lg:pb-32 overflow-hidden bg-white text-slate-900">
         {/* Background decorations */}
         <div className="absolute inset-0 -z-10">
-          <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/4 w-[800px] h-[800px] bg-indigo-500/5 rounded-full blur-[120px]"></div>
-          <div className="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/3 w-[600px] h-[600px] bg-violet-500/5 rounded-full blur-[100px]"></div>
+          {heroImage ? (
+            <div className="absolute inset-0">
+              <img 
+                src={heroImage} 
+                alt="Hero Background" 
+                className="w-full h-full object-cover opacity-10"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-white via-transparent to-white"></div>
+            </div>
+          ) : (
+            <>
+              <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/4 w-[800px] h-[800px] bg-indigo-500/5 rounded-full blur-[120px]"></div>
+              <div className="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/3 w-[600px] h-[600px] bg-violet-500/5 rounded-full blur-[100px]"></div>
+            </>
+          )}
         </div>
 
         <div className="container mx-auto px-4 max-w-5xl relative z-10">

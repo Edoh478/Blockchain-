@@ -23,13 +23,18 @@ export function PublicPortfolio() {
       setIsLoading(true);
       setError('');
       try {
+        console.log("Fetching portfolio for:", studentAddress);
         const creds = await getStudentCredentials(studentAddress);
+        console.log("Found credentials:", creds.length);
+        
         const verifiedCreds = await Promise.all(
           creds.map(async (cred) => {
             try {
               const res = await verifyCredential(cred.hash);
+              console.log("Verified credential:", cred.hash, res.isValid);
               return { hash: cred.hash, ...res };
             } catch (e) {
+              console.error("Verification error for:", cred.hash, e);
               return null;
             }
           })

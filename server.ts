@@ -142,6 +142,28 @@ async function startServer() {
     )
   `);
 
+  // Create Credentials Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS credentials (
+      hash TEXT PRIMARY KEY,
+      studentAddress TEXT NOT NULL,
+      issuerAddress TEXT NOT NULL,
+      ipfsHash TEXT NOT NULL,
+      isRevoked INTEGER DEFAULT 0,
+      timestamp INTEGER NOT NULL,
+      isSBT INTEGER DEFAULT 1,
+      data TEXT NOT NULL
+    )
+  `);
+
+  // Create Config Table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS config (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+  `);
+
   // Migration: Add email column if it doesn't exist
   try {
     db.exec("ALTER TABLE students ADD COLUMN email TEXT");
@@ -245,6 +267,99 @@ async function startServer() {
     }
   });
 
+  // --- Credentials API ---
+
+  // Save a new credential
+  app.post("/api/credentials", (req, res) => {
+    const { hash, studentAddress, issuerAddress, ipfsHash, isRevoked, timestamp, isSBT, data } = req.body;
+    
+    if (!hash || !studentAddress || !issuerAddress || !ipfsHash || !data) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    try {
+      db.prepare(`
+        INSERT OR REPLACE INTO credentials (hash, studentAddress, issuerAddress, ipfsHash, isRevoked, timestamp, isSBT, data)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        hash, 
+        studentAddress.toLowerCase(), 
+        issuerAddress.toLowerCase(), 
+        ipfsHash, 
+        isRevoked ? 1 : 0, 
+        timestamp, 
+        isSBT ? 1 : 0, 
+        typeof data === 'string' ? data : JSON.stringify(data)
+      );
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to save credential:", error);
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // Get all credentials for a student
+  app.get("/api/credentials/student/:studentAddress", (req, res) => {
+    const { studentAddress } = req.params;
+    try {
+      const credentials = db.prepare(
+        "SELECT * FROM credentials WHERE studentAddress = ? ORDER BY timestamp DESC"
+      ).all(studentAddress.toLowerCase()) as any[];
+      
+      // Parse the data field back to JSON
+      const parsed = credentials.map(c => ({
+        ...c,
+        isRevoked: !!c.isRevoked,
+        isSBT: !!c.isSBT,
+        data: JSON.parse(c.data)
+      }));
+      
+      res.json(parsed);
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // Get a single credential by hash
+  app.get("/api/credentials/:hash", (req, res) => {
+    const { hash } = req.params;
+    try {
+      const credential = db.prepare("SELECT * FROM credentials WHERE hash = ?").get(hash) as any;
+      if (!credential) return res.status(404).json({ error: "Credential not found" });
+      
+      res.json({
+        ...credential,
+        isRevoked: !!credential.isRevoked,
+        isSBT: !!credential.isSBT,
+        data: JSON.parse(credential.data)
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // Revoke a credential
+  app.post("/api/credentials/revoke", (req, res) => {
+    const { hash, issuerAddress } = req.body;
+    if (!hash || !issuerAddress) {
+      return res.status(400).json({ error: "Missing hash or issuerAddress" });
+    }
+
+    try {
+      const result = db.prepare(
+        "UPDATE credentials SET isRevoked = 1 WHERE hash = ? AND issuerAddress = ?"
+      ).run(hash, issuerAddress.toLowerCase());
+      
+      if (result.changes === 0) {
+        return res.status(404).json({ error: "Credential not found or not authorized" });
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
   // Delete a student record
   app.delete("/api/students/:id", (req, res) => {
     const { id } = req.params;
@@ -336,6 +451,30 @@ async function startServer() {
         "UPDATE support_messages SET reply = ?, replyTimestamp = ?, status = 'replied' WHERE id = ?"
       ).run(reply, timestamp, id);
       res.json({ id, reply, replyTimestamp: timestamp, status: 'replied' });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  // --- Config API ---
+  app.get("/api/config/:key", (req, res) => {
+    const { key } = req.params;
+    try {
+      const config = db.prepare("SELECT value FROM config WHERE key = ?").get(key) as any;
+      res.json({ value: config ? config.value : null });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
+  app.post("/api/config", (req, res) => {
+    const { key, value } = req.body;
+    if (!key || value === undefined) {
+      return res.status(400).json({ error: "Missing key or value" });
+    }
+    try {
+      db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)").run(key, value);
+      res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }

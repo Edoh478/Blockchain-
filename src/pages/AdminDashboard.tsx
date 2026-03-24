@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useWeb3 } from '../context/Web3Context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';

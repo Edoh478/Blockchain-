@@ -149,7 +149,7 @@ interface Web3ContextType {
   uploadToIPFS: (data: CredentialData) => Promise<string>;
   revokeCredential: (hash: string) => Promise<void>;
   verifyCredential: (hash: string) => Promise<{ isValid: boolean, data?: CredentialData, error?: string, details?: any }>;
-  getStudentCredentials: (studentAddress: string) => IssuedCredential[];
+  getStudentCredentials: (studentAddress: string) => Promise<IssuedCredential[]>;
   verifyStudentAtUniversity: (studentAddress: string) => Promise<void>;
   addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
   isAdmin: boolean;
@@ -970,6 +970,28 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     };
 
     setCredentials(prev => ({ ...prev, [credentialHash]: newCredential }));
+    setIpfsStorage(prev => ({ ...prev, [ipfsHash]: data }));
+
+    // Save to backend for persistence
+    try {
+      console.log("Persisting credential to backend:", newCredential.hash);
+      const response = await fetch('/api/credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...newCredential,
+          data: data
+        })
+      });
+      if (!response.ok) {
+        const errData = await response.json();
+        console.error("Backend error saving credential:", errData);
+      } else {
+        console.log("Successfully persisted credential to backend");
+      }
+    } catch (err) {
+      console.error("Failed to persist credential to backend", err);
+    }
 
     // 3. Automated Email Notification
     try {
@@ -1010,6 +1032,17 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       [hash]: { ...prev[hash], isRevoked: true }
     }));
 
+    // Update backend
+    try {
+      await fetch('/api/credentials/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hash, issuerAddress: account })
+      });
+    } catch (err) {
+      console.error("Failed to revoke credential on backend", err);
+    }
+
     const data = ipfsStorage[cred.ipfsHash];
     addAuditLog({
       action: 'Credential Revoked',
@@ -1022,7 +1055,35 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const verifyCredential = async (hash: string) => {
     await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate verification time
 
-    const cred = credentials[hash];
+    let cred = credentials[hash];
+    let data = cred ? ipfsStorage[cred.ipfsHash] : null;
+
+    // If not in local state, try fetching from backend
+    if (!cred || !data) {
+      try {
+        const response = await fetch(`/api/credentials/${hash}`);
+        if (response.ok) {
+          const backendCred = await response.json();
+          cred = {
+            hash: backendCred.hash,
+            studentAddress: backendCred.studentAddress,
+            issuerAddress: backendCred.issuerAddress,
+            ipfsHash: backendCred.ipfsHash,
+            isRevoked: backendCred.isRevoked,
+            timestamp: backendCred.timestamp,
+            isSBT: backendCred.isSBT
+          };
+          data = backendCred.data;
+          
+          // Update local state to cache it
+          setCredentials(prev => ({ ...prev, [hash]: cred }));
+          setIpfsStorage(prev => ({ ...prev, [backendCred.ipfsHash]: data }));
+        }
+      } catch (err) {
+        console.error("Failed to fetch credential from backend", err);
+      }
+    }
+
     if (!cred) {
       return { isValid: false, error: "Credential not found on the blockchain." };
     }
@@ -1036,7 +1097,6 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       return { isValid: false, error: "The issuer of this credential is not recognized or has been deregistered." };
     }
 
-    const data = ipfsStorage[cred.ipfsHash];
     if (!data) {
       return { isValid: false, error: "Credential data could not be retrieved from IPFS." };
     }
@@ -1063,7 +1123,40 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     };
   };
 
-  const getStudentCredentials = (studentAddress: string): IssuedCredential[] => {
+  const getStudentCredentials = async (studentAddress: string): Promise<IssuedCredential[]> => {
+    // Try fetching from backend first for persistence across sessions
+    try {
+      const response = await fetch(`/api/credentials/student/${studentAddress}`);
+      if (response.ok) {
+        const backendCreds = await response.json();
+        
+        // Update local state with fetched credentials
+        const newCreds: Record<string, IssuedCredential> = {};
+        const newIpfs: Record<string, CredentialData> = {};
+        
+        backendCreds.forEach((c: any) => {
+          newCreds[c.hash] = {
+            hash: c.hash,
+            studentAddress: c.studentAddress,
+            issuerAddress: c.issuerAddress,
+            ipfsHash: c.ipfsHash,
+            isRevoked: c.isRevoked,
+            timestamp: c.timestamp,
+            isSBT: c.isSBT
+          };
+          newIpfs[c.ipfsHash] = c.data;
+        });
+        
+        setCredentials(prev => ({ ...prev, ...newCreds }));
+        setIpfsStorage(prev => ({ ...prev, ...newIpfs }));
+        
+        return backendCreds;
+      }
+    } catch (err) {
+      console.error("Failed to fetch student credentials from backend", err);
+    }
+
+    // Fallback to local state if backend fails
     return Object.values(credentials).filter((c: any) => c.studentAddress === studentAddress.toLowerCase()) as IssuedCredential[];
   };
 
