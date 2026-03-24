@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { useWeb3 } from '../context/Web3Context';
 import { Button } from './ui/button';
 import { shortenAddress } from '../lib/utils';
-import { GraduationCap, Wallet, ShieldCheck, Building2, Menu, X, Home, LayoutDashboard, LogOut, Settings as SettingsIcon, Loader2, AlertCircle, Moon, Sun } from 'lucide-react';
+import { GraduationCap, Wallet, ShieldCheck, Building2, Menu, X, Home, LayoutDashboard, LogOut, Settings as SettingsIcon, Loader2, AlertCircle, Moon, Sun, Briefcase } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Layout() {
@@ -16,6 +16,7 @@ export function Layout() {
     { path: '/directory', label: 'Directory', icon: Building2 },
     { path: '/issuer', label: 'Issuer Portal', icon: Building2 },
     { path: '/student', label: 'Student Wallet', icon: Wallet },
+    { path: '/jobs', label: 'Job Board', icon: Briefcase },
     { path: '/verifier', label: 'Verifier Portal', icon: ShieldCheck },
     { path: '/employer', label: 'Employer Portal', icon: Building2 },
     { path: '/admin', label: 'Admin', icon: LayoutDashboard },
