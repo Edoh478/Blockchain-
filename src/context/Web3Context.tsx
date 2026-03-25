@@ -558,17 +558,28 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   // --- Wallet Connection ---
   const connectWallet = async (mode: 'demo' | 'web3' = 'web3') => {
+    if (isConnecting) return;
+    
     setIsConnecting(true);
     setError(null);
     try {
       if (mode === 'web3' && typeof window.ethereum !== 'undefined') {
         const provider = new ethers.BrowserProvider(window.ethereum);
-        const accounts = await provider.send("eth_requestAccounts", []);
-        if (accounts.length > 0) {
-          const addr = accounts[0].toLowerCase();
-          setAccount(addr);
-          setIsDemoMode(false);
-          toast.success(`Connected to Web3: ${shortenAddress(addr)}`);
+        try {
+          const accounts = await provider.send("eth_requestAccounts", []);
+          if (accounts.length > 0) {
+            const addr = accounts[0].toLowerCase();
+            setAccount(addr);
+            setIsDemoMode(false);
+            toast.success(`Connected to Web3: ${shortenAddress(addr)}`);
+          }
+        } catch (err: any) {
+          // Handle MetaMask "Request already pending" error
+          if (err.code === -32002) {
+            toast.error("Connection request already pending. Please check MetaMask.");
+            return;
+          }
+          throw err;
         }
       } else {
         // Fallback or explicit demo mode
