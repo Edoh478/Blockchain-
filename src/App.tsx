@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Web3Provider } from './context/Web3Context';
 import { Layout } from './components/Layout';
+import { Toaster } from 'sonner';
 import { Home } from './pages/Home';
 import { IssuerDashboard } from './pages/IssuerDashboard';
 import { StudentDashboard } from './pages/StudentDashboard';
@@ -20,6 +21,7 @@ import JobBoard from './pages/JobBoard';
 export default function App() {
   return (
     <Web3Provider>
+      <Toaster position="top-right" richColors />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Layout />}>

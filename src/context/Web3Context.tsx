@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { ethers } from 'ethers';
+import { toast } from 'sonner';
 import { generateHash, shortenAddress } from '../lib/utils';
 import { BlockCredsABI } from '../contracts/BlockCredsABI';
 
@@ -564,20 +565,28 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         const provider = new ethers.BrowserProvider(window.ethereum);
         const accounts = await provider.send("eth_requestAccounts", []);
         if (accounts.length > 0) {
-          setAccount(accounts[0].toLowerCase());
+          const addr = accounts[0].toLowerCase();
+          setAccount(addr);
           setIsDemoMode(false);
+          toast.success(`Connected to Web3: ${shortenAddress(addr)}`);
         }
       } else {
         // Fallback or explicit demo mode
         const mockAccount = "0x" + Array.from({length: 40}, () => Math.floor(Math.random() * 16).toString(16)).join('');
-        setAccount(mockAccount.toLowerCase());
+        const addr = mockAccount.toLowerCase();
+        setAccount(addr);
         setIsDemoMode(true);
         if (mode === 'web3') {
           console.warn("MetaMask not detected. Using a demo account as fallback.");
+          toast.info("MetaMask not detected. Entering Demo Mode.");
+        } else {
+          toast.success("Entered Demo Mode");
         }
       }
     } catch (err: any) {
-      setError(err.message || "Failed to connect wallet");
+      const msg = err.message || "Failed to connect wallet";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setIsConnecting(false);
     }

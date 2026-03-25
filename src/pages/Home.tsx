@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Building2, Wallet, ShieldCheck, ArrowRight, Lock, Zap, Globe, CheckCircle2, ChevronRight, Image as ImageIcon } from 'lucide-react';
+import { Building2, Wallet, ShieldCheck, ArrowRight, Lock, Zap, Globe, CheckCircle2, ChevronRight, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import { useWeb3 } from '../context/Web3Context';
 import { generateHeroImage, getHeroImage } from '../lib/imageGenerator';
 
 export function Home() {
+  const { account, isDemoMode, connectWallet, isConnecting } = useWeb3();
   const [heroImage, setHeroImage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,6 +65,28 @@ export function Home() {
             <div className="absolute left-0 bottom-0 w-80 h-80 bg-violet-100/50 rounded-full blur-3xl -ml-32 -mb-32 transition-transform group-hover:scale-110 duration-1000"></div>
 
             <div className="relative z-10 flex flex-col items-center text-center">
+              {!account && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="mb-8 px-4 py-2 bg-amber-50 border border-amber-200 rounded-full flex items-center text-amber-700 text-sm font-medium shadow-sm"
+                >
+                  <AlertCircle className="w-4 h-4 mr-2" />
+                  Not Connected. Use Demo Mode or Connect Wallet to start.
+                </motion.div>
+              )}
+              
+              {account && isDemoMode && (
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="mb-8 px-4 py-2 bg-indigo-50 border border-indigo-200 rounded-full flex items-center text-indigo-700 text-sm font-medium shadow-sm"
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  You are currently in Demo Mode. Transactions are simulated.
+                </motion.div>
+              )}
+
               <motion.h1
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -90,16 +114,40 @@ export function Home() {
                 transition={{ duration: 0.6, delay: 0.3, ease: "easeOut" }}
                 className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto"
               >
-                <Link to="/issuer" className="w-full sm:w-auto">
-                  <Button size="lg" className="w-full h-16 px-10 text-lg font-bold rounded-2xl bg-slate-900 text-white hover:bg-slate-800 shadow-xl shadow-slate-200 transition-all">
-                    Start Issuing <ArrowRight className="ml-2 h-5 w-5" />
-                  </Button>
-                </Link>
-                <Link to="/verifier" className="w-full sm:w-auto">
-                  <Button size="lg" variant="outline" className="w-full h-16 px-10 text-lg font-bold rounded-2xl border-slate-200 text-slate-900 hover:bg-white transition-all bg-white shadow-sm">
-                    Verify Now
-                  </Button>
-                </Link>
+                {!account ? (
+                  <>
+                    <Button 
+                      onClick={() => connectWallet('demo')} 
+                      disabled={isConnecting}
+                      size="lg" 
+                      className="w-full sm:w-auto h-16 px-10 text-lg font-bold rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-xl shadow-indigo-100 transition-all"
+                    >
+                      Try Demo Mode
+                    </Button>
+                    <Button 
+                      onClick={() => connectWallet('web3')} 
+                      disabled={isConnecting}
+                      size="lg" 
+                      variant="outline"
+                      className="w-full sm:w-auto h-16 px-10 text-lg font-bold rounded-2xl border-slate-200 text-slate-900 hover:bg-white transition-all bg-white shadow-sm"
+                    >
+                      {isConnecting ? 'Connecting...' : 'Connect Wallet'}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/issuer" className="w-full sm:w-auto">
+                      <Button size="lg" className="w-full h-16 px-10 text-lg font-bold rounded-2xl bg-slate-900 text-white hover:bg-slate-800 shadow-xl shadow-slate-200 transition-all">
+                        Start Issuing <ArrowRight className="ml-2 h-5 w-5" />
+                      </Button>
+                    </Link>
+                    <Link to="/verifier" className="w-full sm:w-auto">
+                      <Button size="lg" variant="outline" className="w-full h-16 px-10 text-lg font-bold rounded-2xl border-slate-200 text-slate-900 hover:bg-white transition-all bg-white shadow-sm">
+                        Verify Now
+                      </Button>
+                    </Link>
+                  </>
+                )}
               </motion.div>
               
               <motion.div 
