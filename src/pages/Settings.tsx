@@ -254,6 +254,28 @@ export function Settings() {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                 <Card>
                   <CardHeader>
+                    <CardTitle>Local Blockchain Setup</CardTitle>
+                    <CardDescription>Configure your connection to a local Ganache instance.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-slate-900">Smart Contract Address</label>
+                      <Input 
+                        placeholder="0x..." 
+                        defaultValue={localStorage.getItem('blockcreds_contract_address') || ''}
+                        onChange={(e) => {
+                          localStorage.setItem('blockcreds_contract_address', e.target.value);
+                        }}
+                      />
+                      <p className="text-xs text-slate-500">
+                        Deploy the `BlockCreds.sol` contract to your local Ganache network and paste the deployed address here.
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
                     <CardTitle>Security Settings</CardTitle>
                     <CardDescription>Enhance the security of your BlockCreds account.</CardDescription>
                   </CardHeader>

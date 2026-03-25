@@ -7,7 +7,7 @@ import { GraduationCap, Wallet, ShieldCheck, Building2, Menu, X, Home, LayoutDas
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Layout() {
-  const { account, connectWallet, disconnectWallet, isConnecting, error, isDarkMode, toggleDarkMode } = useWeb3();
+  const { account, connectWallet, disconnectWallet, isConnecting, error, isDarkMode, toggleDarkMode, isDemoMode } = useWeb3();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -53,12 +53,15 @@ export function Layout() {
           </Button>
           {account ? (
             <div className="flex items-center px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-mono text-slate-600 dark:text-slate-300">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 mr-2"></div>
+              <div className={`w-2 h-2 rounded-full mr-2 ${isDemoMode ? 'bg-amber-500' : 'bg-emerald-500'}`}></div>
               {shortenAddress(account)}
             </div>
           ) : (
-            <div className="flex flex-col items-end">
-              <Button onClick={connectWallet} disabled={isConnecting} size="sm" className="text-xs">
+            <div className="flex items-center space-x-2">
+              <Button onClick={() => connectWallet('demo')} disabled={isConnecting} variant="outline" size="sm" className="text-xs">
+                Demo
+              </Button>
+              <Button onClick={() => connectWallet('web3')} disabled={isConnecting} size="sm" className="text-xs">
                 {isConnecting ? (
                   <>
                     <Loader2 className="mr-2 h-3 w-3 animate-spin" />
@@ -131,7 +134,7 @@ export function Layout() {
                 {account ? (
                   <div className="space-y-3">
                     <div className="flex items-center px-3 py-2 bg-slate-50 dark:bg-slate-800 rounded-lg text-sm font-mono text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                      <div className="w-2 h-2 rounded-full bg-emerald-500 mr-2"></div>
+                      <div className={`w-2 h-2 rounded-full mr-2 ${isDemoMode ? 'bg-amber-500' : 'bg-emerald-500'}`}></div>
                       {shortenAddress(account)}
                     </div>
                     <Button variant="outline" className="w-full justify-start text-slate-600 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-slate-800" onClick={() => { disconnectWallet(); setIsMobileMenuOpen(false); }}>
@@ -141,7 +144,15 @@ export function Layout() {
                 ) : (
                   <div className="space-y-2">
                     <Button 
-                      onClick={() => { connectWallet(); }} 
+                      onClick={() => { connectWallet('demo'); }} 
+                      disabled={isConnecting} 
+                      variant="outline"
+                      className="w-full"
+                    >
+                      Demo Mode
+                    </Button>
+                    <Button 
+                      onClick={() => { connectWallet('web3'); }} 
                       disabled={isConnecting} 
                       className="w-full"
                     >

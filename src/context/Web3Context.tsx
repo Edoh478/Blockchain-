@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { ethers } from 'ethers';
 import { generateHash, shortenAddress } from '../lib/utils';
+import { BlockCredsABI } from '../contracts/BlockCredsABI';
 
 declare global {
   interface Window {
@@ -124,7 +125,8 @@ interface Web3ContextType {
   account: string | null;
   isConnecting: boolean;
   error: string | null;
-  connectWallet: () => Promise<void>;
+  isDemoMode: boolean;
+  connectWallet: (mode?: 'demo' | 'web3') => Promise<void>;
   disconnectWallet: () => void;
   
   // Mock Blockchain State
@@ -207,6 +209,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [isDemoAdmin, setIsDemoAdmin] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -553,22 +556,25 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   };
 
   // --- Wallet Connection ---
-  const connectWallet = async () => {
+  const connectWallet = async (mode: 'demo' | 'web3' = 'web3') => {
     setIsConnecting(true);
     setError(null);
     try {
-      if (typeof window.ethereum !== 'undefined') {
+      if (mode === 'web3' && typeof window.ethereum !== 'undefined') {
         const provider = new ethers.BrowserProvider(window.ethereum);
         const accounts = await provider.send("eth_requestAccounts", []);
         if (accounts.length > 0) {
           setAccount(accounts[0].toLowerCase());
+          setIsDemoMode(false);
         }
       } else {
-        // Fallback for environments without MetaMask (like this preview)
-        // We simulate a connection
+        // Fallback or explicit demo mode
         const mockAccount = "0x" + Array.from({length: 40}, () => Math.floor(Math.random() * 16).toString(16)).join('');
         setAccount(mockAccount.toLowerCase());
-        console.warn("MetaMask not detected. Using a mock account for demonstration.");
+        setIsDemoMode(true);
+        if (mode === 'web3') {
+          console.warn("MetaMask not detected. Using a demo account as fallback.");
+        }
       }
     } catch (err: any) {
       setError(err.message || "Failed to connect wallet");
@@ -579,6 +585,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const disconnectWallet = () => {
     setAccount(null);
+    setIsDemoMode(false);
   };
 
   // Listen for account changes if MetaMask is present
@@ -639,6 +646,15 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   // --- Mock Smart Contract Methods ---
   
+  const getContract = async () => {
+    const address = localStorage.getItem('blockcreds_contract_address');
+    if (!address) throw new Error("Smart Contract address not set. Please set it in Settings.");
+    if (!window.ethereum) throw new Error("MetaMask not detected.");
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    return new ethers.Contract(address, BlockCredsABI, signer);
+  };
+
   const registerIssuer = async (address: string, data: {
     name: string;
     website: string;
@@ -688,7 +704,15 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     if (platformSettings.maintenanceMode) throw new Error("Student registration is currently disabled.");
     
     if (!account) throw new Error("Wallet not connected");
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
+
+    if (!isDemoMode) {
+      const contract = await getContract();
+      const tx = await contract.registerStudent(data.name, data.email);
+      await tx.wait();
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
+    }
+
     setRegisteredStudents(prev => ({
       ...prev,
       [account.toLowerCase()]: {
@@ -804,10 +828,19 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     const employer = registeredEmployers[account.toLowerCase()];
     if (!employer || !employer.verified) throw new Error("Only verified employers can post jobs.");
 
-    await new Promise(resolve => setTimeout(resolve, 800));
+    const jobId = `job-${Date.now()}`;
+
+    if (!isDemoMode) {
+      const contract = await getContract();
+      const tx = await contract.postJob(jobId, data.title, data.description);
+      await tx.wait();
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 800));
+    }
+
     const newJob: EmployerJob = {
       ...data,
-      id: `job-${Date.now()}`,
+      id: jobId,
       employerAddress: account.toLowerCase(),
       postedAt: Date.now(),
       status: 'open'
@@ -1357,11 +1390,16 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
     // 1. "Upload" to IPFS
     const ipfsHash = await uploadToIPFS(data);
-
-    // 2. "Mint" on Blockchain (Simulate tx time)
-    await new Promise(resolve => setTimeout(resolve, 1500)); 
-
     const credentialHash = generateHash({ studentAddress: normalizedStudentAddress, issuerAddress: account, ipfsHash });
+
+    // 2. "Mint" on Blockchain
+    if (!isDemoMode) {
+      const contract = await getContract();
+      const tx = await contract.issueCredential(normalizedStudentAddress, credentialHash, ipfsHash);
+      await tx.wait();
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate tx time
+    }
     
     const newCredential: IssuedCredential = {
       hash: credentialHash,
@@ -1599,6 +1637,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       account,
       isConnecting,
       error,
+      isDemoMode,
       connectWallet,
       disconnectWallet,
       registeredIssuers,
