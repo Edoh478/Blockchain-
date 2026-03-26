@@ -668,7 +668,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   
   const getContract = async () => {
     const address = localStorage.getItem('blockcreds_contract_address');
-    if (!address) throw new Error("Smart Contract address not set. Please set it in Settings.");
+    if (!address) throw new Error("Smart Contract address not set. Please deploy the contract to your network and set its address in the Settings page.");
     if (!window.ethereum) throw new Error("MetaMask not detected.");
     const provider = new ethers.BrowserProvider(window.ethereum);
     const signer = await provider.getSigner();

@@ -19,6 +19,7 @@ import {
   GraduationCap, FileText, ScrollText, Award, ShieldCheck, Menu,
   Shield, Key, Lock, User, UserCheck, Clock, Database, Save, Trash2, History, Activity, Pencil, X, Bell, Megaphone, ShieldAlert, HelpCircle, Send, MessageSquare, Mail, Loader2, Upload, UploadCloud, ExternalLink, Copy
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 import Papa from 'papaparse';
@@ -323,8 +324,10 @@ export function IssuerDashboard() {
     try {
       await registerIssuer(walletAddress, registrationData);
       setIsReapplying(false);
+      toast.success("Successfully registered!");
     } catch (err: any) {
       setError(err.message);
+      toast.error(err.message || "Failed to register issuer");
     } finally {
       setIsRegistering(false);
     }

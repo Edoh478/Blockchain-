@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
+import { toast } from 'sonner';
 import { useWeb3, IssuedCredential, StudentProfile } from '../context/Web3Context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '../components/ui/card';
 import { Button } from '../components/ui/button';
@@ -64,8 +65,10 @@ export function StudentDashboard() {
     setIsRegistering(true);
     try {
       await registerStudent(studentData);
-    } catch (err) {
+      toast.success("Successfully registered!");
+    } catch (err: any) {
       console.error(err);
+      toast.error(err.message || "Failed to register student");
     } finally {
       setIsRegistering(false);
     }

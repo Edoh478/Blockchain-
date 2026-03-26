@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useWeb3 } from '../context/Web3Context';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 import { shortenAddress } from '../lib/utils';
 
 const EmployerDashboard: React.FC = () => {
@@ -79,8 +80,10 @@ const EmployerDashboard: React.FC = () => {
     setIsRegistering(true);
     try {
       await registerEmployer(data);
-    } catch (err) {
+      toast.success("Successfully registered!");
+    } catch (err: any) {
       console.error(err);
+      toast.error(err.message || "Failed to register employer");
     } finally {
       setIsRegistering(false);
     }
