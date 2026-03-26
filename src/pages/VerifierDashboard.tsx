@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { ShieldCheck, Search, CheckCircle2, XCircle, AlertTriangle, FileText, Building2, User, Calendar, GraduationCap, ScanLine, Fingerprint, Clock, ExternalLink, ChevronRight, UploadCloud, Upload, Loader2, Activity, Database } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
+import { toast } from 'sonner';
 import { Link, useSearchParams } from 'react-router-dom';
 import Papa from 'papaparse';
 
@@ -44,8 +45,15 @@ export function VerifierDashboard() {
       
       setRecentVerifications(newRecent);
       localStorage.setItem('recentVerifications', JSON.stringify(newRecent));
+      
+      if (res.isValid) {
+        toast.success("Credential verified successfully!");
+      } else {
+        toast.error("Invalid credential hash.");
+      }
     } catch (err: any) {
       setResult({ isValid: false, error: err.message });
+      toast.error(err.message || "Verification failed");
       
       const newRecent = [
         { hash: hashToVerify, isValid: false, timestamp: Date.now() },
@@ -83,6 +91,7 @@ export function VerifierDashboard() {
     setBatchResults([]);
     
     const results = [];
+    let successCount = 0;
     for (let i = 0; i < batchData.length; i++) {
       const row = batchData[i];
       const hash = row.hash || row.credentialHash || row.code;
@@ -94,6 +103,7 @@ export function VerifierDashboard() {
       
       try {
         const res = await verifyCredential(hash);
+        if (res.isValid) successCount++;
         results.push({ hash, isValid: res.isValid, name: res.data?.studentName, error: res.isValid ? undefined : 'Invalid credential' });
       } catch (err: any) {
         results.push({ hash, isValid: false, error: err.message });
@@ -102,6 +112,12 @@ export function VerifierDashboard() {
     
     setBatchResults(results);
     setIsBatchVerifying(false);
+    
+    if (successCount === batchData.length) {
+      toast.success(`All ${batchData.length} credentials verified!`);
+    } else {
+      toast.info(`Batch verification complete. ${successCount}/${batchData.length} valid.`);
+    }
   };
 
   useEffect(() => {

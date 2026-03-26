@@ -12,6 +12,7 @@ import {
   ChevronRight, ArrowLeft, Globe, MapPin, Mail, Code2, Cpu, Loader2, MessageSquare, Send, Copy, Clock
 } from 'lucide-react';
 import { ethers } from 'ethers';
+import { toast } from 'sonner';
 import { shortenAddress } from '../lib/utils';
 
 type TabType = 'approvals' | 'employer_approvals' | 'manage' | 'audit' | 'progress' | 'settings' | 'explorer' | 'contract' | 'fraud' | 'broadcast' | 'migration' | 'support';
@@ -254,8 +255,10 @@ export function AdminDashboard() {
     try {
       await transferOwnership(newAdminAddress);
       setNewAdminAddress('');
-    } catch (err) {
+      toast.success("Ownership transferred successfully!");
+    } catch (err: any) {
       console.error(err);
+      toast.error(err.message || "Failed to transfer ownership");
     } finally {
       setIsTransferring(false);
     }
@@ -269,8 +272,10 @@ export function AdminDashboard() {
         verificationFee,
         royalty
       });
-    } catch (err) {
+      toast.success("Platform settings updated!");
+    } catch (err: any) {
       console.error(err);
+      toast.error(err.message || "Failed to update platform settings");
     } finally {
       setIsUpdatingParams(false);
     }
@@ -283,8 +288,10 @@ export function AdminDashboard() {
       await migrateUniversityData(sourceIssuer, destIssuer);
       setSourceIssuer('');
       setDestIssuer('');
-    } catch (err) {
+      toast.success("Data migration completed!");
+    } catch (err: any) {
       console.error(err);
+      toast.error(err.message || "Failed to migrate data");
     } finally {
       setIsMigrating(false);
     }

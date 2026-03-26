@@ -668,8 +668,12 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   
   const getContract = async () => {
     const address = localStorage.getItem('blockcreds_contract_address');
-    if (!address) throw new Error("Smart Contract address not set. Please deploy the contract to your network and set its address in the Settings page.");
-    if (!window.ethereum) throw new Error("MetaMask not detected.");
+    if (!address) {
+      const error = new Error("Smart Contract address not set. To use real Blockchain features, you must deploy the BlockCreds contract and set its address in the Settings page.");
+      (error as any).code = 'CONTRACT_NOT_SET';
+      throw error;
+    }
+    if (!window.ethereum) throw new Error("MetaMask not detected. Please install MetaMask to use Web3 features.");
     const provider = new ethers.BrowserProvider(window.ethereum);
     const signer = await provider.getSigner();
     return new ethers.Contract(address, BlockCredsABI, signer);
@@ -687,7 +691,14 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     if (platformSettings.isPaused) throw new Error("Platform is currently paused for security maintenance.");
     if (platformSettings.maintenanceMode || !platformSettings.publicRegistration) throw new Error("Institution registration is currently disabled.");
     
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
+    if (!isDemoMode) {
+      const contract = await getContract();
+      const tx = await contract.registerIssuer(data.name);
+      await tx.wait();
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
+    }
+
     setRegisteredIssuers(prev => ({
       ...prev,
       [address.toLowerCase()]: { ...data, status: 'pending' }

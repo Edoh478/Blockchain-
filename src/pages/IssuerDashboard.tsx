@@ -33,8 +33,12 @@ export function IssuerDashboard() {
     account, registeredIssuers, registerIssuer, issueCredential, 
     revokeCredential, credentials, ipfsStorage, registeredStudents, 
     auditLogs, verifyStudentAtUniversity, broadcasts, platformSettings,
-    supportMessages, sendSupportMessage, applyForCredentialType, updateIssuer
+    supportMessages, sendSupportMessage, applyForCredentialType, updateIssuer,
+    isDemoMode
   } = useWeb3();
+
+  const contractAddress = localStorage.getItem('blockcreds_contract_address');
+  const isWeb3MissingContract = !isDemoMode && !contractAddress;
   
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
   const [isRegistering, setIsRegistering] = useState(false);
@@ -391,6 +395,15 @@ export function IssuerDashboard() {
   if (!issuerData || isReapplying) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto mt-12 mb-20">
+        {isWeb3MissingContract && (
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center space-x-3">
+            <ShieldAlert className="w-6 h-6 text-amber-600" />
+            <div className="flex-1">
+              <p className="text-sm font-bold text-amber-900">CONTRACT ADDRESS NOT SET</p>
+              <p className="text-xs text-amber-700">You are connected to a real wallet, but the smart contract address is missing. Please set it in the <a href="/settings" className="underline font-bold">Settings</a> page to register.</p>
+            </div>
+          </div>
+        )}
         <Card className="shadow-xl border-slate-200">
           <CardHeader className="bg-slate-50/50 border-b border-slate-100">
             <CardTitle className="text-2xl">{isReapplying ? 'Re-apply for Approval' : 'Register Institution'}</CardTitle>
@@ -506,6 +519,15 @@ export function IssuerDashboard() {
   if (status === 'pending') {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto mt-12 mb-20">
+        {isWeb3MissingContract && (
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center space-x-3">
+            <ShieldAlert className="w-6 h-6 text-amber-600" />
+            <div className="flex-1">
+              <p className="text-sm font-bold text-amber-900">CONTRACT ADDRESS NOT SET</p>
+              <p className="text-xs text-amber-700">You are connected to a real wallet, but the smart contract address is missing. Please set it in the <a href="/settings" className="underline font-bold">Settings</a> page to register.</p>
+            </div>
+          </div>
+        )}
         <Card className="shadow-xl border-slate-200">
           <CardHeader className="bg-amber-50/50 border-b border-amber-100">
             <CardTitle className="flex items-center text-amber-600 text-2xl">
@@ -696,6 +718,15 @@ export function IssuerDashboard() {
   if (status === 'suspended') {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-md mx-auto mt-12">
+        {isWeb3MissingContract && (
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center space-x-3">
+            <ShieldAlert className="w-6 h-6 text-amber-600" />
+            <div className="flex-1">
+              <p className="text-sm font-bold text-amber-900">CONTRACT ADDRESS NOT SET</p>
+              <p className="text-xs text-amber-700">You are connected to a real wallet, but the smart contract address is missing. Please set it in the <a href="/settings" className="underline font-bold">Settings</a> page to register.</p>
+            </div>
+          </div>
+        )}
         <Card className="border-red-200 shadow-xl">
           <CardHeader className="bg-red-50/50 border-b border-red-100">
             <CardTitle className="flex items-center text-red-600">
@@ -909,6 +940,18 @@ export function IssuerDashboard() {
             <div>
               <p className="text-sm font-bold text-red-900">PLATFORM PAUSED</p>
               <p className="text-xs text-red-700">The platform is currently undergoing security maintenance. All transactions are temporarily disabled.</p>
+            </div>
+          </div>
+        )}
+
+        {isWeb3MissingContract && (
+          <div className="mb-6 p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center space-x-3">
+            <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
+              <ShieldAlert className="w-6 h-6 text-amber-600" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-bold text-amber-900">CONTRACT ADDRESS NOT SET</p>
+              <p className="text-xs text-amber-700">You are connected to a real wallet, but the smart contract address is missing. Please set it in the <a href="/settings" className="underline font-bold">Settings</a> page to issue credentials.</p>
             </div>
           </div>
         )}
