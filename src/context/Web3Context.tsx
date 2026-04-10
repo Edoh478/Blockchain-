@@ -39,9 +39,11 @@ export interface IssuedCredential {
 }
 
 export interface StudentProfile {
+  address?: string; // Wallet address
   name: string;
   email: string;
   studentId?: string;
+  slug?: string; // Custom username/slug
   bio?: string;
   avatarUrl?: string;
   registeredUniversities?: string[]; // Addresses of universities the student is registered with
@@ -1379,7 +1381,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
     // Sync to SQL
     try {
-      await fetch('/api/student-profiles/update', {
+      const response = await fetch('/api/student-profiles/update', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1387,8 +1389,15 @@ export function Web3Provider({ children }: { children: ReactNode }) {
           ...data
         })
       });
-    } catch (err) {
+      
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.error || "Failed to update profile");
+      }
+    } catch (err: any) {
       console.error("Failed to sync student update to SQL:", err);
+      toast.error(err.message || "Failed to sync profile update");
+      throw err;
     }
 
     addAuditLog({

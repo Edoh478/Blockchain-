@@ -40,7 +40,7 @@ export default function App() {
           </Route>
           {/* Public route without layout sidebar */}
           <Route path="/credential/:hash" element={<PublicCredential />} />
-          <Route path="/portfolio/:studentAddress" element={<PublicPortfolio />} />
+          <Route path="/portfolio/:identifier" element={<PublicPortfolio />} />
         </Routes>
       </BrowserRouter>
     </Web3Provider>

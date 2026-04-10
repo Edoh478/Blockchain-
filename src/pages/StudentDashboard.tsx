@@ -18,6 +18,8 @@ export function StudentDashboard() {
   const [previewCred, setPreviewCred] = useState<IssuedCredential | null>(null);
   const [copied, setCopied] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const { updateStudent } = useWeb3();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'timeline'>('grid');
@@ -27,6 +29,7 @@ export function StudentDashboard() {
     name: '',
     email: '',
     studentId: '',
+    slug: '',
     bio: '',
     avatarUrl: '',
     registeredUniversities: []
@@ -71,6 +74,37 @@ export function StudentDashboard() {
       toast.error(err.message || "Failed to register student");
     } finally {
       setIsRegistering(false);
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!account) return;
+    setIsRegistering(true);
+    try {
+      await updateStudent(account, studentData);
+      toast.success("Profile updated!");
+      setIsEditingProfile(false);
+    } catch (err: any) {
+      console.error(err);
+      // Error toast is handled in Web3Context
+    } finally {
+      setIsRegistering(false);
+    }
+  };
+
+  const openEditModal = () => {
+    if (profile) {
+      setStudentData({
+        name: profile.name,
+        email: profile.email,
+        studentId: profile.studentId || '',
+        slug: profile.slug || '',
+        bio: profile.bio || '',
+        avatarUrl: profile.avatarUrl || '',
+        registeredUniversities: profile.registeredUniversities || []
+      });
+      setIsEditingProfile(true);
     }
   };
 
@@ -141,15 +175,31 @@ export function StudentDashboard() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-bold text-slate-700 flex items-center">
-                      <FileText className="w-4 h-4 mr-2 text-slate-400" /> Profile Picture URL (Optional)
+                      <Share2 className="w-4 h-4 mr-2 text-slate-400" /> Custom Username (Slug)
                     </label>
-                    <Input 
-                      placeholder="https://example.com/avatar.jpg" 
-                      value={studentData.avatarUrl}
-                      onChange={e => setStudentData({...studentData, avatarUrl: e.target.value})}
-                      className="bg-slate-50 border-slate-200 focus:bg-white transition-all"
-                    />
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-mono">@</span>
+                      <Input 
+                        placeholder="john-doe" 
+                        value={studentData.slug}
+                        onChange={e => setStudentData({...studentData, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')})}
+                        className="bg-slate-50 border-slate-200 focus:bg-white transition-all pl-7 font-mono text-sm"
+                      />
+                    </div>
+                    <p className="text-[10px] text-slate-400">This will be used for your private portfolio link: /portfolio/your-username</p>
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-slate-700 flex items-center">
+                    <FileText className="w-4 h-4 mr-2 text-slate-400" /> Profile Picture URL (Optional)
+                  </label>
+                  <Input 
+                    placeholder="https://example.com/avatar.jpg" 
+                    value={studentData.avatarUrl}
+                    onChange={e => setStudentData({...studentData, avatarUrl: e.target.value})}
+                    className="bg-slate-50 border-slate-200 focus:bg-white transition-all"
+                  />
                 </div>
 
                 <div className="space-y-2">
@@ -293,6 +343,9 @@ export function StudentDashboard() {
                 <span className="text-[10px] font-bold text-slate-500 tracking-widest uppercase">{shortenAddress(account)}</span>
               </div>
               <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">{profile.name}</h1>
+              {profile.slug && (
+                <p className="text-indigo-600 font-mono text-sm font-bold">@{profile.slug}</p>
+              )}
               <div className="flex items-center space-x-2 mt-1">
                 <Badge variant="success" className="bg-emerald-50 text-emerald-700 border-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
                   <CheckCircle2 className="w-3 h-3 mr-1" /> Verified Identity
@@ -319,11 +372,11 @@ export function StudentDashboard() {
           
           <div className="flex items-center space-x-4">
             <div className="flex space-x-2">
-              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => handleCopy(`${window.location.origin}/portfolio/${account}`)}>
+              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => handleCopy(`${window.location.origin}/portfolio/${profile.slug || account}`)}>
                 {copied ? <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600" /> : <Copy className="w-4 h-4 mr-2 text-slate-600" />}
                 {copied ? 'Copied Link' : 'Copy Link'}
               </Button>
-              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => window.open(`/portfolio/${account}`, '_blank')}>
+              <Button variant="outline" className="rounded-xl border-slate-200 shadow-sm bg-white" onClick={() => window.open(`/portfolio/${profile.slug || account}`, '_blank')}>
                 <ExternalLink className="w-4 h-4 mr-2 text-indigo-600" /> View Portfolio
               </Button>
             </div>
@@ -361,7 +414,7 @@ export function StudentDashboard() {
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 ml-1">Your Unique Link</p>
                   <div className="bg-slate-50 px-3 py-2 rounded-lg border border-slate-100 flex items-center">
                     <code className="text-xs text-indigo-600 truncate flex-1 font-mono">
-                      {`${window.location.origin}/portfolio/${account}`}
+                      {`${window.location.origin}/portfolio/${profile.slug || account}`}
                     </code>
                   </div>
                 </div>
@@ -371,7 +424,7 @@ export function StudentDashboard() {
                     size="sm" 
                     className="flex-1 sm:flex-none rounded-xl border-slate-200 shadow-sm bg-white hover:bg-indigo-50 hover:text-indigo-600" 
                     onClick={() => {
-                      navigator.clipboard.writeText(`${window.location.origin}/portfolio/${account}`);
+                      navigator.clipboard.writeText(`${window.location.origin}/portfolio/${profile.slug || account}`);
                       alert('Portfolio link copied!');
                     }}
                   >
@@ -380,7 +433,7 @@ export function StudentDashboard() {
                   <Button 
                     size="sm" 
                     className="flex-1 sm:flex-none rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-100" 
-                    onClick={() => window.open(`/portfolio/${account}`, '_blank')}
+                    onClick={() => window.open(`/portfolio/${profile.slug || account}`, '_blank')}
                   >
                     <ExternalLink className="w-4 h-4 mr-2" /> View
                   </Button>
@@ -477,8 +530,11 @@ export function StudentDashboard() {
                     Your academic records are private by default. Only you can choose who to share them with by providing your unique verification link.
                   </p>
                 </div>
-                <Button className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold border-none">
-                  Privacy Settings
+                <Button 
+                  className="w-full bg-white text-indigo-600 hover:bg-indigo-50 font-bold border-none"
+                  onClick={openEditModal}
+                >
+                  Edit Profile Settings
                 </Button>
               </CardContent>
             </Card>
@@ -742,6 +798,95 @@ export function StudentDashboard() {
       </div>
     </div>
   </motion.div>
+
+      {/* Edit Profile Modal */}
+      <AnimatePresence>
+        {isEditingProfile && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              onClick={() => setIsEditingProfile(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden"
+            >
+              <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                <h3 className="text-xl font-bold text-slate-900">Edit Profile</h3>
+                <Button variant="ghost" size="icon" onClick={() => setIsEditingProfile(false)}>
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+              <form onSubmit={handleUpdateProfile} className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700">Full Name</label>
+                    <Input 
+                      required
+                      value={studentData.name}
+                      onChange={e => setStudentData({...studentData, name: e.target.value})}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700">Email Address</label>
+                    <Input 
+                      required
+                      type="email"
+                      value={studentData.email}
+                      onChange={e => setStudentData({...studentData, email: e.target.value})}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700">Custom Username (Slug)</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-mono">@</span>
+                      <Input 
+                        placeholder="john-doe" 
+                        value={studentData.slug}
+                        onChange={e => setStudentData({...studentData, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')})}
+                        className="pl-7 font-mono text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-bold text-slate-700">Avatar URL</label>
+                    <Input 
+                      value={studentData.avatarUrl}
+                      onChange={e => setStudentData({...studentData, avatarUrl: e.target.value})}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-slate-700">Bio</label>
+                  <Textarea 
+                    value={studentData.bio}
+                    onChange={e => setStudentData({...studentData, bio: e.target.value})}
+                    className="min-h-[100px]"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-4">
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => setIsEditingProfile(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="flex-1 bg-indigo-600 hover:bg-indigo-700" disabled={isRegistering}>
+                    {isRegistering ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
+                  </Button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Preview Modal */}
       <AnimatePresence>

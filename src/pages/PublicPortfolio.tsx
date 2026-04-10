@@ -10,34 +10,64 @@ import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
 export function PublicPortfolio() {
-  const { studentAddress } = useParams<{ studentAddress: string }>();
+  const { identifier } = useParams<{ identifier: string }>();
   const { getStudentCredentials, verifyCredential, isInitialDataLoaded, registeredStudents } = useWeb3();
   const [credentials, setCredentials] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentProfile, setStudentProfile] = useState<any>(null);
+  const [resolvedAddress, setResolvedAddress] = useState<string | null>(null);
   const lastFetchedAddressRef = useRef<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
     
     const fetchPortfolio = async () => {
-      if (!studentAddress || !isInitialDataLoaded) return;
+      if (!identifier || !isInitialDataLoaded) return;
       
-      // Strictly prevent redundant fetches for the same address
-      if (lastFetchedAddressRef.current === studentAddress.toLowerCase()) {
-        return;
-      }
-
       setIsLoading(true);
       setError('');
       try {
+        let studentAddress = identifier;
+        let profile = null;
+
+        // Check if identifier is a wallet address (starts with 0x and is 42 chars)
+        const isAddress = identifier.startsWith('0x') && identifier.length === 42;
+
+        if (!isAddress) {
+          // It's likely a slug, try to fetch profile by slug
+          try {
+            const slugRes = await fetch(`/api/student-profiles/by-slug/${identifier}`);
+            if (slugRes.ok) {
+              profile = await slugRes.json();
+              studentAddress = profile.address;
+            } else {
+              throw new Error("Portfolio not found");
+            }
+          } catch (e: any) {
+            console.error("Failed to fetch profile by slug:", e);
+            if (isMounted) setError(e.message || "Portfolio not found");
+            setIsLoading(false);
+            return;
+          }
+        }
+
+        // Strictly prevent redundant fetches for the same address
+        if (lastFetchedAddressRef.current === studentAddress.toLowerCase()) {
+          setIsLoading(false);
+          return;
+        }
+
         lastFetchedAddressRef.current = studentAddress.toLowerCase();
-        console.log("Fetching portfolio for:", studentAddress);
+        setResolvedAddress(studentAddress);
+        console.log("Fetching portfolio for address:", studentAddress);
         
-        // Try to get student profile first
-        const profile = registeredStudents[studentAddress.toLowerCase()];
+        // Try to get student profile from context if not already fetched by slug
+        if (!profile) {
+          profile = registeredStudents[studentAddress.toLowerCase()];
+        }
+
         if (profile && isMounted) {
           setStudentProfile(profile);
           setStudentName(profile.name);
@@ -92,7 +122,7 @@ export function PublicPortfolio() {
     return () => {
       isMounted = false;
     };
-  }, [studentAddress, getStudentCredentials, verifyCredential, isInitialDataLoaded]);
+  }, [identifier, getStudentCredentials, verifyCredential, isInitialDataLoaded]);
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -149,7 +179,7 @@ export function PublicPortfolio() {
                 <h1 className="text-4xl font-bold text-slate-900 mb-2">{studentName || 'Student Portfolio'}</h1>
                 <div className="flex items-center text-slate-500 font-mono text-sm">
                   <User className="w-4 h-4 mr-2" />
-                  {shortenAddress(studentAddress!)}
+                  {shortenAddress(resolvedAddress || '')}
                 </div>
               </div>
             </div>

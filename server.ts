@@ -205,6 +205,7 @@ async function startServer() {
       name TEXT NOT NULL,
       email TEXT NOT NULL,
       studentId TEXT,
+      slug TEXT UNIQUE,
       bio TEXT,
       avatarUrl TEXT,
       skills TEXT, -- JSON string
@@ -213,6 +214,14 @@ async function startServer() {
       timestamp INTEGER NOT NULL
     )
   `);
+
+  // Migration: Add slug column if it doesn't exist
+  try {
+    db.exec("ALTER TABLE student_profiles ADD COLUMN slug TEXT");
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_student_profiles_slug ON student_profiles(slug)");
+  } catch (e) {
+    // Column might already exist
+  }
 
   // Create Employers Table
   db.exec(`
@@ -625,17 +634,35 @@ async function startServer() {
     }
   });
 
+  app.get("/api/student-profiles/by-slug/:slug", (req, res) => {
+    const { slug } = req.params;
+    try {
+      const profile = db.prepare("SELECT * FROM student_profiles WHERE slug = ?").get(slug) as any;
+      if (!profile) return res.status(404).json({ error: "Profile not found" });
+      
+      res.json({
+        ...profile,
+        skills: JSON.parse(profile.skills || "[]"),
+        registeredUniversities: JSON.parse(profile.registeredUniversities || "[]"),
+        verifiedByUniversities: JSON.parse(profile.verifiedByUniversities || "{}")
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
   app.post("/api/student-profiles", (req, res) => {
-    const { address, name, email, studentId, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp } = req.body;
+    const { address, name, email, studentId, slug, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp } = req.body;
     try {
       db.prepare(`
-        INSERT OR REPLACE INTO student_profiles (address, name, email, studentId, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT OR REPLACE INTO student_profiles (address, name, email, studentId, slug, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         address.toLowerCase(), 
         name, 
         email, 
         studentId, 
+        slug || null,
         bio, 
         avatarUrl, 
         JSON.stringify(skills || []), 
@@ -644,7 +671,10 @@ async function startServer() {
         timestamp
       );
       res.json({ success: true });
-    } catch (error) {
+    } catch (error: any) {
+      if (error.message.includes('UNIQUE constraint failed: student_profiles.slug')) {
+        return res.status(400).json({ error: "This username is already taken." });
+      }
       res.status(500).json({ error: "Database error" });
     }
   });
@@ -771,8 +801,11 @@ async function startServer() {
       }
       
       res.json({ success: true });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to update student profile:", error);
+      if (error.message.includes('UNIQUE constraint failed: student_profiles.slug')) {
+        return res.status(400).json({ error: "This username is already taken." });
+      }
       res.status(500).json({ error: "Database error" });
     }
   });
