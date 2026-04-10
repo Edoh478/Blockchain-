@@ -202,6 +202,7 @@ interface Web3ContextType {
   setDemoAdmin: (val: boolean) => void;
   isDarkMode: boolean;
   toggleDarkMode: () => void;
+  isInitialDataLoaded: boolean;
 }
 
 const Web3Context = createContext<Web3ContextType | undefined>(undefined);
@@ -212,6 +213,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isDemoAdmin, setIsDemoAdmin] = useState(false);
+  const [isInitialDataLoaded, setIsInitialDataLoaded] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('theme') === 'dark' || 
@@ -311,8 +313,10 @@ export function Web3Provider({ children }: { children: ReactNode }) {
             setPlatformSettings(JSON.parse(config.value));
           }
         }
+        setIsInitialDataLoaded(true);
       } catch (err) {
         console.error("Failed to fetch initial data from SQL:", err);
+        setIsInitialDataLoaded(true);
       }
     };
 
@@ -1728,6 +1732,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       },
       isDarkMode,
       toggleDarkMode,
+      isInitialDataLoaded,
       registeredEmployers,
       registerEmployer,
       verificationHistory,

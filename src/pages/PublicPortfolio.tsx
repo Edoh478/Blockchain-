@@ -11,19 +11,41 @@ import { CertificateUI } from '../components/CertificateUI';
 
 export function PublicPortfolio() {
   const { studentAddress } = useParams<{ studentAddress: string }>();
-  const { getStudentCredentials, verifyCredential } = useWeb3();
+  const { getStudentCredentials, verifyCredential, isInitialDataLoaded, registeredStudents } = useWeb3();
   const [credentials, setCredentials] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [studentName, setStudentName] = useState('');
+  const [studentProfile, setStudentProfile] = useState<any>(null);
 
   useEffect(() => {
     const fetchPortfolio = async () => {
-      if (!studentAddress) return;
+      if (!studentAddress || !isInitialDataLoaded) return;
+      
       setIsLoading(true);
       setError('');
       try {
         console.log("Fetching portfolio for:", studentAddress);
+        
+        // Try to get student profile first
+        const profile = registeredStudents[studentAddress.toLowerCase()];
+        if (profile) {
+          setStudentProfile(profile);
+          setStudentName(profile.name);
+        } else {
+          // Try fetching profile from API if not in context
+          try {
+            const profileRes = await fetch(`/api/students/profile/${studentAddress}`);
+            if (profileRes.ok) {
+              const data = await profileRes.json();
+              setStudentProfile(data);
+              setStudentName(data.name);
+            }
+          } catch (e) {
+            console.error("Failed to fetch student profile:", e);
+          }
+        }
+
         const creds = await getStudentCredentials(studentAddress);
         console.log("Found credentials:", creds.length);
         
@@ -43,7 +65,7 @@ export function PublicPortfolio() {
         const validCreds = verifiedCreds.filter(c => c && c.isValid);
         setCredentials(validCreds);
         
-        if (validCreds.length > 0) {
+        if (validCreds.length > 0 && !studentName) {
           setStudentName(validCreds[0].data.studentName);
         }
       } catch (err: any) {
@@ -54,25 +76,27 @@ export function PublicPortfolio() {
     };
 
     fetchPortfolio();
-  }, [studentAddress, getStudentCredentials, verifyCredential]);
+  }, [studentAddress, getStudentCredentials, verifyCredential, isInitialDataLoaded, registeredStudents]);
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
     alert('Portfolio link copied to clipboard!');
   };
 
-  if (isLoading) {
+  if (isLoading || !isInitialDataLoaded) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600 font-medium">Loading Portfolio...</p>
+          <p className="text-slate-600 font-medium">
+            {!isInitialDataLoaded ? "Initializing Platform..." : "Loading Portfolio..."}
+          </p>
         </div>
       </div>
     );
   }
 
-  if (error || credentials.length === 0) {
+  if (error || (credentials.length === 0 && !studentProfile)) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <Card className="max-w-md w-full text-center p-8">
@@ -106,7 +130,7 @@ export function PublicPortfolio() {
                 <span className="text-4xl font-bold">{studentName.charAt(0)}</span>
               </div>
               <div>
-                <h1 className="text-4xl font-bold text-slate-900 mb-2">{studentName}</h1>
+                <h1 className="text-4xl font-bold text-slate-900 mb-2">{studentName || 'Student Portfolio'}</h1>
                 <div className="flex items-center text-slate-500 font-mono text-sm">
                   <User className="w-4 h-4 mr-2" />
                   {shortenAddress(studentAddress!)}
@@ -129,62 +153,74 @@ export function PublicPortfolio() {
 
       {/* Credentials Grid */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {credentials.map((cred, index) => (
-            <motion.div
-              key={cred.hash}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-            >
-              <Card className="h-full flex flex-col hover:shadow-xl transition-shadow duration-300 border-slate-200/60 overflow-hidden group">
-                <div className="h-2 bg-gradient-to-r from-indigo-500 to-violet-500"></div>
-                <CardHeader className="pb-4">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
-                      <Award className="w-6 h-6" />
+        {credentials.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {credentials.map((cred, index) => (
+              <motion.div
+                key={cred.hash}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Card className="h-full flex flex-col hover:shadow-xl transition-shadow duration-300 border-slate-200/60 overflow-hidden group">
+                  <div className="h-2 bg-gradient-to-r from-indigo-500 to-violet-500"></div>
+                  <CardHeader className="pb-4">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <Award className="w-6 h-6" />
+                      </div>
+                      <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200">
+                        {cred.data.type}
+                      </Badge>
                     </div>
-                    <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200">
-                      {cred.data.type}
-                    </Badge>
-                  </div>
-                  <CardTitle className="text-xl leading-tight group-hover:text-indigo-600 transition-colors">
-                    {cred.data.title}
-                  </CardTitle>
-                  <CardDescription className="line-clamp-2 mt-2">
-                    {cred.data.description}
-                  </CardDescription>
-                </CardHeader>
-                
-                <CardContent className="flex-grow space-y-4">
-                  <div className="flex items-center text-sm text-slate-600">
-                    <Building2 className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
-                    <span className="truncate">{cred.details.issuerName}</span>
-                  </div>
-                  <div className="flex items-center text-sm text-slate-600">
-                    <Calendar className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
-                    {new Date(cred.details.timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
-                  </div>
+                    <CardTitle className="text-xl leading-tight group-hover:text-indigo-600 transition-colors">
+                      {cred.data.title}
+                    </CardTitle>
+                    <CardDescription className="line-clamp-2 mt-2">
+                      {cred.data.description}
+                    </CardDescription>
+                  </CardHeader>
                   
-                  {cred.data.major && (
+                  <CardContent className="flex-grow space-y-4">
                     <div className="flex items-center text-sm text-slate-600">
-                      <GraduationCap className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
-                      <span className="truncate">{cred.data.major}</span>
+                      <Building2 className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
+                      <span className="truncate">{cred.details.issuerName}</span>
                     </div>
-                  )}
-                </CardContent>
-                
-                <CardFooter className="pt-4 border-t border-slate-100 bg-slate-50/50">
-                  <Link to={`/credential/${cred.hash}`} className="w-full">
-                    <Button variant="outline" className="w-full bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 transition-colors">
-                      View Credential <ExternalLink className="w-4 h-4 ml-2" />
-                    </Button>
-                  </Link>
-                </CardFooter>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
+                    <div className="flex items-center text-sm text-slate-600">
+                      <Calendar className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
+                      {new Date(cred.details.timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
+                    </div>
+                    
+                    {cred.data.major && (
+                      <div className="flex items-center text-sm text-slate-600">
+                        <GraduationCap className="w-4 h-4 mr-2 text-slate-400 shrink-0" />
+                        <span className="truncate">{cred.data.major}</span>
+                      </div>
+                    )}
+                  </CardContent>
+                  
+                  <CardFooter className="pt-4 border-t border-slate-100 bg-slate-50/50">
+                    <Link to={`/credential/${cred.hash}`} className="w-full">
+                      <Button variant="outline" className="w-full bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 transition-colors">
+                        View Credential <ExternalLink className="w-4 h-4 ml-2" />
+                      </Button>
+                    </Link>
+                  </CardFooter>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-12 text-center border-dashed border-2 border-slate-200 bg-white/50">
+            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Award className="w-8 h-8 text-slate-300" />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-900 mb-1">No Verified Credentials</h3>
+            <p className="text-slate-500 max-w-sm mx-auto">
+              This student has registered but hasn't received any verified academic credentials yet.
+            </p>
+          </Card>
+        )}
       </div>
     </div>
   );
