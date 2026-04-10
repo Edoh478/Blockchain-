@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { ethers } from 'ethers';
 import { toast } from 'sonner';
 import { generateHash, shortenAddress } from '../lib/utils';
@@ -222,6 +222,16 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     return false;
   });
 
+  // Refs to break dependency cycles in callbacks
+  const credentialsRef = useRef<Record<string, IssuedCredential>>({});
+  const ipfsStorageRef = useRef<Record<string, CredentialData>>({});
+  const registeredIssuersRef = useRef<Record<string, any>>({});
+  const registeredStudentsRef = useRef<Record<string, StudentProfile>>({});
+  const registeredEmployersRef = useRef<Record<string, EmployerProfile>>({});
+  const accountRef = useRef<string | null>(null);
+
+  const toggleDarkMode = () => setIsDarkMode(!isDarkMode);
+
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
@@ -231,8 +241,6 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       localStorage.setItem('theme', 'light');
     }
   }, [isDarkMode]);
-
-  const toggleDarkMode = () => setIsDarkMode(!isDarkMode);
 
   // --- API Synchronization ---
   useEffect(() => {
@@ -490,6 +498,13 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [supportMessages, setSupportMessages] = useState<SupportMessage[]>([]);
+
+  useEffect(() => { credentialsRef.current = credentials; }, [credentials]);
+  useEffect(() => { ipfsStorageRef.current = ipfsStorage; }, [ipfsStorage]);
+  useEffect(() => { registeredIssuersRef.current = registeredIssuers; }, [registeredIssuers]);
+  useEffect(() => { registeredStudentsRef.current = registeredStudents; }, [registeredStudents]);
+  useEffect(() => { registeredEmployersRef.current = registeredEmployers; }, [registeredEmployers]);
+  useEffect(() => { accountRef.current = account; }, [account]);
 
   const [verificationHistory, setVerificationHistory] = useState<VerificationRecord[]>([]);
   const [employerJobs, setEmployerJobs] = useState<EmployerJob[]>([
@@ -1561,8 +1576,8 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const verifyCredential = useCallback(async (hash: string) => {
     await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate verification time
 
-    let cred = credentials[hash];
-    let data = cred ? ipfsStorage[cred.ipfsHash] : null;
+    let cred = credentialsRef.current[hash];
+    let data = cred ? ipfsStorageRef.current[cred.ipfsHash] : null;
 
     // If not in local state, try fetching from backend
     if (!cred || !data) {
@@ -1598,7 +1613,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       return { isValid: false, error: "This credential has been revoked by the issuer." };
     }
 
-    const issuer = registeredIssuers[cred.issuerAddress];
+    const issuer = registeredIssuersRef.current[cred.issuerAddress];
     if (!issuer || issuer.status !== 'approved') {
       return { isValid: false, error: "The issuer of this credential is not recognized or has been deregistered." };
     }
@@ -1614,13 +1629,13 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     }
 
     // Log verification if an employer is logged in
-    if (account && registeredEmployers[account.toLowerCase()]) {
+    if (accountRef.current && registeredEmployersRef.current[accountRef.current.toLowerCase()]) {
       const newRecord: VerificationRecord = {
         id: `ver-${Date.now()}`,
         timestamp: Date.now(),
         hash,
         studentAddress: cred.studentAddress,
-        employerAddress: account.toLowerCase(),
+        employerAddress: accountRef.current.toLowerCase(),
         isValid: true,
         credentialType: data.type,
         achievement: data.achievement
@@ -1642,7 +1657,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         theme: issuer.theme
       }
     };
-  }, [credentials, ipfsStorage, registeredIssuers, account, registeredEmployers]);
+  }, []);
 
   const getStudentCredentials = useCallback(async (studentAddress: string): Promise<IssuedCredential[]> => {
     // Try fetching from backend first for persistence across sessions
@@ -1678,8 +1693,8 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     }
 
     // Fallback to local state if backend fails
-    return Object.values(credentials).filter((c: any) => c.studentAddress === studentAddress.toLowerCase()) as IssuedCredential[];
-  }, [credentials]);
+    return Object.values(credentialsRef.current).filter((c: any) => c.studentAddress === studentAddress.toLowerCase()) as IssuedCredential[];
+  }, []);
 
   return (
     <Web3Context.Provider value={{

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useWeb3 } from '../context/Web3Context';
@@ -17,6 +17,7 @@ export function PublicPortfolio() {
   const [error, setError] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentProfile, setStudentProfile] = useState<any>(null);
+  const lastFetchedAddressRef = useRef<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -24,14 +25,15 @@ export function PublicPortfolio() {
     const fetchPortfolio = async () => {
       if (!studentAddress || !isInitialDataLoaded) return;
       
-      // If we already have credentials and the address matches, don't re-fetch
-      if (credentials.length > 0 && studentProfile?.address?.toLowerCase() === studentAddress.toLowerCase()) {
+      // Strictly prevent redundant fetches for the same address
+      if (lastFetchedAddressRef.current === studentAddress.toLowerCase()) {
         return;
       }
 
       setIsLoading(true);
       setError('');
       try {
+        lastFetchedAddressRef.current = studentAddress.toLowerCase();
         console.log("Fetching portfolio for:", studentAddress);
         
         // Try to get student profile first
