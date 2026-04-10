@@ -668,11 +668,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   
   const getContract = async () => {
     const address = localStorage.getItem('blockcreds_contract_address');
-    if (!address) {
-      const error = new Error("Smart Contract address not set. To use real Blockchain features, you must deploy the BlockCreds contract and set its address in the Settings page.");
-      (error as any).code = 'CONTRACT_NOT_SET';
-      throw error;
-    }
+    if (!address) return null;
     if (!window.ethereum) throw new Error("MetaMask not detected. Please install MetaMask to use Web3 features.");
     const provider = new ethers.BrowserProvider(window.ethereum);
     const signer = await provider.getSigner();
@@ -693,8 +689,14 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     
     if (!isDemoMode) {
       const contract = await getContract();
-      const tx = await contract.registerIssuer(data.name);
-      await tx.wait();
+      if (contract) {
+        const tx = await contract.registerIssuer(data.name);
+        await tx.wait();
+      } else {
+        console.warn("Contract address not set, bypassing with simulation.");
+        toast.info("Simulating transaction (Contract address not set)");
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
     } else {
       await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
     }
@@ -738,8 +740,14 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
     if (!isDemoMode) {
       const contract = await getContract();
-      const tx = await contract.registerStudent(data.name, data.email);
-      await tx.wait();
+      if (contract) {
+        const tx = await contract.registerStudent(data.name, data.email);
+        await tx.wait();
+      } else {
+        console.warn("Contract address not set, bypassing with simulation.");
+        toast.info("Simulating transaction (Contract address not set)");
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
     } else {
       await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate tx time
     }
@@ -1426,8 +1434,14 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     // 2. "Mint" on Blockchain
     if (!isDemoMode) {
       const contract = await getContract();
-      const tx = await contract.issueCredential(normalizedStudentAddress, credentialHash, ipfsHash);
-      await tx.wait();
+      if (contract) {
+        const tx = await contract.issueCredential(normalizedStudentAddress, credentialHash, ipfsHash);
+        await tx.wait();
+      } else {
+        console.warn("Contract address not set, bypassing with simulation.");
+        toast.info("Simulating transaction (Contract address not set)");
+        await new Promise(resolve => setTimeout(resolve, 1500));
+      }
     } else {
       await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate tx time
     }

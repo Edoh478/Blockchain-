@@ -13,7 +13,7 @@ import { shortenAddress } from '../lib/utils';
 import { CertificateUI } from '../components/CertificateUI';
 
 export function StudentDashboard() {
-  const { account, getStudentCredentials, ipfsStorage, registeredIssuers, registeredStudents, registerStudent, platformSettings, isDemoMode } = useWeb3();
+  const { account, getStudentCredentials, ipfsStorage, registeredIssuers, registeredStudents, registerStudent, platformSettings } = useWeb3();
   const [selectedCred, setSelectedCred] = useState<string | null>(null);
   const [previewCred, setPreviewCred] = useState<IssuedCredential | null>(null);
   const [copied, setCopied] = useState(false);
@@ -31,9 +31,6 @@ export function StudentDashboard() {
     avatarUrl: '',
     registeredUniversities: []
   });
-
-  const contractAddress = localStorage.getItem('blockcreds_contract_address');
-  const isWeb3MissingContract = !isDemoMode && !contractAddress;
 
   if (!account) {
     return (
@@ -88,17 +85,6 @@ export function StudentDashboard() {
             <div>
               <p className="text-sm font-bold text-red-900">PLATFORM PAUSED</p>
               <p className="text-xs text-red-700">The platform is currently undergoing security maintenance. Registration is temporarily disabled.</p>
-            </div>
-          </div>
-        )}
-        {isWeb3MissingContract && (
-          <div className="max-w-2xl mx-auto mb-6 p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center space-x-3">
-            <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
-              <ShieldAlert className="w-6 h-6 text-amber-600" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-bold text-amber-900">CONTRACT ADDRESS NOT SET</p>
-              <p className="text-xs text-amber-700">You are connected to a real wallet, but the smart contract address is missing. Please set it in the <a href="/settings" className="underline font-bold">Settings</a> page to register.</p>
             </div>
           </div>
         )}
