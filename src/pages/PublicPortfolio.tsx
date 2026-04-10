@@ -19,9 +19,16 @@ export function PublicPortfolio() {
   const [studentProfile, setStudentProfile] = useState<any>(null);
 
   useEffect(() => {
+    let isMounted = true;
+    
     const fetchPortfolio = async () => {
       if (!studentAddress || !isInitialDataLoaded) return;
       
+      // If we already have credentials and the address matches, don't re-fetch
+      if (credentials.length > 0 && studentProfile?.address?.toLowerCase() === studentAddress.toLowerCase()) {
+        return;
+      }
+
       setIsLoading(true);
       setError('');
       try {
@@ -29,14 +36,14 @@ export function PublicPortfolio() {
         
         // Try to get student profile first
         const profile = registeredStudents[studentAddress.toLowerCase()];
-        if (profile) {
+        if (profile && isMounted) {
           setStudentProfile(profile);
           setStudentName(profile.name);
-        } else {
+        } else if (isMounted) {
           // Try fetching profile from API if not in context
           try {
             const profileRes = await fetch(`/api/students/profile/${studentAddress}`);
-            if (profileRes.ok) {
+            if (profileRes.ok && isMounted) {
               const data = await profileRes.json();
               setStudentProfile(data);
               setStudentName(data.name);
@@ -47,13 +54,14 @@ export function PublicPortfolio() {
         }
 
         const creds = await getStudentCredentials(studentAddress);
+        if (!isMounted) return;
+        
         console.log("Found credentials:", creds.length);
         
         const verifiedCreds = await Promise.all(
           creds.map(async (cred) => {
             try {
               const res = await verifyCredential(cred.hash);
-              console.log("Verified credential:", cred.hash, res.isValid);
               return { hash: cred.hash, ...res };
             } catch (e) {
               console.error("Verification error for:", cred.hash, e);
@@ -62,6 +70,8 @@ export function PublicPortfolio() {
           })
         );
         
+        if (!isMounted) return;
+
         const validCreds = verifiedCreds.filter(c => c && c.isValid);
         setCredentials(validCreds);
         
@@ -69,14 +79,18 @@ export function PublicPortfolio() {
           setStudentName(validCreds[0].data.studentName);
         }
       } catch (err: any) {
-        setError(err.message || 'Failed to load portfolio');
+        if (isMounted) setError(err.message || 'Failed to load portfolio');
       } finally {
-        setIsLoading(false);
+        if (isMounted) setIsLoading(false);
       }
     };
 
     fetchPortfolio();
-  }, [studentAddress, getStudentCredentials, verifyCredential, isInitialDataLoaded, registeredStudents]);
+    
+    return () => {
+      isMounted = false;
+    };
+  }, [studentAddress, getStudentCredentials, verifyCredential, isInitialDataLoaded]);
 
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);

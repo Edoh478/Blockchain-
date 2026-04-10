@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { ethers } from 'ethers';
 import { toast } from 'sonner';
 import { generateHash, shortenAddress } from '../lib/utils';
@@ -1558,7 +1558,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
     });
   };
 
-  const verifyCredential = async (hash: string) => {
+  const verifyCredential = useCallback(async (hash: string) => {
     await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate verification time
 
     let cred = credentials[hash];
@@ -1642,9 +1642,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
         theme: issuer.theme
       }
     };
-  };
+  }, [credentials, ipfsStorage, registeredIssuers, account, registeredEmployers]);
 
-  const getStudentCredentials = async (studentAddress: string): Promise<IssuedCredential[]> => {
+  const getStudentCredentials = useCallback(async (studentAddress: string): Promise<IssuedCredential[]> => {
     // Try fetching from backend first for persistence across sessions
     try {
       const response = await fetch(`/api/credentials/student/${studentAddress}`);
@@ -1679,7 +1679,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
     // Fallback to local state if backend fails
     return Object.values(credentials).filter((c: any) => c.studentAddress === studentAddress.toLowerCase()) as IssuedCredential[];
-  };
+  }, [credentials]);
 
   return (
     <Web3Context.Provider value={{
