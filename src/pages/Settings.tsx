@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../co
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
-import { User, Mail, Bell, Shield, Key, Wallet, Save, CheckCircle2 } from 'lucide-react';
+import { User, Mail, Bell, Shield, Key, Wallet, Save, CheckCircle2, Settings as SettingsIcon } from 'lucide-react';
 import { shortenAddress } from '../lib/utils';
 
 export function Settings() {
@@ -75,41 +75,45 @@ export function Settings() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-10">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-8">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 sm:px-6 lg:px-8 py-10">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full space-y-8">
         
-        <div>
+        <div className="text-center">
+          <div className="w-12 h-12 bg-blue-50 text-blue-700 rounded-md flex items-center justify-center mb-5 border border-blue-100 mx-auto">
+            <SettingsIcon className="w-6 h-6" />
+          </div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 mb-2">Account administration</p>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">Account Settings</h1>
-          <p className="text-slate-500 mt-1">Manage your profile, notifications, and security preferences.</p>
+          <p className="text-slate-500 mt-3 max-w-2xl mx-auto">Manage your profile, notifications, and security preferences.</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-8 w-full">
           {/* Sidebar Navigation */}
           <div className="space-y-2">
             <Button 
               variant="ghost" 
-              className={`w-full justify-start ${activeTab === 'profile' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`w-full justify-start ${activeTab === 'profile' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'}`}
               onClick={() => setActiveTab('profile')}
             >
               <User className="w-4 h-4 mr-2" /> Profile
             </Button>
             <Button 
               variant="ghost" 
-              className={`w-full justify-start ${activeTab === 'notifications' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`w-full justify-start ${activeTab === 'notifications' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'}`}
               onClick={() => setActiveTab('notifications')}
             >
               <Bell className="w-4 h-4 mr-2" /> Notifications
             </Button>
             <Button 
               variant="ghost" 
-              className={`w-full justify-start ${activeTab === 'security' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`w-full justify-start ${activeTab === 'security' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'}`}
               onClick={() => setActiveTab('security')}
             >
               <Shield className="w-4 h-4 mr-2" /> Security
             </Button>
             <Button 
               variant="ghost" 
-              className={`w-full justify-start ${activeTab === 'api' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`w-full justify-start ${activeTab === 'api' ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'}`}
               onClick={() => setActiveTab('api')}
             >
               <Key className="w-4 h-4 mr-2" /> API Keys
@@ -117,7 +121,7 @@ export function Settings() {
           </div>
 
           {/* Main Settings Content */}
-          <div className="md:col-span-2 space-y-6">
+          <div className="space-y-6 min-w-0">
             {activeTab === 'profile' && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
                 <Card>
@@ -128,7 +132,7 @@ export function Settings() {
                   <CardContent>
                     <form onSubmit={handleSave} className="space-y-6">
                       <div className="flex items-center space-x-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
-                        <div className="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                        <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
                           <Wallet className="w-8 h-8" />
                         </div>
                         <div>
@@ -144,7 +148,7 @@ export function Settings() {
                         <div className="space-y-2">
                           <label className="text-sm font-medium text-slate-900">Display Name</label>
                           <Input 
-                            placeholder="e.g. John Doe" 
+                            placeholder="e.g. Edwin Msilimba" 
                             value={formData.name}
                             onChange={e => setFormData({...formData, name: e.target.value})}
                             disabled={!!issuerData}
@@ -182,7 +186,7 @@ export function Settings() {
                       </div>
 
                       <div className="pt-4 border-t border-slate-100 flex justify-end">
-                        <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700" disabled={isSaving}>
+                        <Button type="submit" className="bg-blue-600 hover:bg-blue-700" disabled={isSaving}>
                           {isSaving ? (
                             'Saving...'
                           ) : saved ? (
@@ -239,7 +243,7 @@ export function Settings() {
                         </div>
                         <button 
                           onClick={() => setNotificationSettings(prev => ({ ...prev, [item.id]: !prev[item.id as keyof typeof prev] }))}
-                          className={`w-10 h-5 rounded-full relative transition-colors duration-200 ${notificationSettings[item.id as keyof typeof notificationSettings] ? 'bg-indigo-600' : 'bg-slate-300'}`}
+                          className={`w-10 h-5 rounded-full relative transition-colors duration-200 ${notificationSettings[item.id as keyof typeof notificationSettings] ? 'bg-blue-600' : 'bg-slate-300'}`}
                         >
                           <div className={`absolute top-1 w-3 h-3 bg-white rounded-full shadow-sm transition-all duration-200 ${notificationSettings[item.id as keyof typeof notificationSettings] ? 'right-1' : 'left-1'}`} />
                         </button>
@@ -280,11 +284,11 @@ export function Settings() {
                     <CardDescription>Enhance the security of your BlockCreds account.</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-100 flex items-start space-x-3">
-                      <Shield className="w-5 h-5 text-indigo-600 mt-0.5" />
+                    <div className="p-4 bg-blue-50 rounded-lg border border-blue-100 flex items-start space-x-3">
+                      <Shield className="w-5 h-5 text-blue-600 mt-0.5" />
                       <div>
-                        <p className="text-sm font-bold text-indigo-900">Blockchain-Based Security</p>
-                        <p className="text-xs text-indigo-700 mt-1">
+                        <p className="text-sm font-bold text-blue-900">Blockchain-Based Security</p>
+                        <p className="text-xs text-blue-700 mt-1">
                           Your account is secured by your private key. Never share your seed phrase or private key with anyone.
                         </p>
                       </div>
@@ -300,7 +304,7 @@ export function Settings() {
                           variant={securitySettings.twoFactor ? "outline" : "default"} 
                           size="sm"
                           onClick={() => setSecuritySettings(prev => ({ ...prev, twoFactor: !prev.twoFactor }))}
-                          className={securitySettings.twoFactor ? "text-red-600 border-red-200" : "bg-indigo-600"}
+                          className={securitySettings.twoFactor ? "text-red-600 border-red-200" : "bg-blue-600"}
                         >
                           {securitySettings.twoFactor ? 'Disable' : 'Enable'}
                         </Button>
@@ -336,7 +340,7 @@ export function Settings() {
                       <div key={key.id} className="p-4 bg-slate-50 rounded-lg border border-slate-100">
                         <div className="flex items-center justify-between mb-4">
                           <p className="text-sm font-bold text-slate-900">{key.name}</p>
-                          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-100">{key.status}</Badge>
+                          <Badge className="bg-blue-50 text-blue-700 border-blue-100">{key.status}</Badge>
                         </div>
                         <div className="flex space-x-2">
                           <Input readOnly value={key.key} className="font-mono text-xs bg-white" />
@@ -350,7 +354,7 @@ export function Settings() {
                     ))}
 
                     <Button 
-                      className="w-full bg-indigo-600 hover:bg-indigo-700"
+                      className="w-full bg-blue-600 hover:bg-blue-700"
                       onClick={() => {
                         const newKey = {
                           id: Math.random().toString(36).substring(7),

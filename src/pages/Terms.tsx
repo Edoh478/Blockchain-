@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { motion } from 'motion/react';
 import { FileText, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 
@@ -7,20 +7,20 @@ export function Terms() {
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-4xl mx-auto py-12 px-4 sm:px-6"
+      className="w-full bg-slate-50 py-12 px-4 sm:px-6 lg:px-8"
     >
       <div className="text-center mb-12">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 mb-6">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-blue-100 text-blue-600 mb-6">
           <FileText className="w-8 h-8" />
         </div>
         <h1 className="text-4xl font-bold text-slate-900 mb-4">Terms of Service</h1>
         <p className="text-lg text-slate-600">Last updated: March 20, 2026</p>
       </div>
 
-      <div className="bg-white rounded-3xl border border-slate-200 p-8 md:p-12 shadow-sm space-y-8">
+      <div className="bg-white rounded-lg border border-slate-200 p-8 md:p-12 shadow-sm space-y-8">
         <section>
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center">
-            <Info className="w-6 h-6 mr-2 text-indigo-600" />
+            <Info className="w-6 h-6 mr-2 text-blue-600" />
             1. Acceptance of Terms
           </h2>
           <p className="text-slate-600 leading-relaxed">
@@ -30,7 +30,7 @@ export function Terms() {
 
         <section>
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center">
-            <CheckCircle2 className="w-6 h-6 mr-2 text-indigo-600" />
+            <CheckCircle2 className="w-6 h-6 mr-2 text-blue-600" />
             2. User Responsibilities
           </h2>
           <ul className="list-disc pl-6 space-y-2 text-slate-600">
@@ -42,7 +42,7 @@ export function Terms() {
 
         <section>
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center">
-            <AlertCircle className="w-6 h-6 mr-2 text-indigo-600" />
+            <AlertCircle className="w-6 h-6 mr-2 text-blue-600" />
             3. Disclaimer of Warranties
           </h2>
           <p className="text-slate-600 leading-relaxed">
@@ -52,7 +52,7 @@ export function Terms() {
 
         <section>
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center">
-            <FileText className="w-6 h-6 mr-2 text-indigo-600" />
+            <FileText className="w-6 h-6 mr-2 text-blue-600" />
             4. Limitation of Liability
           </h2>
           <p className="text-slate-600 leading-relaxed">

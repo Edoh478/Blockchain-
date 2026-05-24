@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { 
   Building2, 
   Search, 
@@ -133,7 +133,7 @@ const EmployerDashboard: React.FC = () => {
 
   if (!account) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
+      <div className="min-h-[calc(100vh-4rem)] bg-slate-50 flex items-center justify-center p-6 sm:p-10">
         <div className="text-center max-w-md">
           <Building2 className="w-16 h-16 mx-auto text-blue-600 mb-4" />
           <h1 className="text-2xl font-bold mb-2">Employer Portal</h1>
@@ -148,7 +148,7 @@ const EmployerDashboard: React.FC = () => {
   if (!employer) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4">
-        <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8">
+        <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-sm p-8">
           <div className="text-center mb-8">
             <Building2 className="w-12 h-12 mx-auto text-blue-600 mb-4" />
             <h1 className="text-3xl font-bold">Employer Registration</h1>
@@ -224,7 +224,7 @@ const EmployerDashboard: React.FC = () => {
   if (!employer.verified) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12 px-4">
-        <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-12 text-center">
+        <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-lg shadow-sm p-12 text-center">
           <div className="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-8">
             <Clock className="w-10 h-10 text-yellow-600 animate-pulse" />
           </div>
@@ -232,7 +232,7 @@ const EmployerDashboard: React.FC = () => {
           <p className="text-gray-600 dark:text-gray-400 mb-8 text-lg">
             Thank you for registering, {employer.name}! Your application for {employer.company} is currently being reviewed by our administrators.
           </p>
-          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-2xl p-6 text-left mb-8">
+          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-6 text-left mb-8">
             <h3 className="font-bold text-blue-800 dark:text-blue-300 mb-2 flex items-center gap-2">
               <ShieldCheck className="w-5 h-5" />
               What happens next?
@@ -253,7 +253,7 @@ const EmployerDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
@@ -274,7 +274,7 @@ const EmployerDashboard: React.FC = () => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-1 mb-8 bg-white dark:bg-gray-800 p-1 rounded-2xl shadow-sm w-fit border dark:border-gray-700">
+        <div className="flex items-center gap-1 mb-8 bg-white dark:bg-gray-800 p-1 rounded-lg shadow-sm w-fit border dark:border-gray-700">
           {[
             { id: 'search', label: 'Talent Search', icon: Search },
             { id: 'jobs', label: 'Job Board', icon: Briefcase },
@@ -286,7 +286,7 @@ const EmployerDashboard: React.FC = () => {
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
                 activeTab === tab.id 
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' 
+                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/30' 
                   : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700'
               }`}
             >
@@ -300,7 +300,7 @@ const EmployerDashboard: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column: Search & Filters */}
             <div className="lg:col-span-1 space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
               <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
                 <Search className="w-5 h-5 text-blue-600" />
                 Find Talent
@@ -332,7 +332,7 @@ const EmployerDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6">
               <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
                 <Star className="w-5 h-5 text-yellow-500" />
                 Watchlist ({watchlist.length})
@@ -369,14 +369,14 @@ const EmployerDashboard: React.FC = () => {
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm overflow-hidden"
+                className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden"
               >
                 {/* Student Profile Detail */}
                 <div className="p-8 border-b dark:border-gray-700">
                   <div className="flex flex-col md:flex-row gap-8 items-start">
-                    <div className="w-32 h-32 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-4xl font-bold shadow-lg">
+                    <div className="w-32 h-32 rounded-lg    flex items-center justify-center text-white text-4xl font-bold shadow-sm">
                       {registeredStudents[selectedStudent]?.avatarUrl ? (
-                        <img src={registeredStudents[selectedStudent].avatarUrl} alt="" className="w-full h-full object-cover rounded-2xl" />
+                        <img src={registeredStudents[selectedStudent].avatarUrl} alt="" className="w-full h-full object-cover rounded-lg" />
                       ) : (
                         registeredStudents[selectedStudent]?.name.charAt(0)
                       )}
@@ -439,7 +439,7 @@ const EmployerDashboard: React.FC = () => {
                               <div className="flex items-center justify-between mb-2">
                                 <p className="font-bold text-sm">{data?.type || 'Credential'}</p>
                                 {cred.isSBT && (
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">SBT</span>
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700">SBT</span>
                                 )}
                               </div>
                               <p className="text-xs text-gray-500 mb-3">{data?.achievement || 'Certificate'}</p>
@@ -480,7 +480,7 @@ const EmployerDashboard: React.FC = () => {
                       layout
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6 hover:shadow-md transition-shadow cursor-pointer border border-transparent hover:border-blue-500"
+                      className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 hover:shadow-sm transition-shadow cursor-pointer border border-transparent hover:border-blue-500"
                       onClick={() => setSelectedStudent(addr)}
                     >
                       <div className="flex items-start justify-between mb-4">
@@ -545,7 +545,7 @@ const EmployerDashboard: React.FC = () => {
               </div>
               <button 
                 onClick={() => setShowJobForm(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-blue-500/20 transition-all"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-sm shadow-blue-500/20 transition-all"
               >
                 <Plus className="w-5 h-5" />
                 Post New Job
@@ -554,7 +554,7 @@ const EmployerDashboard: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {employerJobs.filter(j => j.employerAddress === account.toLowerCase()).map(job => (
-                <div key={job.id} className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6 border dark:border-gray-700">
+                <div key={job.id} className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 border dark:border-gray-700">
                   <div className="flex items-start justify-between mb-4">
                     <div className="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-xl text-blue-600">
                       <Briefcase className="w-6 h-6" />
@@ -566,7 +566,7 @@ const EmployerDashboard: React.FC = () => {
                   <h3 className="text-xl font-bold mb-1">{job.title}</h3>
                   <p className="text-sm text-gray-500 mb-4 flex items-center gap-1">
                     <Building2 className="w-3 h-3" />
-                    {job.department} • <MapPin className="w-3 h-3" /> {job.location}
+                    {job.department} â€¢ <MapPin className="w-3 h-3" /> {job.location}
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mb-6 line-clamp-3">{job.description}</p>
                   
@@ -597,7 +597,7 @@ const EmployerDashboard: React.FC = () => {
 
         {/* Verification History View */}
         {activeTab === 'history' && (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm overflow-hidden border dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden border dark:border-gray-700">
             <div className="p-6 border-b dark:border-gray-700 flex items-center justify-between">
               <h2 className="text-xl font-bold">Verification History</h2>
               <div className="flex items-center gap-2">
@@ -673,7 +673,7 @@ const EmployerDashboard: React.FC = () => {
                 { label: 'Candidates in Watchlist', value: watchlist.length, icon: Star, color: 'text-yellow-600', bg: 'bg-yellow-100' },
                 { label: 'Profile Views', value: '1,284', icon: User, color: 'text-purple-600', bg: 'bg-purple-100' },
               ].map((stat, i) => (
-                <div key={i} className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border dark:border-gray-700">
+                <div key={i} className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border dark:border-gray-700">
                   <div className="flex items-center justify-between mb-4">
                     <div className={`p-3 rounded-xl ${stat.bg} ${stat.color}`}>
                       <stat.icon className="w-6 h-6" />
@@ -686,7 +686,7 @@ const EmployerDashboard: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border dark:border-gray-700">
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-sm border dark:border-gray-700">
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                   <Tag className="w-5 h-5 text-blue-600" />
                   Top Skills in Your Industry
@@ -694,7 +694,7 @@ const EmployerDashboard: React.FC = () => {
                 <div className="space-y-4">
                   {[
                     { skill: 'Blockchain Architecture', count: 85, color: 'bg-blue-600' },
-                    { skill: 'Smart Contract Auditing', count: 72, color: 'bg-indigo-600' },
+                    { skill: 'Smart Contract Auditing', count: 72, color: 'bg-blue-600' },
                     { skill: 'React Development', count: 64, color: 'bg-purple-600' },
                     { skill: 'Solidity', count: 58, color: 'bg-pink-600' },
                     { skill: 'DeFi Protocols', count: 42, color: 'bg-orange-600' },
@@ -712,7 +712,7 @@ const EmployerDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border dark:border-gray-700">
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-sm border dark:border-gray-700">
                 <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
                   <Clock className="w-5 h-5 text-orange-500" />
                   Recent Activity
@@ -746,12 +746,12 @@ const EmployerDashboard: React.FC = () => {
       {/* Job Posting Modal */}
       <AnimatePresence>
         {showJobForm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden"
+              className="bg-white dark:bg-gray-800 rounded-lg shadow-sm max-w-2xl w-full overflow-hidden"
             >
               <div className="p-8 border-b dark:border-gray-700 flex items-center justify-between">
                 <h3 className="text-2xl font-bold">Post a New Job</h3>
@@ -802,7 +802,7 @@ const EmployerDashboard: React.FC = () => {
                   <button 
                     type="submit" 
                     disabled={isPostingJob}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20"
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm shadow-blue-500/20"
                   >
                     {isPostingJob ? 'Posting...' : 'Post Job'}
                   </button>
@@ -816,12 +816,12 @@ const EmployerDashboard: React.FC = () => {
       {/* Verification Modal */}
       <AnimatePresence>
         {verificationResult && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ">
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-md w-full p-8 text-center"
+              className="bg-white dark:bg-gray-800 rounded-lg shadow-sm max-w-md w-full p-8 text-center"
             >
               {verificationResult.isValid ? (
                 <>

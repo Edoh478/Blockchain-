@@ -391,8 +391,8 @@ export function IssuerDashboard() {
   if (!issuerData || isReapplying) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto mt-12 mb-20">
-        <Card className="shadow-xl border-slate-200">
-          <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+        <Card className="shadow-sm border-slate-200">
+          <CardHeader className="bg-white border-b border-slate-100">
             <CardTitle className="text-2xl">{isReapplying ? 'Re-apply for Approval' : 'Register Institution'}</CardTitle>
             <CardDescription>Provide detailed information to register as an authorized credential issuer.</CardDescription>
           </CardHeader>
@@ -482,7 +482,7 @@ export function IssuerDashboard() {
                 </div>
               </div>
               <div className="space-y-3">
-                <Button type="submit" className="w-full h-12 text-base bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100" disabled={isRegistering || !registrationData.name || !walletAddress}>
+                <Button type="submit" className="w-full h-12 text-base bg-blue-600 hover:bg-blue-700 shadow-sm shadow-blue-100" disabled={isRegistering || !registrationData.name || !walletAddress}>
                   {isRegistering ? 'Submitting Application...' : (isReapplying ? 'Submit Re-application' : 'Register Institution')}
                 </Button>
                 {isReapplying && (
@@ -506,7 +506,7 @@ export function IssuerDashboard() {
   if (status === 'pending') {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto mt-12 mb-20">
-        <Card className="shadow-xl border-slate-200">
+        <Card className="shadow-sm border-slate-200">
           <CardHeader className="bg-amber-50/50 border-b border-amber-100">
             <CardTitle className="flex items-center text-amber-600 text-2xl">
               <AlertCircle className="w-6 h-6 mr-2" />
@@ -533,7 +533,7 @@ export function IssuerDashboard() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider">Website</span>
-                  <a href={issuerData.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{issuerData.website}</a>
+                  <a href={issuerData.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">{issuerData.website}</a>
                 </div>
                 <div>
                   <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider">Contact</span>
@@ -562,7 +562,7 @@ export function IssuerDashboard() {
               {!showSupportForm ? (
                 <Button 
                   variant="outline" 
-                  className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                  className="w-full text-blue-600 border-blue-200 hover:bg-blue-50"
                   onClick={() => setShowSupportForm(true)}
                 >
                   <MessageSquare className="w-4 h-4 mr-2" />
@@ -571,7 +571,7 @@ export function IssuerDashboard() {
               ) : (
                 <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <h4 className="font-semibold text-slate-800 flex items-center">
-                    <MessageSquare className="w-4 h-4 mr-2 text-indigo-600" />
+                    <MessageSquare className="w-4 h-4 mr-2 text-blue-600" />
                     Send Message to Admin
                   </h4>
                   <div className="space-y-3">
@@ -582,7 +582,7 @@ export function IssuerDashboard() {
                       className="bg-white"
                     />
                     <textarea 
-                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
                       placeholder="Describe your issue. If requesting a migration, please provide your old wallet address..." 
                       value={supportMessage}
                       onChange={(e) => setSupportMessage(e.target.value)}
@@ -590,7 +590,7 @@ export function IssuerDashboard() {
                     <div className="flex justify-end space-x-2">
                       <Button variant="ghost" onClick={() => setShowSupportForm(false)}>Cancel</Button>
                       <Button 
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        className="bg-blue-600 hover:bg-blue-700 text-white"
                         onClick={() => handleSendSupport()}
                         disabled={isSendingSupport || !supportSubject || !supportMessage}
                       >
@@ -627,7 +627,7 @@ export function IssuerDashboard() {
             <div className="pt-4 border-t border-slate-100 space-y-3">
               <Button 
                 variant="default" 
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => {
                   setRegistrationData({
                     name: issuerData.name || '',
@@ -647,7 +647,7 @@ export function IssuerDashboard() {
               {!showSupportForm ? (
                 <Button 
                   variant="outline" 
-                  className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                  className="w-full text-blue-600 border-blue-200 hover:bg-blue-50"
                   onClick={() => setShowSupportForm(true)}
                 >
                   <MessageSquare className="w-4 h-4 mr-2" />
@@ -656,7 +656,7 @@ export function IssuerDashboard() {
               ) : (
                 <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <h4 className="font-semibold text-slate-800 flex items-center">
-                    <MessageSquare className="w-4 h-4 mr-2 text-indigo-600" />
+                    <MessageSquare className="w-4 h-4 mr-2 text-blue-600" />
                     Send Message to Admin
                   </h4>
                   <div className="space-y-3">
@@ -667,7 +667,7 @@ export function IssuerDashboard() {
                       className="bg-white"
                     />
                     <textarea 
-                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
                       placeholder="Describe your issue..." 
                       value={supportMessage}
                       onChange={(e) => setSupportMessage(e.target.value)}
@@ -675,7 +675,7 @@ export function IssuerDashboard() {
                     <div className="flex justify-end space-x-2">
                       <Button variant="ghost" onClick={() => setShowSupportForm(false)}>Cancel</Button>
                       <Button 
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        className="bg-blue-600 hover:bg-blue-700 text-white"
                         onClick={() => handleSendSupport()}
                         disabled={isSendingSupport || !supportSubject || !supportMessage}
                       >
@@ -696,7 +696,7 @@ export function IssuerDashboard() {
   if (status === 'suspended') {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-md mx-auto mt-12">
-        <Card className="border-red-200 shadow-xl">
+        <Card className="border-red-200 shadow-sm">
           <CardHeader className="bg-red-50/50 border-b border-red-100">
             <CardTitle className="flex items-center text-red-600">
               <ShieldAlert className="w-6 h-6 mr-2" />
@@ -712,7 +712,7 @@ export function IssuerDashboard() {
             <div className="pt-4 border-t border-slate-100 space-y-3">
               <Button 
                 variant="default" 
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => {
                   setRegistrationData({
                     name: issuerData.name || '',
@@ -732,7 +732,7 @@ export function IssuerDashboard() {
               {!showSupportForm ? (
                 <Button 
                   variant="outline" 
-                  className="w-full text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                  className="w-full text-blue-600 border-blue-200 hover:bg-blue-50"
                   onClick={() => setShowSupportForm(true)}
                 >
                   <MessageSquare className="w-4 h-4 mr-2" />
@@ -741,7 +741,7 @@ export function IssuerDashboard() {
               ) : (
                 <div className="space-y-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <h4 className="font-semibold text-slate-800 flex items-center">
-                    <MessageSquare className="w-4 h-4 mr-2 text-indigo-600" />
+                    <MessageSquare className="w-4 h-4 mr-2 text-blue-600" />
                     Send Message to Admin
                   </h4>
                   <div className="space-y-3">
@@ -752,7 +752,7 @@ export function IssuerDashboard() {
                       className="bg-white"
                     />
                     <textarea 
-                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
+                      className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all"
                       placeholder="Describe your issue..." 
                       value={supportMessage}
                       onChange={(e) => setSupportMessage(e.target.value)}
@@ -760,7 +760,7 @@ export function IssuerDashboard() {
                     <div className="flex justify-end space-x-2">
                       <Button variant="ghost" onClick={() => setShowSupportForm(false)}>Cancel</Button>
                       <Button 
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        className="bg-blue-600 hover:bg-blue-700 text-white"
                         onClick={() => handleSendSupport()}
                         disabled={isSendingSupport || !supportSubject || !supportMessage}
                       >
@@ -813,7 +813,7 @@ export function IssuerDashboard() {
     .filter(d => d?.toLowerCase().includes(issueDegreeSearch.toLowerCase()));
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] -mx-4 sm:-mx-6 lg:-mx-8 overflow-hidden bg-slate-50 relative">
+    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-slate-50 relative">
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
         <div 
@@ -823,14 +823,14 @@ export function IssuerDashboard() {
       )}
 
       {/* Sidebar */}
-      <div className={`w-64 bg-white border-r border-slate-200 flex flex-col fixed inset-y-0 left-0 z-50 transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <div className={`w-64 bg-white border-r border-slate-200 flex flex-col fixed md:static inset-y-0 left-0 md:translate-x-0 z-50 transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="p-6 border-b border-slate-100 flex flex-col space-y-4">
           <div className="flex justify-between items-start">
             {issuerData.logoUrl ? (
               <img src={issuerData.logoUrl} alt={issuerData.name} className="w-12 h-12 rounded-lg object-contain bg-slate-50 p-1 border border-slate-100" />
             ) : (
-              <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
-                <Building2 className="w-6 h-6 text-indigo-600" />
+              <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
+                <Building2 className="w-6 h-6 text-blue-600" />
               </div>
             )}
             <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)} className="md:hidden -mr-2 -mt-2">
@@ -867,7 +867,7 @@ export function IssuerDashboard() {
         <div className="p-4 border-t border-slate-100">
           <Button 
             variant="ghost" 
-            className="w-full justify-start text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
+            className="w-full justify-start text-slate-500 hover:text-blue-600 hover:bg-blue-50"
             onClick={() => setShowSecurityInfo(true)}
           >
             <Shield className="w-4 h-4 mr-2" />
@@ -881,7 +881,7 @@ export function IssuerDashboard() {
         {/* Header Toggle */}
         <div className="mb-6 flex items-center justify-between">
           <div className="flex items-center">
-            <Button variant="outline" size="sm" onClick={() => setIsSidebarOpen(true)} className="mr-3">
+            <Button variant="outline" size="sm" onClick={() => setIsSidebarOpen(true)} className="md:hidden mr-3">
               <Menu className="w-4 h-4 mr-2" /> Menu
             </Button>
             <h1 className="text-xl font-bold text-slate-900 truncate">University Portal</h1>
@@ -902,7 +902,7 @@ export function IssuerDashboard() {
         </div>
 
         {platformSettings.isPaused && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center space-x-3 animate-pulse">
+          <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-lg flex items-center space-x-3 animate-pulse">
             <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
               <ShieldAlert className="w-6 h-6 text-red-600" />
             </div>
@@ -927,7 +927,7 @@ export function IssuerDashboard() {
                 <Card className="border-slate-200 shadow-sm">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center">
-                      <FileBadge className="w-5 h-5 mr-2 text-indigo-600" /> Credentials by Type
+                      <FileBadge className="w-5 h-5 mr-2 text-blue-600" /> Credentials by Type
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="h-80">
@@ -973,7 +973,7 @@ export function IssuerDashboard() {
                 <Card className="border-slate-200 shadow-sm">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center">
-                      <Activity className="w-5 h-5 mr-2 text-indigo-600" /> Issuance Timeline
+                      <Activity className="w-5 h-5 mr-2 text-blue-600" /> Issuance Timeline
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="h-80">
@@ -1007,7 +1007,7 @@ export function IssuerDashboard() {
                 <Card className="border-slate-200 shadow-sm lg:col-span-2">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center">
-                      <GraduationCap className="w-5 h-5 mr-2 text-indigo-600" /> Top Majors / Degrees
+                      <GraduationCap className="w-5 h-5 mr-2 text-blue-600" /> Top Majors / Degrees
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="h-80">
@@ -1062,7 +1062,7 @@ export function IssuerDashboard() {
                 <StatCard title="Total Issued" value={stats.total} icon={FileBadge} color="text-blue-600" bg="bg-blue-50" />
                 <StatCard title="Active Credentials" value={stats.active} icon={CheckCircle2} color="text-emerald-600" bg="bg-emerald-50" />
                 <StatCard title="Revoked" value={stats.revoked} icon={XCircle} color="text-red-600" bg="bg-red-50" />
-                <StatCard title="Unique Students" value={stats.students} icon={Users} color="text-indigo-600" bg="bg-indigo-50" />
+                <StatCard title="Unique Students" value={stats.students} icon={Users} color="text-blue-600" bg="bg-blue-50" />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1094,7 +1094,7 @@ export function IssuerDashboard() {
                 <Card className="border-slate-200 shadow-sm">
                   <CardHeader>
                     <CardTitle className="text-lg flex items-center">
-                      <Users className="w-5 h-5 mr-2 text-indigo-600" /> Registered Students
+                      <Users className="w-5 h-5 mr-2 text-blue-600" /> Registered Students
                     </CardTitle>
                     <CardDescription>Students available for issuance.</CardDescription>
                   </CardHeader>
@@ -1115,7 +1115,7 @@ export function IssuerDashboard() {
                               <p className="text-sm font-bold text-slate-900 truncate">{student.name}</p>
                               <p className="text-xs text-slate-500 truncate">{shortenAddress(addr)}</p>
                             </div>
-                            <Button size="icon" variant="ghost" className="h-8 w-8 text-indigo-600" onClick={() => {
+                            <Button size="icon" variant="ghost" className="h-8 w-8 text-blue-600" onClick={() => {
                               setFormData({...formData, studentAddress: addr, studentName: student.name});
                               setActiveTab('issue');
                             }}>
@@ -1148,7 +1148,7 @@ export function IssuerDashboard() {
                   <h1 className="text-3xl font-bold tracking-tight text-slate-900">Student Database (SQL)</h1>
                   <p className="text-slate-500 mt-1">Manage your internal student records using a SQL database (XAMPP-style).</p>
                 </div>
-                <div className="flex items-center space-x-2 bg-indigo-50 text-indigo-700 px-4 py-2 rounded-full border border-indigo-100 text-sm font-medium">
+                <div className="flex items-center space-x-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-full border border-blue-100 text-sm font-medium">
                   <Database className="w-4 h-4" />
                   <span>SQLite Active</span>
                 </div>
@@ -1156,9 +1156,9 @@ export function IssuerDashboard() {
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <Card className="lg:col-span-1 border-slate-200 shadow-sm">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                  <CardHeader className="bg-white border-b border-slate-100">
                     <CardTitle className="text-lg flex items-center">
-                      {editingStudentId ? <Pencil className="w-5 h-5 mr-2 text-indigo-600" /> : <Plus className="w-5 h-5 mr-2 text-indigo-600" />}
+                      {editingStudentId ? <Pencil className="w-5 h-5 mr-2 text-blue-600" /> : <Plus className="w-5 h-5 mr-2 text-blue-600" />}
                       {editingStudentId ? 'Edit Record' : 'Add New Record'}
                     </CardTitle>
                     <CardDescription>
@@ -1204,7 +1204,7 @@ export function IssuerDashboard() {
                         />
                       </div>
                       <div className="flex gap-2">
-                        <Button type="submit" className="flex-1 bg-indigo-600 hover:bg-indigo-700">
+                        <Button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700">
                           <Save className="w-4 h-4 mr-2" /> {editingStudentId ? 'Update Record' : 'Save to Database'}
                         </Button>
                         {editingStudentId && (
@@ -1225,11 +1225,11 @@ export function IssuerDashboard() {
                 </Card>
 
                 <Card className="lg:col-span-2 border-slate-200 shadow-sm">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                  <CardHeader className="bg-white border-b border-slate-100">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
                         <CardTitle className="text-lg flex items-center">
-                          <History className="w-5 h-5 mr-2 text-indigo-600" /> Database Records
+                          <History className="w-5 h-5 mr-2 text-blue-600" /> Database Records
                         </CardTitle>
                         <CardDescription>Current records stored in the SQL database file.</CardDescription>
                       </div>
@@ -1248,7 +1248,7 @@ export function IssuerDashboard() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className="bg-slate-50/50 border-b border-slate-100">
+                          <tr className="bg-white border-b border-slate-100">
                             <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student Name</th>
                             <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Internal Ref</th>
                             <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wallet Address</th>
@@ -1263,7 +1263,7 @@ export function IssuerDashboard() {
                               (s.email && s.email.toLowerCase().includes(dbSearchQuery.toLowerCase()))
                             )
                             .map((student) => (
-                              <tr key={student.id} className={`hover:bg-slate-50/50 transition-colors ${editingStudentId === student.id ? 'bg-indigo-50/50' : ''}`}>
+                              <tr key={student.id} className={`hover:bg-white transition-colors ${editingStudentId === student.id ? 'bg-blue-50/50' : ''}`}>
                                 <td className="px-6 py-4">
                                   <p className="text-sm font-bold text-slate-900">{student.name}</p>
                                   {student.email && <p className="text-[10px] text-slate-500">{student.email}</p>}
@@ -1279,7 +1279,7 @@ export function IssuerDashboard() {
                                     <Button 
                                       size="sm" 
                                       variant="ghost" 
-                                      className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider"
+                                      className="text-blue-600 hover:text-blue-700 font-bold text-[10px] uppercase tracking-wider"
                                       onClick={() => {
                                         setFormData({
                                           ...formData,
@@ -1295,7 +1295,7 @@ export function IssuerDashboard() {
                                     <Button 
                                       size="icon" 
                                       variant="ghost" 
-                                      className="h-8 w-8 text-slate-400 hover:text-indigo-600"
+                                      className="h-8 w-8 text-slate-400 hover:text-blue-600"
                                       onClick={() => handleEditDbStudent(student)}
                                     >
                                       <Pencil className="w-3.5 h-3.5" />
@@ -1357,7 +1357,7 @@ export function IssuerDashboard() {
               </div>
 
               <Card className="border-slate-200 shadow-sm">
-                <CardHeader className="bg-slate-50/50 border-b border-slate-100 flex flex-row items-center justify-between">
+                <CardHeader className="bg-white border-b border-slate-100 flex flex-row items-center justify-between">
                   <div>
                     <CardTitle className="text-xl">Student Applications</CardTitle>
                     <CardDescription>Students who selected {issuerData.name} during registration.</CardDescription>
@@ -1370,7 +1370,7 @@ export function IssuerDashboard() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-50/50 border-b border-slate-100">
+                        <tr className="bg-white border-b border-slate-100">
                           <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student</th>
                           <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Contact</th>
                           <th className="px-6 py-4 text-[10px] font-bold text-slate-400 uppercase tracking-wider">Student ID</th>
@@ -1389,21 +1389,21 @@ export function IssuerDashboard() {
                             );
                             
                             return (
-                              <tr key={addr} className="hover:bg-slate-50/50 transition-colors group">
+                              <tr key={addr} className="hover:bg-white transition-colors group">
                                 <td className="px-6 py-4">
                                   <div className="flex items-center space-x-3">
                                     {student.avatarUrl ? (
                                       <img src={student.avatarUrl} alt={student.name} className="w-10 h-10 rounded-full object-cover border border-slate-200" />
                                     ) : (
-                                      <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center border border-indigo-100">
-                                        <User className="w-5 h-5 text-indigo-600" />
+                                      <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100">
+                                        <User className="w-5 h-5 text-blue-600" />
                                       </div>
                                     )}
                                     <div>
                                       <div className="flex items-center space-x-2">
                                         <p className="text-sm font-bold text-slate-900">{student.name}</p>
                                         {dbMatch && (
-                                          <Badge variant="outline" className="text-[8px] px-1 py-0 bg-indigo-50 text-indigo-700 border-indigo-100">
+                                          <Badge variant="outline" className="text-[8px] px-1 py-0 bg-blue-50 text-blue-700 border-blue-100">
                                             DB Match: {dbMatch.internalRef}
                                           </Badge>
                                         )}
@@ -1434,7 +1434,7 @@ export function IssuerDashboard() {
                                     <Button 
                                       size="sm" 
                                       variant="ghost" 
-                                      className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider h-8"
+                                      className="text-blue-600 hover:text-blue-700 font-bold text-[10px] uppercase tracking-wider h-8"
                                       onClick={() => {
                                         setSelectedCandidate(student);
                                         setIsProfileDialogOpen(true);
@@ -1445,7 +1445,7 @@ export function IssuerDashboard() {
                                     <Button 
                                       size="sm" 
                                       variant="ghost" 
-                                      className="text-indigo-600 hover:text-indigo-700 font-bold text-[10px] uppercase tracking-wider h-8"
+                                      className="text-blue-600 hover:text-blue-700 font-bold text-[10px] uppercase tracking-wider h-8"
                                       onClick={() => {
                                         setFormData({
                                           ...formData,
@@ -1503,7 +1503,7 @@ export function IssuerDashboard() {
 
               <div className="space-y-4">
                 {myBroadcasts.length === 0 ? (
-                  <Card className="border-dashed border-2 border-slate-200 bg-slate-50/50">
+                  <Card className="border-dashed border-2 border-slate-200 bg-white">
                     <CardContent className="flex flex-col items-center justify-center py-12">
                       <Bell className="w-12 h-12 text-slate-300 mb-4" />
                       <p className="text-slate-500 font-medium">No notifications yet.</p>
@@ -1513,14 +1513,14 @@ export function IssuerDashboard() {
                   myBroadcasts.map((broadcast) => (
                     <Card key={broadcast.id} className={`border-l-4 ${
                       broadcast.type === 'urgent' ? 'border-l-red-500' : 
-                      broadcast.type === 'warning' ? 'border-l-amber-500' : 'border-l-indigo-500'
+                      broadcast.type === 'warning' ? 'border-l-amber-500' : 'border-l-blue-500'
                     } shadow-sm transition-all hover:shadow-md`}>
                       <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-2">
                             <Megaphone className={`w-4 h-4 ${
                               broadcast.type === 'urgent' ? 'text-red-500' : 
-                              broadcast.type === 'warning' ? 'text-amber-500' : 'text-indigo-500'
+                              broadcast.type === 'warning' ? 'text-amber-500' : 'text-blue-500'
                             }`} />
                             <CardTitle className="text-lg">{broadcast.title}</CardTitle>
                           </div>
@@ -1546,7 +1546,7 @@ export function IssuerDashboard() {
           )}
 
           {activeTab === 'batch' && (
-            <motion.div key="batch" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-6xl mx-auto space-y-8">
+            <motion.div key="batch" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="w-full space-y-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-3xl font-bold tracking-tight text-slate-900">Batch Issue</h1>
@@ -1559,7 +1559,7 @@ export function IssuerDashboard() {
                   <Card className="border-slate-200 shadow-sm overflow-hidden">
                     <CardHeader className="bg-slate-50 border-b border-slate-100">
                       <CardTitle className="text-lg flex items-center">
-                        <UploadCloud className="w-5 h-5 mr-2 text-indigo-600" />
+                        <UploadCloud className="w-5 h-5 mr-2 text-blue-600" />
                         Upload CSV
                       </CardTitle>
                       <CardDescription>
@@ -1580,8 +1580,8 @@ export function IssuerDashboard() {
                       </div>
 
                       {batchData.length > 0 && (
-                        <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100">
-                          <p className="text-sm text-indigo-800 font-medium">
+                        <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                          <p className="text-sm text-blue-800 font-medium">
                             <CheckCircle2 className="w-4 h-4 inline mr-2" />
                             Parsed {batchData.length} rows successfully.
                           </p>
@@ -1589,7 +1589,7 @@ export function IssuerDashboard() {
                       )}
 
                       <Button 
-                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white" 
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-white" 
                         size="lg"
                         disabled={batchData.length === 0 || isBatchIssuing}
                         onClick={handleBatchIssue}
@@ -1615,7 +1615,7 @@ export function IssuerDashboard() {
                     <Card className="border-slate-200 shadow-sm">
                       <CardHeader className="bg-slate-50 border-b border-slate-100">
                         <CardTitle className="text-lg flex items-center">
-                          <Activity className="w-5 h-5 mr-2 text-indigo-600" />
+                          <Activity className="w-5 h-5 mr-2 text-blue-600" />
                           Batch Results
                         </CardTitle>
                       </CardHeader>
@@ -1651,7 +1651,7 @@ export function IssuerDashboard() {
                     <Card className="border-slate-200 shadow-sm">
                       <CardHeader className="bg-slate-50 border-b border-slate-100">
                         <CardTitle className="text-lg flex items-center">
-                          <Database className="w-5 h-5 mr-2 text-indigo-600" />
+                          <Database className="w-5 h-5 mr-2 text-blue-600" />
                           Preview Data
                         </CardTitle>
                       </CardHeader>
@@ -1666,7 +1666,7 @@ export function IssuerDashboard() {
                           </thead>
                           <tbody className="divide-y divide-slate-100">
                             {batchData.slice(0, 10).map((row, i) => (
-                              <tr key={i} className="hover:bg-slate-50/50">
+                              <tr key={i} className="hover:bg-white">
                                 <td className="px-4 py-3 font-mono text-xs text-slate-600">{shortenAddress(row.studentAddress || '')}</td>
                                 <td className="px-4 py-3 text-slate-700">{row.type}</td>
                                 <td className="px-4 py-3 text-slate-700">{row.title}</td>
@@ -1688,7 +1688,7 @@ export function IssuerDashboard() {
           )}
 
           {activeTab === 'issue' && (
-            <motion.div key="issue" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-6xl mx-auto space-y-8">
+            <motion.div key="issue" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="w-full space-y-8">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-3xl font-bold tracking-tight text-slate-900">Issue Credential</h1>
@@ -1711,12 +1711,12 @@ export function IssuerDashboard() {
                         }}
                         className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-md transition-all whitespace-nowrap flex items-center space-x-2 ${
                           formData.type === type 
-                            ? 'bg-indigo-600 text-white shadow-md' 
+                            ? 'bg-blue-600 text-white shadow-md' 
                             : isAllowed
                               ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
                               : isPending
                                 ? 'text-amber-500 bg-amber-50 cursor-not-allowed'
-                                : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'
+                                : 'text-slate-400 hover:text-blue-600 hover:bg-blue-50'
                         }`}
                       >
                         <span>{type}</span>
@@ -1750,7 +1750,7 @@ export function IssuerDashboard() {
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-60 overflow-y-auto"
+                        className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-sm max-h-60 overflow-y-auto"
                       >
                         {/* SQL DB Results First */}
                         {dbStudents.filter(s => 
@@ -1767,7 +1767,7 @@ export function IssuerDashboard() {
                         ).map(student => (
                           <button
                             key={`db-${student.id}`}
-                            className="w-full text-left px-4 py-3 hover:bg-indigo-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
+                            className="w-full text-left px-4 py-3 hover:bg-blue-50 flex items-center space-x-3 border-b border-slate-50 last:border-0"
                             onClick={() => {
                               setFormData({
                                 ...formData,
@@ -1779,12 +1779,12 @@ export function IssuerDashboard() {
                               setShowStudentResults(false);
                             }}
                           >
-                            <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
-                              <Database className="w-4 h-4 text-indigo-600" />
+                            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                              <Database className="w-4 h-4 text-blue-600" />
                             </div>
                             <div>
                               <p className="text-sm font-bold text-slate-900">{student.name}</p>
-                              <p className="text-[10px] text-slate-500">Ref: {student.internalRef} {student.studentAddress ? `• ${shortenAddress(student.studentAddress)}` : ''}</p>
+                              <p className="text-[10px] text-slate-500">Ref: {student.internalRef} {student.studentAddress ? `â€¢ ${shortenAddress(student.studentAddress)}` : ''}</p>
                             </div>
                           </button>
                         ))}
@@ -1807,12 +1807,12 @@ export function IssuerDashboard() {
                               setShowStudentResults(false);
                             }}
                           >
-                            <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center">
-                              <User className="w-4 h-4 text-indigo-600" />
+                            <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center">
+                              <User className="w-4 h-4 text-blue-600" />
                             </div>
                             <div>
                               <p className="text-sm font-bold text-slate-900">{student.name}</p>
-                              <p className="text-[10px] text-slate-500">{shortenAddress(addr)} {student.studentId ? `• ${student.studentId}` : ''}</p>
+                              <p className="text-[10px] text-slate-500">{shortenAddress(addr)} {student.studentId ? `â€¢ ${student.studentId}` : ''}</p>
                             </div>
                           </button>
                         ))}
@@ -1823,7 +1823,7 @@ export function IssuerDashboard() {
 
                         <div className="p-2 bg-slate-50 border-t border-slate-100 sticky bottom-0">
                           <button 
-                            className="w-full text-[10px] font-bold text-indigo-600 uppercase tracking-wider py-1"
+                            className="w-full text-[10px] font-bold text-blue-600 uppercase tracking-wider py-1"
                             onClick={() => setShowStudentResults(false)}
                           >
                             Close
@@ -1854,7 +1854,7 @@ export function IssuerDashboard() {
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-60 overflow-y-auto"
+                        className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-sm max-h-60 overflow-y-auto"
                       >
                         {filteredIssueDegrees.length > 0 ? (
                           filteredIssueDegrees.map((degree) => (
@@ -1884,7 +1884,7 @@ export function IssuerDashboard() {
                         )}
                         <div className="p-2 bg-slate-50 border-t border-slate-100">
                           <button 
-                            className="w-full text-[10px] font-bold text-indigo-600 uppercase tracking-wider py-1"
+                            className="w-full text-[10px] font-bold text-blue-600 uppercase tracking-wider py-1"
                             onClick={() => setShowDegreeResults(false)}
                           >
                             Close
@@ -1897,13 +1897,13 @@ export function IssuerDashboard() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                <Card className="shadow-lg border-slate-200">
-                  <CardHeader className="border-b border-slate-100 bg-slate-50/50">
+                <Card className="shadow-sm border-slate-200">
+                  <CardHeader className="border-b border-slate-100 bg-white">
                     <div className="flex items-center space-x-3">
                       <div className={`p-2 rounded-lg ${
                         ['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) ? 'bg-blue-100 text-blue-600' :
                         formData.type === 'Diploma' ? 'bg-amber-100 text-amber-600' :
-                        formData.type === 'Transcript' ? 'bg-indigo-100 text-indigo-600' :
+                        formData.type === 'Transcript' ? 'bg-blue-100 text-blue-600' :
                         'bg-emerald-100 text-emerald-600'
                       }`}>
                         {['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) && <GraduationCap className="w-5 h-5" />}
@@ -1926,7 +1926,7 @@ export function IssuerDashboard() {
                             <button 
                               type="button" 
                               onClick={() => setFormData({...formData, studentAddress: account || ''})}
-                              className="text-[10px] text-indigo-600 hover:text-indigo-700 font-bold uppercase tracking-wider"
+                              className="text-[10px] text-blue-600 hover:text-blue-700 font-bold uppercase tracking-wider"
                             >
                               Use my address
                             </button>
@@ -1943,7 +1943,7 @@ export function IssuerDashboard() {
                         <div className="space-y-2">
                           <label className="text-sm font-semibold text-slate-900">Student Full Name</label>
                           <Input 
-                            placeholder="Jane Doe" 
+                            placeholder="Edwin Msilimba" 
                             value={formData.studentName} 
                             onChange={e => setFormData({...formData, studentName: e.target.value})}
                             required
@@ -1959,7 +1959,7 @@ export function IssuerDashboard() {
                             placeholder="e.g. SIS-2026-XF92 (Internal University ID)" 
                             value={formData.internalRef} 
                             onChange={e => setFormData({...formData, internalRef: e.target.value})}
-                            className="bg-slate-50/50"
+                            className="bg-white"
                           />
                           <p className="text-[10px] text-slate-400">Linking this to your internal Student Information System (SIS) provides verifiable evidence for audits.</p>
                         </div>
@@ -2148,7 +2148,7 @@ export function IssuerDashboard() {
                       <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200">
                         <div className="space-y-0.5">
                           <div className="flex items-center space-x-2">
-                            <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                            <ShieldCheck className="w-4 h-4 text-blue-600" />
                             <label className="text-sm font-bold text-slate-900 uppercase tracking-tight">Soulbound Token (SBT)</label>
                           </div>
                           <p className="text-xs text-slate-500">SBTs are non-transferable and permanently linked to the student's wallet.</p>
@@ -2156,7 +2156,7 @@ export function IssuerDashboard() {
                         <button
                           type="button"
                           onClick={() => setFormData({ ...formData, isSBT: !formData.isSBT })}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${formData.isSBT ? 'bg-indigo-600' : 'bg-slate-200'}`}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${formData.isSBT ? 'bg-blue-600' : 'bg-slate-200'}`}
                         >
                           <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${formData.isSBT ? 'translate-x-6' : 'translate-x-1'}`} />
                         </button>
@@ -2172,7 +2172,7 @@ export function IssuerDashboard() {
                       <Button 
                         type="submit" 
                         size="lg" 
-                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-base h-12 shadow-lg shadow-indigo-100" 
+                        className="w-full bg-blue-600 hover:bg-blue-700 text-base h-12 shadow-sm shadow-blue-100" 
                         disabled={isIssuing || !issuerData?.allowedCredentialTypes?.includes(formData.type)}
                       >
                         {isIssuing ? 'Minting to Blockchain...' : !issuerData?.allowedCredentialTypes?.includes(formData.type) ? 'Credential Type Not Approved' : `Issue ${formData.type}`}
@@ -2229,10 +2229,10 @@ export function IssuerDashboard() {
                     <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest">Live Preview</h3>
                     <Badge variant="outline" className="bg-white text-[10px] font-bold">Real-time</Badge>
                   </div>
-                  <div className="scale-[0.5] sm:scale-[0.6] lg:scale-[0.5] xl:scale-[0.6] origin-top-left overflow-hidden rounded-2xl shadow-2xl border border-slate-200 bg-white min-h-[600px]">
+                  <div className="scale-[0.5] sm:scale-[0.6] lg:scale-[0.5] xl:scale-[0.6] origin-top-left overflow-hidden rounded-lg shadow-2xl border border-slate-200 bg-white min-h-[600px]">
                     <CertificateUI 
                       data={{
-                        studentName: formData.studentName || 'Jane Doe',
+                        studentName: formData.studentName || 'Edwin Msilimba',
                         degree: formData.degree || (['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) ? (formData.type === "Master's Degree" ? 'Master of Science' : formData.type === "Doctorate" ? 'Doctor of Philosophy' : 'Bachelor of Science') : formData.type === 'Diploma' ? 'Advanced Diploma' : 'Academic Record'),
                         major: formData.major || (formData.type === 'Transcript' ? 'Computer Science' : 'Information Technology'),
                         gpa: formData.gpa || '3.8',
@@ -2254,10 +2254,10 @@ export function IssuerDashboard() {
                       hash="0xabcdef1234567890"
                     />
                   </div>
-                  <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                  <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
                     <div className="flex items-start space-x-3">
-                      <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                      <p className="text-xs text-indigo-700 leading-relaxed">
+                      <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                      <p className="text-xs text-blue-700 leading-relaxed">
                         This preview shows exactly how the credential will appear to the student and verifiers. All data is cryptographically signed by your institution.
                       </p>
                     </div>
@@ -2373,14 +2373,14 @@ export function IssuerDashboard() {
                   <h1 className="text-3xl font-bold tracking-tight text-slate-900">University Audit Trail</h1>
                   <p className="text-slate-500 mt-1">A transparent, immutable record of all institutional actions on the blockchain.</p>
                 </div>
-                <div className="flex items-center space-x-2 bg-indigo-50 text-indigo-700 px-4 py-2 rounded-full border border-indigo-100 text-sm font-medium">
+                <div className="flex items-center space-x-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-full border border-blue-100 text-sm font-medium">
                   <Shield className="w-4 h-4" />
                   <span>Blockchain Verified</span>
                 </div>
               </div>
 
               <Card className="border-slate-200 shadow-sm overflow-hidden">
-                <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                <CardHeader className="bg-white border-b border-slate-100">
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle className="text-lg">Action History</CardTitle>
@@ -2405,7 +2405,7 @@ export function IssuerDashboard() {
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {auditLogs.filter(log => log.actor === account || log.actor === 'Admin' || log.actor === 'System').map((log) => (
-                          <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                          <tr key={log.id} className="hover:bg-white transition-colors">
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
                               {new Date(log.timestamp).toLocaleString()}
                             </td>
@@ -2441,24 +2441,24 @@ export function IssuerDashboard() {
               </Card>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="bg-indigo-600 text-white border-none shadow-indigo-200 shadow-lg">
+                <Card className="bg-blue-600 text-white border-none shadow-blue-200 shadow-sm">
                   <CardContent className="p-6">
                     <div className="flex items-center space-x-4">
                       <div className="bg-white/20 p-3 rounded-xl">
                         <ShieldCheck className="w-6 h-6" />
                       </div>
                       <div>
-                        <p className="text-indigo-100 text-xs font-bold uppercase tracking-wider">Audit Integrity</p>
+                        <p className="text-blue-100 text-xs font-bold uppercase tracking-wider">Audit Integrity</p>
                         <h3 className="text-xl font-bold">Immutable</h3>
                       </div>
                     </div>
-                    <p className="mt-4 text-sm text-indigo-100 leading-relaxed">
+                    <p className="mt-4 text-sm text-blue-100 leading-relaxed">
                       Logs are cryptographically linked to blockchain blocks, ensuring they cannot be altered or deleted.
                     </p>
                   </CardContent>
                 </Card>
 
-                <Card className="bg-slate-900 text-white border-none shadow-slate-200 shadow-lg">
+                <Card className="bg-slate-900 text-white border-none shadow-slate-200 shadow-sm">
                   <CardContent className="p-6">
                     <div className="flex items-center space-x-4">
                       <div className="bg-white/10 p-3 rounded-xl">
@@ -2505,7 +2505,7 @@ export function IssuerDashboard() {
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
                 <div className="xl:col-span-1 space-y-6">
                   <Card className="shadow-md">
-                    <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                    <CardHeader className="bg-white border-b border-slate-100">
                       <CardTitle className="text-lg">Preview Data</CardTitle>
                       <CardDescription>Edit these fields to see how the certificate updates in real-time.</CardDescription>
                     </CardHeader>
@@ -2519,7 +2519,7 @@ export function IssuerDashboard() {
                               onClick={() => setFormData({...formData, type})}
                               className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider rounded-md border transition-all ${
                                 formData.type === type 
-                                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' 
+                                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm' 
                                   : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
                               }`}
                             >
@@ -2532,7 +2532,7 @@ export function IssuerDashboard() {
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Student Name</label>
                         <Input 
-                          placeholder="Jane Doe"
+                          placeholder="Edwin Msilimba"
                           value={formData.studentName} 
                           onChange={e => setFormData({...formData, studentName: e.target.value})}
                         />
@@ -2606,7 +2606,7 @@ export function IssuerDashboard() {
                   </Card>
 
                   <Card className="shadow-md">
-                    <CardHeader className="bg-slate-50/50 border-b border-slate-100">
+                    <CardHeader className="bg-white border-b border-slate-100">
                       <CardTitle className="text-lg">Theme Settings</CardTitle>
                       <CardDescription>Customize the visual appearance of your certificates.</CardDescription>
                     </CardHeader>
@@ -2628,7 +2628,7 @@ export function IssuerDashboard() {
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Font Family</label>
                         <select 
-                          className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                          className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
                           value={themeData.fontFamily}
                           onChange={e => setThemeData({...themeData, fontFamily: e.target.value})}
                         >
@@ -2637,7 +2637,7 @@ export function IssuerDashboard() {
                           <option value="monospace">Monospace</option>
                         </select>
                       </div>
-                      <Button onClick={handleSaveTheme} disabled={isSavingTheme} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white">
+                      <Button onClick={handleSaveTheme} disabled={isSavingTheme} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
                         {isSavingTheme ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                         Save Theme
                       </Button>
@@ -2645,11 +2645,11 @@ export function IssuerDashboard() {
                   </Card>
                 </div>
 
-                <div className="xl:col-span-2 flex items-center justify-center bg-slate-200/50 p-4 sm:p-8 rounded-2xl border border-slate-200 overflow-x-auto min-h-[600px]">
+                <div className="xl:col-span-2 flex items-center justify-center bg-slate-200/50 p-4 sm:p-8 rounded-lg border border-slate-200 overflow-x-auto min-h-[600px]">
                   <div className="scale-[0.6] sm:scale-[0.7] lg:scale-[0.8] xl:scale-[0.7] origin-top transition-transform duration-500">
                     <CertificateUI 
                       data={{
-                        studentName: formData.studentName || 'Jane Doe',
+                        studentName: formData.studentName || 'Edwin Msilimba',
                         degree: formData.degree || (['Degree', "Master's Degree", 'Doctorate'].includes(formData.type) ? (formData.type === "Master's Degree" ? 'Master of Science' : formData.type === "Doctorate" ? 'Doctor of Philosophy' : 'Bachelor of Science') : formData.type === 'Diploma' ? 'Advanced Diploma' : 'Academic Record'),
                         major: formData.major || (formData.type === 'Transcript' ? 'Computer Science' : 'Information Technology'),
                         gpa: formData.gpa || '3.8',
@@ -2691,7 +2691,7 @@ export function IssuerDashboard() {
                   <Card className="border-slate-200 shadow-sm">
                     <CardHeader>
                       <CardTitle className="text-lg flex items-center">
-                        <MessageSquare className="w-5 h-5 mr-2 text-indigo-600" /> New Support Ticket
+                        <MessageSquare className="w-5 h-5 mr-2 text-blue-600" /> New Support Ticket
                       </CardTitle>
                       <CardDescription>Describe your issue or request in detail.</CardDescription>
                     </CardHeader>
@@ -2710,7 +2710,7 @@ export function IssuerDashboard() {
                         <div className="space-y-2">
                           <label className="text-xs font-bold text-slate-500 uppercase">Message</label>
                           <textarea 
-                            className="flex min-h-[150px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 focus:bg-white transition-all"
+                            className="flex min-h-[150px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 focus:bg-white transition-all"
                             placeholder="Provide as much detail as possible..." 
                             value={supportMessage}
                             onChange={(e) => setSupportMessage(e.target.value)}
@@ -2719,7 +2719,7 @@ export function IssuerDashboard() {
                         </div>
                         <Button 
                           type="submit" 
-                          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white h-11 shadow-lg shadow-indigo-100"
+                          className="w-full bg-blue-600 hover:bg-blue-700 text-white h-11 shadow-sm shadow-blue-100"
                           disabled={isSendingSupport || !supportSubject || !supportMessage}
                         >
                           {isSendingSupport ? (
@@ -2743,7 +2743,7 @@ export function IssuerDashboard() {
                       <History className="w-4 h-4 mr-2 text-slate-400" /> Ticket History
                     </h3>
                     {supportMessages.filter(m => m.sender === account?.toLowerCase()).length === 0 ? (
-                      <div className="p-12 border-2 border-dashed border-slate-200 rounded-2xl flex flex-col items-center justify-center text-center bg-white">
+                      <div className="p-12 border-2 border-dashed border-slate-200 rounded-lg flex flex-col items-center justify-center text-center bg-white">
                         <MessageSquare className="w-12 h-12 text-slate-200 mb-4" />
                         <p className="text-slate-500 font-medium">No support tickets found.</p>
                         <p className="text-xs text-slate-400 mt-1">Your communication history with admins will appear here.</p>
@@ -2755,7 +2755,7 @@ export function IssuerDashboard() {
                           .sort((a, b) => b.timestamp - a.timestamp)
                           .map((msg) => (
                             <Card key={msg.id} className="border-slate-200 shadow-sm overflow-hidden">
-                              <div className="p-4 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
+                              <div className="p-4 bg-white border-b border-slate-100 flex items-center justify-between">
                                 <div className="flex items-center space-x-3">
                                   <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center">
                                     <MessageSquare className="w-4 h-4 text-slate-400" />
@@ -2767,7 +2767,7 @@ export function IssuerDashboard() {
                                 </div>
                                 <Badge className={
                                   msg.status === 'open' ? "bg-amber-100 text-amber-700" :
-                                  msg.status === 'replied' ? "bg-indigo-100 text-indigo-700" :
+                                  msg.status === 'replied' ? "bg-blue-100 text-blue-700" :
                                   "bg-slate-100 text-slate-700"
                                 }>
                                   {msg.status.toUpperCase()}
@@ -2778,12 +2778,12 @@ export function IssuerDashboard() {
                                   {msg.message}
                                 </div>
                                 {msg.reply && (
-                                  <div className="mt-4 pl-4 border-l-2 border-indigo-200 space-y-2">
+                                  <div className="mt-4 pl-4 border-l-2 border-blue-200 space-y-2">
                                     <div className="flex items-center space-x-2">
-                                      <Badge className="bg-indigo-600 text-white text-[9px] px-1.5 py-0">ADMIN REPLY</Badge>
+                                      <Badge className="bg-blue-600 text-white text-[9px] px-1.5 py-0">ADMIN REPLY</Badge>
                                       <span className="text-[10px] text-slate-400">{msg.replyTimestamp ? new Date(msg.replyTimestamp).toLocaleString() : ''}</span>
                                     </div>
-                                    <div className="p-3 bg-indigo-50/50 border border-indigo-100 rounded-lg text-sm text-slate-800 italic">
+                                    <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-lg text-sm text-slate-800 italic">
                                       {msg.reply}
                                     </div>
                                   </div>
@@ -2797,21 +2797,21 @@ export function IssuerDashboard() {
                 </div>
 
                 <div className="space-y-6">
-                  <Card className="bg-indigo-600 text-white border-none shadow-lg shadow-indigo-200">
+                  <Card className="bg-blue-600 text-white border-none shadow-sm shadow-blue-200">
                     <CardContent className="p-6">
                       <h3 className="font-bold text-lg mb-4">Need Immediate Help?</h3>
                       <div className="space-y-4">
                         <div className="flex items-start space-x-3">
-                          <Mail className="w-5 h-5 text-indigo-200 shrink-0" />
+                          <Mail className="w-5 h-5 text-blue-200 shrink-0" />
                           <div>
-                            <p className="text-xs font-bold text-indigo-200 uppercase">Email Support</p>
+                            <p className="text-xs font-bold text-blue-200 uppercase">Email Support</p>
                             <p className="text-sm">support@vericred.io</p>
                           </div>
                         </div>
                         <div className="flex items-start space-x-3">
-                          <Clock className="w-5 h-5 text-indigo-200 shrink-0" />
+                          <Clock className="w-5 h-5 text-blue-200 shrink-0" />
                           <div>
-                            <p className="text-xs font-bold text-indigo-200 uppercase">Response Time</p>
+                            <p className="text-xs font-bold text-blue-200 uppercase">Response Time</p>
                             <p className="text-sm">Typically within 24 hours</p>
                           </div>
                         </div>
@@ -2855,11 +2855,11 @@ export function IssuerDashboard() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden"
+              className="relative w-full max-w-lg bg-white rounded-lg shadow-2xl overflow-hidden"
             >
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white">
                 <div className="flex items-center space-x-2">
-                  <ShieldCheck className="w-6 h-6 text-indigo-600" />
+                  <ShieldCheck className="w-6 h-6 text-blue-600" />
                   <h3 className="font-bold text-xl text-slate-900">Security & Authentication</h3>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => setShowSecurityInfo(false)}>
@@ -2868,8 +2868,8 @@ export function IssuerDashboard() {
               </div>
               <div className="p-6 space-y-6">
                 <div className="flex items-start space-x-4">
-                  <div className="bg-indigo-50 p-3 rounded-xl">
-                    <Key className="w-6 h-6 text-indigo-600" />
+                  <div className="bg-blue-50 p-3 rounded-xl">
+                    <Key className="w-6 h-6 text-blue-600" />
                   </div>
                   <div>
                     <h4 className="font-bold text-slate-900 mb-1">Wallet-Based Identity</h4>
@@ -2922,9 +2922,9 @@ export function IssuerDashboard() {
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100 flex items-start space-x-3">
-              <ShieldCheck className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-              <p className="text-sm text-indigo-900">
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 flex items-start space-x-3">
+              <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+              <p className="text-sm text-blue-900">
                 To maintain the integrity of the platform, certain credential types require administrative approval before they can be issued.
               </p>
             </div>
@@ -2933,7 +2933,7 @@ export function IssuerDashboard() {
             <Button variant="outline" onClick={() => setTypeToApply(null)} disabled={isApplying}>
               Cancel
             </Button>
-            <Button onClick={handleApplyForType} disabled={isApplying} className="bg-indigo-600 hover:bg-indigo-700">
+            <Button onClick={handleApplyForType} disabled={isApplying} className="bg-blue-600 hover:bg-blue-700">
               {isApplying ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -2954,7 +2954,7 @@ export function IssuerDashboard() {
             <DialogTitle>Student Profile - {selectedCandidate?.name}</DialogTitle>
             <DialogDescription>Detailed information about the student</DialogDescription>
           </DialogHeader>
-          <div className="bg-indigo-600 h-24 relative">
+          <div className="bg-blue-600 h-24 relative">
             <Button 
               variant="ghost" 
               size="icon" 
@@ -2966,7 +2966,7 @@ export function IssuerDashboard() {
           </div>
           <div className="px-6 pb-8 -mt-12 relative z-10">
             <div className="flex flex-col items-center text-center">
-              <div className="w-24 h-24 rounded-2xl bg-white p-1 shadow-xl mb-4">
+              <div className="w-24 h-24 rounded-lg bg-white p-1 shadow-sm mb-4">
                 <div className="w-full h-full rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden">
                   {selectedCandidate?.avatarUrl ? (
                     <img 
@@ -2983,7 +2983,7 @@ export function IssuerDashboard() {
               <h2 className="text-2xl font-bold text-slate-900">{selectedCandidate?.name}</h2>
               <p className="text-slate-500 font-medium">{selectedCandidate?.email}</p>
               <div className="flex items-center mt-2 space-x-2">
-                <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-100 font-mono">
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 font-mono">
                   {selectedCandidate?.studentId || 'No ID'}
                 </Badge>
                 <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200 font-mono">
@@ -3020,7 +3020,7 @@ export function IssuerDashboard() {
             <div className="mt-8 flex flex-col gap-3">
               <div className="flex gap-3">
                 <Button 
-                  className="flex-1 bg-indigo-600 hover:bg-indigo-700"
+                  className="flex-1 bg-blue-600 hover:bg-blue-700"
                   onClick={() => {
                     if (selectedCandidate) {
                       setFormData({
@@ -3076,12 +3076,12 @@ function SidebarItem({ icon: Icon, label, active, onClick, badge }: { icon: any,
       onClick={onClick}
       className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 ${
         active 
-          ? 'bg-indigo-50 text-indigo-700 font-semibold' 
+          ? 'bg-blue-50 text-blue-700 font-semibold' 
           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
       }`}
     >
       <div className="flex items-center space-x-3">
-        <Icon className={`w-5 h-5 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
+        <Icon className={`w-5 h-5 ${active ? 'text-blue-600' : 'text-slate-400'}`} />
         <span>{label}</span>
       </div>
       {badge !== undefined && (

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+﻿import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useWeb3 } from '../context/Web3Context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
@@ -121,7 +121,7 @@ export function AdminDashboard() {
   if (!isAdmin) {
     return (
       <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-slate-50 p-4">
-        <Card className="max-w-md w-full border-red-100 shadow-xl">
+        <Card className="max-w-md w-full border-red-100 shadow-sm">
           <CardHeader className="text-center">
             <div className="mx-auto w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
               <ShieldAlert className="w-8 h-8 text-red-600" />
@@ -144,7 +144,7 @@ export function AdminDashboard() {
               </Button>
               <Button 
                 variant="outline"
-                className="w-full border-indigo-200 text-indigo-600 hover:bg-indigo-50"
+                className="w-full border-blue-200 text-blue-600 hover:bg-blue-50"
                 onClick={() => setDemoAdmin(true)}
               >
                 Demo Admin Access
@@ -310,16 +310,16 @@ export function AdminDashboard() {
   };
 
   const navItems = [
-    { id: 'approvals', label: 'Approving Universities', icon: CheckCircle2 },
+    { id: 'approvals', label: 'Institution Approvals', icon: CheckCircle2 },
     { id: 'employer_approvals', label: 'Employer Approvals', icon: Building2 },
-    { id: 'manage', label: 'Managing Institutions', icon: Building2 },
-    { id: 'explorer', label: 'University Explorer', icon: Search },
-    { id: 'audit', label: 'Auditing University', icon: Activity },
-    { id: 'fraud', label: 'Fraud Detection', icon: ShieldAlert },
-    { id: 'broadcast', label: 'Broadcast', icon: Mail },
+    { id: 'manage', label: 'Institution Registry', icon: Building2 },
+    { id: 'explorer', label: 'Institution Search', icon: Search },
+    { id: 'audit', label: 'Audit Logs', icon: Activity },
+    { id: 'fraud', label: 'Risk Review', icon: ShieldAlert },
+    { id: 'broadcast', label: 'Communications', icon: Mail },
     { id: 'migration', label: 'Data Migration', icon: History },
     { id: 'support', label: 'Support Tickets', icon: MessageSquare },
-    { id: 'contract', label: 'Smart Contract', icon: Code2 },
+    { id: 'contract', label: 'Blockchain Records', icon: Code2 },
     { id: 'progress', label: 'Validation Progress', icon: SlidersHorizontal },
     { id: 'settings', label: 'Settings', icon: Settings },
   ] as const;
@@ -331,7 +331,7 @@ export function AdminDashboard() {
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
               <CardTitle className="flex items-center text-xl text-slate-800">
-                <CheckCircle2 className="w-5 h-5 mr-2 text-indigo-600" /> Pending Approvals
+                <CheckCircle2 className="w-5 h-5 mr-2 text-blue-600" /> Pending Approvals
               </CardTitle>
               <CardDescription>Review institutions waiting to become authorized issuers.</CardDescription>
             </CardHeader>
@@ -347,7 +347,7 @@ export function AdminDashboard() {
                     <div className="space-y-6">
                       <h3 className="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Institution Registrations</h3>
                       {pendingIssuers.map((issuer) => (
-                        <div key={issuer.address} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+                        <div key={issuer.address} className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
                           <div className="p-6 border-b border-slate-100 bg-slate-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-center space-x-4">
                               {issuer.logoUrl ? (
@@ -373,7 +373,7 @@ export function AdminDashboard() {
                               </Button>
                               <Button 
                                 size="sm"
-                                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+                                className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20"
                                 onClick={() => approveIssuer(issuer.address)}
                               >
                                 <Check className="w-4 h-4 mr-2" /> Approve
@@ -389,7 +389,7 @@ export function AdminDashboard() {
                               </div>
                               <div>
                                 <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Website</span>
-                                <a href={issuer.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline flex items-center">
+                                <a href={issuer.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline flex items-center">
                                   {issuer.website}
                                 </a>
                               </div>
@@ -420,17 +420,17 @@ export function AdminDashboard() {
                     <div className="space-y-6">
                       <h3 className="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Credential Type Applications</h3>
                       {pendingCredentialApplications.map((app, index) => (
-                        <div key={`${app.address}-${app.type}-${index}`} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+                        <div key={`${app.address}-${app.type}-${index}`} className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
                           <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-center space-x-4">
-                              <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
-                                <GraduationCap className="w-6 h-6 text-indigo-600" />
+                              <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
+                                <GraduationCap className="w-6 h-6 text-blue-600" />
                               </div>
                               <div>
                                 <h3 className="font-bold text-lg text-slate-900">{app.issuerName}</h3>
                                 <div className="flex items-center space-x-2 mt-1">
                                   <span className="text-sm text-slate-500">Requesting permission to issue:</span>
-                                  <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200">{app.type}</Badge>
+                                  <Badge className="bg-blue-100 text-blue-800 border-blue-200">{app.type}</Badge>
                                 </div>
                               </div>
                             </div>
@@ -445,7 +445,7 @@ export function AdminDashboard() {
                               </Button>
                               <Button 
                                 size="sm"
-                                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+                                className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20"
                                 onClick={() => approveCredentialType(app.address, app.type)}
                               >
                                 <Check className="w-4 h-4 mr-2" /> Approve
@@ -467,7 +467,7 @@ export function AdminDashboard() {
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
               <CardTitle className="flex items-center text-xl text-slate-800">
-                <Building2 className="w-5 h-5 mr-2 text-indigo-600" /> Employer Approvals
+                <Building2 className="w-5 h-5 mr-2 text-blue-600" /> Employer Approvals
               </CardTitle>
               <CardDescription>Review employers waiting to access the talent portal.</CardDescription>
             </CardHeader>
@@ -482,15 +482,15 @@ export function AdminDashboard() {
                   {pendingEmployers.map(([address, employerData]) => {
                     const employer = employerData as any;
                     return (
-                      <div key={address} className="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+                      <div key={address} className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
                         <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div className="flex items-center space-x-4">
-                            <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center border border-indigo-100">
-                              <Building2 className="w-6 h-6 text-indigo-600" />
+                            <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center border border-blue-100">
+                              <Building2 className="w-6 h-6 text-blue-600" />
                             </div>
                             <div>
                               <h3 className="font-bold text-lg text-slate-900">{employer.company}</h3>
-                              <p className="text-sm text-slate-500">Contact: {employer.name} • {employer.industry}</p>
+                              <p className="text-sm text-slate-500">Contact: {employer.name} Ã¢â‚¬Â¢ {employer.industry}</p>
                             </div>
                           </div>
                           <div className="flex items-center space-x-3">
@@ -504,7 +504,7 @@ export function AdminDashboard() {
                             </Button>
                             <Button 
                               size="sm"
-                              className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+                              className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm shadow-blue-600/20"
                               onClick={() => approveEmployer(address)}
                             >
                               <Check className="w-4 h-4 mr-2" /> Approve
@@ -514,7 +514,7 @@ export function AdminDashboard() {
                         <div className="px-6 pb-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                           <div>
                             <span className="text-slate-400 block uppercase text-[10px] font-bold tracking-wider mb-1">Website</span>
-                            <a href={employer.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">
+                            <a href={employer.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
                               {employer.website}
                             </a>
                           </div>
@@ -536,7 +536,7 @@ export function AdminDashboard() {
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
               <CardTitle className="flex items-center text-xl text-slate-800">
-                <Building2 className="w-5 h-5 mr-2 text-indigo-600" /> Managing Institutions
+                <Building2 className="w-5 h-5 mr-2 text-blue-600" /> Managing Institutions
               </CardTitle>
               <CardDescription>Manage status of processed and active institutions.</CardDescription>
             </CardHeader>
@@ -552,7 +552,7 @@ export function AdminDashboard() {
                       <div>
                         <div className="flex items-center space-x-3 mb-1">
                           <h3 className="font-semibold text-lg text-slate-900">{issuer.name}</h3>
-                          {issuer.status === 'approved' && <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200">Active</Badge>}
+                          {issuer.status === 'approved' && <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 border-blue-200">Active</Badge>}
                           {issuer.status === 'suspended' && <Badge variant="destructive" className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200">Suspended</Badge>}
                           {issuer.status === 'rejected' && <Badge variant="destructive" className="bg-red-100 text-red-800 hover:bg-red-100 border-red-200">Rejected</Badge>}
                         </div>
@@ -562,7 +562,7 @@ export function AdminDashboard() {
                         <Button 
                           size="sm" 
                           variant="ghost" 
-                          className="text-indigo-600 hover:bg-indigo-50"
+                          className="text-blue-600 hover:bg-blue-50"
                           onClick={() => {
                             setSelectedIssuerAddress(issuer.address);
                             setActiveTab('explorer');
@@ -580,7 +580,7 @@ export function AdminDashboard() {
                         )}
                       {(issuer.status === 'suspended' || issuer.status === 'rejected') && (
                         <div className="flex items-center space-x-2">
-                          <Button size="sm" variant="outline" className="text-emerald-600 border-emerald-200 hover:bg-emerald-50" onClick={() => handleApprove(issuer.address)} disabled={suspendingIssuers.has(issuer.address)}>
+                          <Button size="sm" variant="outline" className="text-blue-600 border-blue-200 hover:bg-blue-50" onClick={() => handleApprove(issuer.address)} disabled={suspendingIssuers.has(issuer.address)}>
                             {suspendingIssuers.has(issuer.address) ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />} 
                             Re-Approve
                           </Button>
@@ -605,7 +605,7 @@ export function AdminDashboard() {
               <Card className="border-slate-200 shadow-sm">
                 <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
                   <CardTitle className="flex items-center text-xl text-slate-800">
-                    <Search className="w-5 h-5 mr-2 text-indigo-600" /> University Explorer
+                    <Search className="w-5 h-5 mr-2 text-blue-600" /> University Explorer
                   </CardTitle>
                   <CardDescription>Select an institution to view its detailed activity and history.</CardDescription>
                 </CardHeader>
@@ -615,28 +615,28 @@ export function AdminDashboard() {
                       <button
                         key={issuer.address}
                         onClick={() => setSelectedIssuerAddress(issuer.address)}
-                        className="flex items-center p-4 border border-slate-200 rounded-xl hover:border-indigo-300 hover:bg-indigo-50/30 transition-all text-left group"
+                        className="flex items-center p-4 border border-slate-200 rounded-xl hover:border-blue-300 hover:bg-blue-50/30 transition-all text-left group"
                       >
                         <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center border border-slate-200 group-hover:bg-white transition-colors mr-3">
-                          <Building2 className="w-5 h-5 text-slate-400 group-hover:text-indigo-600" />
+                          <Building2 className="w-5 h-5 text-slate-400 group-hover:text-blue-600" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-bold text-slate-900 truncate">{issuer.name}</p>
                           <p className="text-[10px] font-mono text-slate-500">{shortenAddress(issuer.address)}</p>
                         </div>
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-400" />
+                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-400" />
                       </button>
                     ))}
                   </div>
                 </CardContent>
               </Card>
             ) : (
-              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+              <div className="space-y-6 animate-in fade-in slide-in-">
                 <div className="flex items-center justify-between">
                   <Button variant="ghost" onClick={() => setSelectedIssuerAddress(null)} className="text-slate-600 hover:text-slate-900">
                     <ArrowLeft className="w-4 h-4 mr-2" /> Back to Explorer
                   </Button>
-                  <Badge className={selectedIssuer?.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}>
+                  <Badge className={selectedIssuer?.status === 'approved' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}>
                     {selectedIssuer?.status.toUpperCase()}
                   </Badge>
                 </div>
@@ -663,7 +663,7 @@ export function AdminDashboard() {
                       <div className="space-y-3">
                         <div className="flex items-center text-sm text-slate-600">
                           <Globe className="w-4 h-4 mr-2 text-slate-400" />
-                          <a href={selectedIssuer?.website} target="_blank" className="text-indigo-600 hover:underline truncate">{selectedIssuer?.website}</a>
+                          <a href={selectedIssuer?.website} target="_blank" className="text-blue-600 hover:underline truncate">{selectedIssuer?.website}</a>
                         </div>
                         <div className="flex items-center text-sm text-slate-600">
                           <MapPin className="w-4 h-4 mr-2 text-slate-400" />
@@ -685,7 +685,7 @@ export function AdminDashboard() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <Card className="border-slate-200 shadow-sm">
                         <CardContent className="p-4 flex items-center space-x-4">
-                          <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
+                          <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
                             <FileText className="w-5 h-5" />
                           </div>
                           <div>
@@ -696,7 +696,7 @@ export function AdminDashboard() {
                       </Card>
                       <Card className="border-slate-200 shadow-sm">
                         <CardContent className="p-4 flex items-center space-x-4">
-                          <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                          <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
                             <UserCheck className="w-5 h-5" />
                           </div>
                           <div>
@@ -722,7 +722,7 @@ export function AdminDashboard() {
                     <Card className="border-slate-200 shadow-sm">
                       <CardHeader className="border-b border-slate-100 pb-3">
                         <CardTitle className="text-sm font-bold flex items-center">
-                          <History className="w-4 h-4 mr-2 text-indigo-600" /> Recent Issuance History
+                          <History className="w-4 h-4 mr-2 text-blue-600" /> Recent Issuance History
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="p-0">
@@ -778,7 +778,7 @@ export function AdminDashboard() {
                     <Card className="border-slate-200 shadow-sm">
                       <CardHeader className="border-b border-slate-100 pb-3">
                         <CardTitle className="text-sm font-bold flex items-center">
-                          <UserCheck className="w-4 h-4 mr-2 text-indigo-600" /> Registered Candidates
+                          <UserCheck className="w-4 h-4 mr-2 text-blue-600" /> Registered Candidates
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="p-0">
@@ -791,13 +791,13 @@ export function AdminDashboard() {
                               return (
                                 <div key={addr} className="flex items-center p-3 border border-slate-100 rounded-lg bg-slate-50/50">
                                   <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center mr-3">
-                                    <UserCheck className={`w-4 h-4 ${isVerified ? 'text-emerald-600' : 'text-slate-300'}`} />
+                                    <UserCheck className={`w-4 h-4 ${isVerified ? 'text-blue-600' : 'text-slate-300'}`} />
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <p className="text-xs font-bold text-slate-900 truncate">{student.name}</p>
                                     <p className="text-[9px] font-mono text-slate-400">{shortenAddress(addr)}</p>
                                   </div>
-                                  <Badge className={`text-[8px] px-1.5 h-4 ${isVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>
+                                  <Badge className={`text-[8px] px-1.5 h-4 ${isVerified ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-600'}`}>
                                     {isVerified ? 'VERIFIED' : 'PENDING'}
                                   </Badge>
                                 </div>
@@ -812,7 +812,7 @@ export function AdminDashboard() {
                     <Card className="border-slate-200 shadow-sm">
                       <CardHeader className="border-b border-slate-100 pb-3">
                         <CardTitle className="text-sm font-bold flex items-center">
-                          <Activity className="w-4 h-4 mr-2 text-indigo-600" /> Audit & Status History
+                          <Activity className="w-4 h-4 mr-2 text-blue-600" /> Audit & Status History
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="p-0">
@@ -823,9 +823,9 @@ export function AdminDashboard() {
                             .map((log) => (
                               <div key={log.id} className="p-4 flex items-start space-x-3">
                                 <div className={`mt-1 w-2 h-2 rounded-full shrink-0 ${
-                                  log.type === 'success' ? 'bg-emerald-500' :
+                                  log.type === 'success' ? 'bg-blue-500' :
                                   log.type === 'danger' ? 'bg-red-500' :
-                                  log.type === 'warning' ? 'bg-amber-500' : 'bg-indigo-500'
+                                  log.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
                                 }`} />
                                 <div>
                                   <p className="text-xs font-bold text-slate-900">{log.action}</p>
@@ -889,27 +889,27 @@ export function AdminDashboard() {
               <Card className="lg:col-span-1 border-slate-200 shadow-sm">
                 <CardHeader className="bg-slate-50/50 border-b border-slate-100">
                   <CardTitle className="text-lg flex items-center">
-                    <Cpu className="w-5 h-5 mr-2 text-indigo-600" /> Contract Status
+                    <Cpu className="w-5 h-5 mr-2 text-blue-600" /> Contract Status
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-6 space-y-4">
-                  <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-xl">
+                  <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-emerald-700 uppercase">Status</span>
-                      <Badge className="bg-emerald-500">ACTIVE</Badge>
+                      <span className="text-xs font-bold text-blue-700 uppercase">Status</span>
+                      <Badge className="bg-blue-500">ACTIVE</Badge>
                     </div>
-                    <p className="text-xs text-emerald-600">The CredentialRegistry contract is deployed and enforcing platform rules.</p>
+                    <p className="text-xs text-blue-600">The CredentialRegistry contract is deployed and enforcing platform rules.</p>
                   </div>
 
-                  <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
+                  <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-indigo-700 uppercase">SQL Smart Sync</span>
-                      <Badge className="bg-indigo-500">SYNCED</Badge>
+                      <span className="text-xs font-bold text-blue-700 uppercase">SQL Smart Sync</span>
+                      <Badge className="bg-blue-500">SYNCED</Badge>
                     </div>
-                    <p className="text-xs text-indigo-600">Off-chain SQL records are cryptographically hashed and anchored to the blockchain.</p>
+                    <p className="text-xs text-blue-600">Off-chain SQL records are cryptographically hashed and anchored to the blockchain.</p>
                     <Button 
                       size="sm" 
-                      className="w-full mt-3 bg-indigo-600 hover:bg-indigo-700 text-white h-7 text-[10px]"
+                      className="w-full mt-3 bg-blue-600 hover:bg-blue-700 text-white h-7 text-[10px]"
                       onClick={handleVerifySQLIntegrity}
                       disabled={isVerifyingSQL}
                     >
@@ -921,7 +921,7 @@ export function AdminDashboard() {
                       {isVerifyingSQL ? 'Verifying...' : 'Verify SQL Integrity'}
                     </Button>
                     {verificationStatus === 'success' && (
-                      <div className="mt-2 flex items-center justify-center text-emerald-600 text-[10px] font-bold animate-in fade-in slide-in-from-top-1">
+                      <div className="mt-2 flex items-center justify-center text-blue-600 text-[10px] font-bold animate-in fade-in slide-in-">
                         <CheckCircle2 className="w-3 h-3 mr-1" />
                         SQL INTEGRITY VERIFIED
                       </div>
@@ -950,12 +950,12 @@ export function AdminDashboard() {
               <Card className="lg:col-span-2 border-slate-200 shadow-sm">
                 <CardHeader className="bg-slate-50/50 border-b border-slate-100">
                   <CardTitle className="text-lg flex items-center">
-                    <Code2 className="w-5 h-5 mr-2 text-indigo-600" /> Source Code (CredentialRegistry.sol)
+                    <Code2 className="w-5 h-5 mr-2 text-blue-600" /> Source Code (CredentialRegistry.sol)
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="bg-slate-900 p-4 overflow-x-auto max-h-[500px] overflow-y-auto">
-                    <pre className="text-[10px] text-indigo-300 font-mono leading-relaxed">
+                    <pre className="text-[10px] text-blue-300 font-mono leading-relaxed">
 {`// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
@@ -1054,13 +1054,13 @@ contract CredentialRegistry {
               </Card>
 
               <Card className="border-slate-200 shadow-sm overflow-hidden">
-                <div className="h-2 bg-indigo-500" />
+                <div className="h-2 bg-blue-500" />
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-bold text-slate-500 uppercase tracking-wider">Scan Status</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
+                    <div className="w-3 h-3 rounded-full bg-blue-500 animate-pulse" />
                     <span className="text-lg font-bold text-slate-900">Real-time Monitoring</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">Last full system scan: Just now</p>
@@ -1102,7 +1102,7 @@ contract CredentialRegistry {
                     
                     {Object.entries(auditStats as Record<string, any>).filter(([_, s]) => s.unverified > 0 || s.missingRef > 0 || s.recentCount > 15).length === 0 ? (
                       <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                        <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-3 opacity-20" />
+                        <CheckCircle2 className="w-12 h-12 text-blue-500 mx-auto mb-3 opacity-20" />
                         <p className="text-slate-500">No high-risk patterns detected in the current block.</p>
                       </div>
                     ) : (
@@ -1169,7 +1169,7 @@ contract CredentialRegistry {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
                         <div className="flex items-center space-x-2 mb-2">
-                          <Cpu className="w-4 h-4 text-indigo-600" />
+                          <Cpu className="w-4 h-4 text-blue-600" />
                           <span className="text-xs font-bold text-slate-700 uppercase">Velocity Analysis</span>
                         </div>
                         <p className="text-xs text-slate-600 leading-relaxed">
@@ -1178,7 +1178,7 @@ contract CredentialRegistry {
                       </div>
                       <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
                         <div className="flex items-center space-x-2 mb-2">
-                          <History className="w-4 h-4 text-indigo-600" />
+                          <History className="w-4 h-4 text-blue-600" />
                           <span className="text-xs font-bold text-slate-700 uppercase">SQL-Blockchain Sync</span>
                         </div>
                         <p className="text-xs text-slate-600 leading-relaxed">
@@ -1189,15 +1189,15 @@ contract CredentialRegistry {
                   </div>
 
                   {/* Management Tip */}
-                  <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-start">
-                    <Info className="w-5 h-5 text-indigo-600 mr-3 mt-0.5" />
+                  <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-start">
+                    <Info className="w-5 h-5 text-blue-600 mr-3 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-indigo-900">Management Tip</h4>
-                      <p className="text-xs text-indigo-700 mt-1 leading-relaxed">
+                      <h4 className="text-sm font-bold text-blue-900">Management Tip</h4>
+                      <p className="text-xs text-blue-700 mt-1 leading-relaxed">
                         To update an institution's validation score or add audit notes after an investigation, use the 
                         <button 
                           onClick={() => setActiveTab('progress')}
-                          className="mx-1 font-bold underline hover:text-indigo-900 transition-colors"
+                          className="mx-1 font-bold underline hover:text-blue-900 transition-colors"
                         >
                           Validation Progress
                         </button> 
@@ -1214,14 +1214,14 @@ contract CredentialRegistry {
         return (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card className="border-slate-200 shadow-sm bg-indigo-600 text-white">
+              <Card className="border-slate-200 shadow-sm bg-blue-600 text-white">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-2">
-                    <Activity className="w-5 h-5 text-indigo-200" />
-                    <Badge className="bg-indigo-500 text-white border-indigo-400">Live</Badge>
+                    <Activity className="w-5 h-5 text-blue-200" />
+                    <Badge className="bg-blue-500 text-white border-blue-400">Live</Badge>
                   </div>
                   <p className="text-3xl font-bold">99.9%</p>
-                  <p className="text-xs text-indigo-100 mt-1 uppercase font-bold tracking-wider">Platform Integrity</p>
+                  <p className="text-xs text-blue-100 mt-1 uppercase font-bold tracking-wider">Platform Integrity</p>
                 </CardContent>
               </Card>
               <Card className="border-slate-200 shadow-sm">
@@ -1249,7 +1249,7 @@ contract CredentialRegistry {
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
                 <CardTitle className="flex items-center text-xl text-slate-800">
-                  <Activity className="w-5 h-5 mr-2 text-indigo-600" /> Institution Risk Assessment
+                  <Activity className="w-5 h-5 mr-2 text-blue-600" /> Institution Risk Assessment
                 </CardTitle>
                 <CardDescription>Monitoring issuance patterns to detect potential fraudulent activity.</CardDescription>
               </CardHeader>
@@ -1273,7 +1273,7 @@ contract CredentialRegistry {
                               <h3 className="font-semibold text-lg text-slate-900">{issuer.name}</h3>
                               <p className="text-xs font-mono text-slate-500 mt-1">{shortenAddress(issuer.address)}</p>
                             </div>
-                            <div className={`p-2 rounded-lg ${riskScore > 50 ? 'bg-red-50 text-red-600' : riskScore > 20 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                            <div className={`p-2 rounded-lg ${riskScore > 50 ? 'bg-red-50 text-red-600' : riskScore > 20 ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600'}`}>
                               <ShieldAlert className="w-5 h-5" />
                             </div>
                           </div>
@@ -1285,7 +1285,7 @@ contract CredentialRegistry {
                             </div>
                             <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
                               <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Risk Level</span>
-                              <span className={`text-sm font-bold block ${riskScore > 50 ? 'text-red-600' : riskScore > 20 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                              <span className={`text-sm font-bold block ${riskScore > 50 ? 'text-red-600' : riskScore > 20 ? 'text-amber-600' : 'text-blue-600'}`}>
                                 {riskScore > 50 ? 'High Risk' : riskScore > 20 ? 'Medium Risk' : 'Low Risk'}
                               </span>
                             </div>
@@ -1299,7 +1299,7 @@ contract CredentialRegistry {
                               </div>
                               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                                 <div 
-                                  className="bg-indigo-600 h-full transition-all duration-500" 
+                                  className="bg-blue-600 h-full transition-all duration-500" 
                                   style={{ width: `${stats.count > 0 ? ((stats.count - stats.missingRef) / stats.count) * 100 : 100}%` }}
                                 />
                               </div>
@@ -1311,7 +1311,7 @@ contract CredentialRegistry {
                                 {stats.recentCount > 10 && <Badge variant="outline" className="text-[9px] text-red-600 border-red-200 bg-red-50">High Velocity</Badge>}
                                 {stats.unverified > 0 && <Badge variant="outline" className="text-[9px] text-amber-600 border-amber-200 bg-amber-50">Unverified Students</Badge>}
                                 {stats.missingRef > 0 && <Badge variant="outline" className="text-[9px] text-slate-600 border-slate-200 bg-slate-50">Missing Internal Refs</Badge>}
-                                {riskScore === 0 && <Badge variant="outline" className="text-[9px] text-emerald-600 border-emerald-200 bg-emerald-50">Clean Record</Badge>}
+                                {riskScore === 0 && <Badge variant="outline" className="text-[9px] text-blue-600 border-blue-200 bg-blue-50">Clean Record</Badge>}
                               </div>
                             </div>
                           </div>
@@ -1320,7 +1320,7 @@ contract CredentialRegistry {
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              className="w-full text-indigo-600 hover:bg-indigo-50"
+                              className="w-full text-blue-600 hover:bg-blue-50"
                               onClick={() => {
                                 setSelectedIssuerAddress(issuer.address);
                                 setActiveTab('explorer');
@@ -1340,7 +1340,7 @@ contract CredentialRegistry {
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
                 <CardTitle className="flex items-center text-xl text-slate-800">
-                  <FileText className="w-5 h-5 mr-2 text-indigo-600" /> Global Audit Logs
+                  <FileText className="w-5 h-5 mr-2 text-blue-600" /> Global Audit Logs
                 </CardTitle>
                 <CardDescription>Comprehensive history of all administrative and issuance actions.</CardDescription>
               </CardHeader>
@@ -1361,9 +1361,9 @@ contract CredentialRegistry {
                           <td className="px-6 py-4">
                             <div className="flex items-center">
                               <div className={`w-2 h-2 rounded-full mr-2 ${
-                                log.type === 'success' ? 'bg-emerald-500' :
+                                log.type === 'success' ? 'bg-blue-500' :
                                 log.type === 'danger' ? 'bg-red-500' :
-                                log.type === 'warning' ? 'bg-amber-500' : 'bg-indigo-500'
+                                log.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500'
                               }`} />
                               <span className="text-sm font-bold text-slate-900">{log.action}</span>
                             </div>
@@ -1391,7 +1391,7 @@ contract CredentialRegistry {
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
               <CardTitle className="flex items-center text-xl text-slate-800">
-                <SlidersHorizontal className="w-5 h-5 mr-2 text-indigo-600" /> Validation Progress
+                <SlidersHorizontal className="w-5 h-5 mr-2 text-blue-600" /> Validation Progress
               </CardTitle>
               <CardDescription>Update university progress and information to maintain validation status.</CardDescription>
             </CardHeader>
@@ -1410,7 +1410,7 @@ contract CredentialRegistry {
                           <div className="flex items-center space-x-2 mt-1">
                             <Badge variant="outline" className="bg-slate-50 text-slate-600">Score: {issuer.progress}/100</Badge>
                             {issuer.progress < 50 && <Badge variant="destructive" className="bg-red-100 text-red-800">At Risk</Badge>}
-                            {issuer.progress >= 80 && <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">Excellent</Badge>}
+                            {issuer.progress >= 80 && <Badge className="bg-blue-100 text-blue-800 border-blue-200">Excellent</Badge>}
                           </div>
                         </div>
                         {editingProgress !== issuer.address && (
@@ -1452,7 +1452,7 @@ contract CredentialRegistry {
                           <div className="flex space-x-2 pt-2">
                             <Button 
                               onClick={() => handleSaveProgress(issuer.address)} 
-                              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
                               disabled={isUpdatingProgress}
                             >
                               {isUpdatingProgress ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
@@ -1483,7 +1483,7 @@ contract CredentialRegistry {
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
               <CardTitle className="flex items-center text-xl text-slate-800">
-                <Mail className="w-5 h-5 mr-2 text-indigo-600" /> Platform Broadcast
+                <Mail className="w-5 h-5 mr-2 text-blue-600" /> Platform Broadcast
               </CardTitle>
               <CardDescription>Send notifications and updates to all registered universities or specific institutions.</CardDescription>
             </CardHeader>
@@ -1538,7 +1538,7 @@ contract CredentialRegistry {
                   </div>
 
                   <Button 
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white"
                     onClick={handleSendBroadcast}
                     disabled={isBroadcasting || !broadcastTitle || !broadcastMessage}
                   >
@@ -1570,7 +1570,7 @@ contract CredentialRegistry {
           <Card className="border-slate-200 shadow-sm">
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
               <CardTitle className="flex items-center text-xl text-slate-800">
-                <History className="w-5 h-5 mr-2 text-indigo-600" /> Data Migration
+                <History className="w-5 h-5 mr-2 text-blue-600" /> Data Migration
               </CardTitle>
               <CardDescription>Transfer issued credentials and student verifications between institutions.</CardDescription>
             </CardHeader>
@@ -1661,7 +1661,7 @@ contract CredentialRegistry {
             <Card className="border-slate-200 shadow-sm">
               <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
                 <CardTitle className="flex items-center text-xl text-slate-800">
-                  <Settings className="w-5 h-5 mr-2 text-indigo-600" /> System Settings
+                  <Settings className="w-5 h-5 mr-2 text-blue-600" /> System Settings
                 </CardTitle>
                 <CardDescription>Configure global platform parameters and administrative controls.</CardDescription>
               </CardHeader>
@@ -1670,13 +1670,13 @@ contract CredentialRegistry {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
                     <h3 className="font-semibold text-slate-900 flex items-center">
-                      <UserCheck className="w-4 h-4 mr-2 text-indigo-500" /> Administrative Access
+                      <UserCheck className="w-4 h-4 mr-2 text-blue-500" /> Administrative Access
                     </h3>
                     <div className="p-4 border border-slate-200 rounded-xl bg-slate-50/50">
                       <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Current Administrator</p>
                       <div className="flex items-center justify-between">
                         <code className="text-xs font-mono text-slate-700 truncate mr-2">{platformSettings.adminAddress}</code>
-                        <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">Authorized</Badge>
+                        <Badge className="bg-blue-100 text-blue-700 border-blue-200">Authorized</Badge>
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -1700,7 +1700,7 @@ contract CredentialRegistry {
 
                   <div className="space-y-4">
                     <h3 className="font-semibold text-slate-900 flex items-center">
-                      <Cpu className="w-4 h-4 mr-2 text-indigo-500" /> Platform Configuration
+                      <Cpu className="w-4 h-4 mr-2 text-blue-500" /> Platform Configuration
                     </h3>
                     <div className="space-y-3">
                       <div className="flex items-center justify-between p-3 border border-slate-100 rounded-lg bg-white">
@@ -1721,7 +1721,7 @@ contract CredentialRegistry {
                           <p className="text-[10px] text-slate-500">Allow new institutions to apply</p>
                         </div>
                         <div 
-                          className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${platformSettings.publicRegistration ? 'bg-indigo-600' : 'bg-slate-200'}`}
+                          className={`w-10 h-5 rounded-full relative cursor-pointer transition-colors ${platformSettings.publicRegistration ? 'bg-blue-600' : 'bg-slate-200'}`}
                           onClick={togglePublicRegistration}
                         >
                           <div className={`absolute top-1 w-3 h-3 bg-white rounded-full shadow-sm transition-all ${platformSettings.publicRegistration ? 'right-1' : 'left-1'}`} />
@@ -1734,7 +1734,7 @@ contract CredentialRegistry {
                 {/* Economic Parameters */}
                 <div className="pt-6 border-t border-slate-100">
                   <h3 className="font-semibold text-slate-900 mb-4 flex items-center">
-                    <SlidersHorizontal className="w-4 h-4 mr-2 text-indigo-500" /> Economic Parameters
+                    <SlidersHorizontal className="w-4 h-4 mr-2 text-blue-500" /> Economic Parameters
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-1.5">
@@ -1771,7 +1771,7 @@ contract CredentialRegistry {
                   <div className="mt-4 flex justify-end">
                     <Button 
                       size="sm" 
-                      className="bg-indigo-600 hover:bg-indigo-700"
+                      className="bg-blue-600 hover:bg-blue-700"
                       onClick={handleUpdateParams}
                       disabled={isUpdatingParams}
                     >
@@ -1816,11 +1816,11 @@ contract CredentialRegistry {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
                     <CardTitle className="flex items-center text-xl text-slate-800">
-                      <MessageSquare className="w-5 h-5 mr-2 text-indigo-600" /> Support Tickets
+                      <MessageSquare className="w-5 h-5 mr-2 text-blue-600" /> Support Tickets
                     </CardTitle>
                     <CardDescription>Manage and respond to inquiries from universities.</CardDescription>
                   </div>
-                  <div className="bg-indigo-50 text-indigo-700 text-xs px-3 py-2 rounded-lg flex items-start max-w-sm">
+                  <div className="bg-blue-50 text-blue-700 text-xs px-3 py-2 rounded-lg flex items-start max-w-sm">
                     <ShieldAlert className="w-4 h-4 mr-2 shrink-0 mt-0.5" />
                     <p>Always verify the sender's wallet address status before performing sensitive actions like data migration.</p>
                   </div>
@@ -1850,7 +1850,7 @@ contract CredentialRegistry {
                                     const issuer = registeredIssuers[msg.sender.toLowerCase()];
                                     if (issuer?.status === 'approved') {
                                       return (
-                                        <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none px-1.5 py-0 text-[10px] flex items-center">
+                                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none px-1.5 py-0 text-[10px] flex items-center">
                                           <CheckCircle2 className="w-3 h-3 mr-1" /> Verified Issuer
                                         </Badge>
                                       );
@@ -1881,7 +1881,7 @@ contract CredentialRegistry {
                                     onClick={() => {
                                       navigator.clipboard.writeText(msg.sender);
                                     }}
-                                    className="ml-2 text-indigo-600 hover:text-indigo-800 flex items-center transition-colors"
+                                    className="ml-2 text-blue-600 hover:text-blue-800 flex items-center transition-colors"
                                     title="Copy full address"
                                   >
                                     <Copy className="w-3 h-3 mr-1" /> Copy
@@ -1893,7 +1893,7 @@ contract CredentialRegistry {
                               <span className="text-xs text-slate-400">{new Date(msg.timestamp).toLocaleString()}</span>
                               <Badge className={
                                 msg.status === 'open' ? "bg-amber-100 text-amber-700" :
-                                msg.status === 'replied' ? "bg-indigo-100 text-indigo-700" :
+                                msg.status === 'replied' ? "bg-blue-100 text-blue-700" :
                                 "bg-slate-100 text-slate-700"
                               }>
                                 {msg.status.toUpperCase()}
@@ -1909,12 +1909,12 @@ contract CredentialRegistry {
                             </div>
 
                             {msg.reply ? (
-                              <div className="mt-4 pl-4 border-l-2 border-indigo-200 space-y-2">
+                              <div className="mt-4 pl-4 border-l-2 border-blue-200 space-y-2">
                                 <div className="flex items-center space-x-2">
-                                  <Badge className="bg-indigo-600 text-white text-[9px] px-1.5 py-0">YOUR REPLY</Badge>
+                                  <Badge className="bg-blue-600 text-white text-[9px] px-1.5 py-0">YOUR REPLY</Badge>
                                   <span className="text-[10px] text-slate-400">{msg.replyTimestamp ? new Date(msg.replyTimestamp).toLocaleString() : ''}</span>
                                 </div>
-                                <div className="p-4 bg-indigo-50/50 border border-indigo-100 rounded-xl text-sm text-slate-800 italic">
+                                <div className="p-4 bg-blue-50/50 border border-blue-100 rounded-xl text-sm text-slate-800 italic">
                                   {msg.reply}
                                 </div>
                               </div>
@@ -1923,7 +1923,7 @@ contract CredentialRegistry {
                                 <div className="space-y-2">
                                   <label className="text-xs font-bold text-slate-500 uppercase">Your Reply</label>
                                   <textarea 
-                                    className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 focus:bg-white transition-all"
+                                    className="flex min-h-[100px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 focus:bg-white transition-all"
                                     placeholder="Type your response here..." 
                                     value={replyText[msg.id] || ''}
                                     onChange={(e) => setReplyText(prev => ({ ...prev, [msg.id]: e.target.value }))}
@@ -1932,7 +1932,7 @@ contract CredentialRegistry {
                                 <div className="flex justify-end">
                                   <Button 
                                     size="sm" 
-                                    className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                                    className="bg-blue-600 hover:bg-blue-700 text-white"
                                     onClick={() => handleReplySupport(msg.id)}
                                     disabled={isReplying === msg.id || !replyText[msg.id]}
                                   >
@@ -1966,11 +1966,49 @@ contract CredentialRegistry {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-8">
-      <div className="max-w-7xl mx-auto">
-        
+    <div className="flex h-[calc(100vh-4rem)] bg-slate-50 overflow-hidden">
+      {/* Sidebar (Desktop) - Fixed, non-scrolling */}
+      <div className="hidden md:flex flex-col w-72 shrink-0 border-r border-slate-200 bg-white overflow-y-auto">
+        <div className="p-5 border-b border-slate-200 bg-white">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-blue-50 rounded-md flex items-center justify-center border border-blue-100">
+              <ShieldAlert className="w-5 h-5 text-blue-700" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Admin Console</h2>
+              <p className="text-xs text-slate-500">Credential governance</p>
+            </div>
+          </div>
+        </div>
+        <nav className="flex-1 p-3 space-y-1.5">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors duration-150 ${
+                activeTab === item.id
+                  ? 'bg-blue-50 text-blue-700 border border-blue-100'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <item.icon className={`w-4 h-4 shrink-0 ${activeTab === item.id ? 'text-blue-700' : 'text-slate-400'}`} />
+              <span className="truncate">{item.label}</span>
+              {item.id === 'approvals' && pendingIssuers.length > 0 && (
+                <span className="ml-auto text-[10px] py-0.5 px-1.5 rounded-full shrink-0 bg-blue-100 text-blue-700">
+                  {pendingIssuers.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* Main Content - Scrollable */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-8 flex-1">
+
         {/* Header */}
-        <div className="flex items-center justify-between mb-8 pb-6 border-b border-slate-200">
+        <div className="flex items-center justify-between mb-6">
           <div className="flex items-center">
             <Button
               variant="ghost"
@@ -1981,42 +2019,41 @@ contract CredentialRegistry {
               <Menu className="w-6 h-6" />
             </Button>
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-900">Admin Portal</h1>
-              <p className="text-slate-500 mt-1">
-                Manage institutions, audits, and platform settings.
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 mb-2">Blockchain credential administration</p>
+              <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-slate-900">Admin Console</h1>
+              <p className="text-slate-500 mt-1 max-w-2xl">
+                Manage institution approvals, credential records, verification activity, and platform controls.
               </p>
             </div>
           </div>
-          <Badge variant="outline" className="px-3 py-1.5 text-sm bg-indigo-50 text-indigo-700 border-indigo-200 shadow-sm hidden sm:flex items-center">
+          <Badge variant="outline" className="px-3 py-1.5 text-sm bg-white text-blue-700 border-blue-200 shadow-sm hidden sm:flex items-center">
             <ShieldAlert className="w-4 h-4 mr-2" /> Administrator
           </Badge>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-8">
-          {/* Sidebar (Desktop) */}
-          <div className="hidden md:block w-64 shrink-0">
-            <nav className="space-y-1.5 sticky top-8">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                    activeTab === item.id
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                      : 'text-slate-600 hover:bg-slate-200/50 hover:text-slate-900'
-                  }`}
-                >
-                  <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-indigo-100' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
-                  {item.id === 'approvals' && pendingIssuers.length > 0 && (
-                    <span className={`ml-auto text-xs py-0.5 px-2 rounded-full ${activeTab === item.id ? 'bg-indigo-500 text-white' : 'bg-indigo-100 text-indigo-700'}`}>
-                      {pendingIssuers.length}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </nav>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+          {[
+            { label: 'Institutions', value: approvedIssuers.length, helper: `${pendingIssuers.length} pending review`, icon: Building2 },
+            { label: 'Issued Credentials', value: Object.keys(credentials).length, helper: 'Anchored records', icon: FileText },
+            { label: 'Students', value: Object.keys(registeredStudents).length, helper: 'Registered profiles', icon: UserCheck },
+            { label: 'Audit Events', value: auditLogs.length, helper: 'System activity', icon: Activity },
+          ].map((stat) => (
+            <Card key={stat.label} className="border-slate-200 bg-white">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{stat.label}</p>
+                    <p className="mt-2 text-2xl font-semibold text-slate-900">{stat.value}</p>
+                    <p className="mt-1 text-sm text-slate-500">{stat.helper}</p>
+                  </div>
+                  <div className="w-10 h-10 rounded-md bg-blue-50 border border-blue-100 flex items-center justify-center">
+                    <stat.icon className="w-5 h-5 text-blue-700" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
 
           {/* Mobile Sidebar Overlay */}
           <AnimatePresence>
@@ -2026,7 +2063,7 @@ contract CredentialRegistry {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 md:hidden"
+                  className="fixed inset-0 bg-slate-900  z-40 md:hidden"
                   onClick={() => setIsMobileMenuOpen(false)}
                 />
                 <motion.div
@@ -2034,11 +2071,11 @@ contract CredentialRegistry {
                   animate={{ x: 0 }}
                   exit={{ x: '-100%' }}
                   transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
-                  className="fixed inset-y-0 left-0 w-3/4 max-w-sm bg-white shadow-2xl z-50 md:hidden flex flex-col"
+                  className="fixed inset-y-0 left-0 w-3/4 max-w-sm bg-white shadow-sm z-50 md:hidden flex flex-col"
                 >
                   <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                     <div className="flex items-center space-x-2">
-                      <ShieldAlert className="w-6 h-6 text-indigo-600" />
+                      <ShieldAlert className="w-6 h-6 text-blue-600" />
                       <span className="font-bold text-lg text-slate-900">Admin Menu</span>
                     </div>
                     <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)} className="text-slate-500 hover:bg-slate-200">
@@ -2056,14 +2093,14 @@ contract CredentialRegistry {
                           }}
                           className={`w-full flex items-center space-x-3 px-4 py-3.5 rounded-xl text-sm font-medium transition-colors ${
                             activeTab === item.id
-                              ? 'bg-indigo-50 text-indigo-700'
+                              ? 'bg-blue-50 text-blue-700'
                               : 'text-slate-600 hover:bg-slate-50'
                           }`}
                         >
-                          <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-indigo-600' : 'text-slate-400'}`} />
+                          <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-blue-600' : 'text-slate-400'}`} />
                           <span>{item.label}</span>
                           {item.id === 'approvals' && pendingIssuers.length > 0 && (
-                            <span className="ml-auto bg-indigo-100 text-indigo-700 text-xs py-0.5 px-2 rounded-full">
+                            <span className="ml-auto bg-blue-100 text-blue-700 text-xs py-0.5 px-2 rounded-full">
                               {pendingIssuers.length}
                             </span>
                           )}
@@ -2079,7 +2116,7 @@ contract CredentialRegistry {
           {/* Main Content Area */}
           <div className="flex-1 min-w-0">
             {platformSettings.isPaused && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-2xl flex items-center justify-between animate-pulse">
+              <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-lg flex items-center justify-between animate-pulse">
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
                     <ShieldAlert className="w-6 h-6 text-red-600" />

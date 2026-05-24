@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { 
   Briefcase, 
   Search, 
@@ -98,7 +98,7 @@ const JobBoard: React.FC = () => {
 
   if (!account) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-4">
+      <div className="min-h-[calc(100vh-4rem)] bg-slate-50 flex flex-col items-center justify-center p-6 sm:p-10">
         <Briefcase className="w-16 h-16 text-slate-300 mb-4" />
         <h2 className="text-2xl font-bold mb-2">Connect Wallet</h2>
         <p className="text-slate-500 text-center max-w-md">
@@ -109,20 +109,23 @@ const JobBoard: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex flex-col items-center text-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-            <Briefcase className="w-8 h-8 text-blue-600" />
+          <div className="w-12 h-12 bg-blue-50 text-blue-700 rounded-md flex items-center justify-center mb-5 border border-blue-100 mx-auto">
+            <Briefcase className="w-6 h-6" />
+          </div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 mb-2">Verified employment marketplace</p>
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             Verified Job Board
           </h1>
-          <p className="text-slate-500 mt-1">
+          <p className="text-slate-500 mt-3 max-w-2xl mx-auto">
             Browse opportunities from verified employers. Your credentials speak for themselves.
           </p>
         </div>
         
-        <div className="flex items-center gap-3">
-          <div className="bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-xl border border-blue-100 dark:border-blue-800 flex items-center gap-2">
+        <div className="flex items-center justify-center gap-3">
+          <div className="bg-blue-50 dark:bg-blue-900/20 px-4 py-2 rounded-lg border border-blue-100 dark:border-blue-800 flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-blue-600" />
             <span className="text-sm font-bold text-blue-700 dark:text-blue-400">
               {studentSkills.length} Verified Skills Detected
@@ -131,7 +134,7 @@ const JobBoard: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 w-full">
         {/* Sidebar Filters */}
         <div className="lg:col-span-1 space-y-6">
           <Card className="border-slate-200 shadow-sm">
@@ -175,7 +178,7 @@ const JobBoard: React.FC = () => {
               </div>
 
               <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl">
+                <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl">
                   <h4 className="text-sm font-bold mb-2 flex items-center gap-2">
                     <Trophy className="w-4 h-4 text-yellow-500" />
                     Smart Match
@@ -192,7 +195,7 @@ const JobBoard: React.FC = () => {
         {/* Job Listings */}
         <div className="lg:col-span-3 space-y-4">
           {filteredJobs.length === 0 ? (
-            <div className="bg-white dark:bg-gray-800 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 p-12 text-center">
+            <div className="bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-700 p-12 text-center">
               <div className="w-16 h-16 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Search className="w-8 h-8 text-slate-300" />
               </div>
@@ -212,7 +215,7 @@ const JobBoard: React.FC = () => {
                   key={job.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="group bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-slate-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500/50 transition-all overflow-hidden"
+                  className="group bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-slate-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-500/50 transition-all overflow-hidden"
                 >
                   <div className="p-6">
                     <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -308,12 +311,12 @@ const JobBoard: React.FC = () => {
       {/* Job Details Modal */}
       <AnimatePresence>
         {selectedJob && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 ">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden relative"
+              className="bg-white dark:bg-gray-800 rounded-lg shadow-sm max-w-3xl w-full overflow-hidden relative"
             >
               <button 
                 onClick={() => setSelectedJob(null)}
@@ -322,13 +325,13 @@ const JobBoard: React.FC = () => {
                 <X className="w-6 h-6 text-slate-400" />
               </button>
 
-              <div className="h-32 bg-gradient-to-r from-blue-600 to-indigo-700 p-8 flex items-end">
+              <div className="h-32    p-8 flex items-end">
                 <div className="flex items-center gap-4 translate-y-12">
-                  <div className="w-20 h-20 rounded-2xl bg-white dark:bg-gray-900 shadow-xl border-4 border-white dark:border-gray-800 flex items-center justify-center">
+                  <div className="w-20 h-20 rounded-lg bg-white dark:bg-gray-900 shadow-sm border-4 border-white dark:border-gray-800 flex items-center justify-center">
                     <Building2 className="w-10 h-10 text-slate-400" />
                   </div>
                   <div className="mb-2">
-                    <h2 className="text-2xl font-bold text-white drop-shadow-md">{selectedJob.title}</h2>
+                    <h2 className="text-2xl font-bold text-white drop-shadow-sm">{selectedJob.title}</h2>
                     <p className="text-blue-100 font-medium">{registeredEmployers[selectedJob.employerAddress]?.company || 'Verified Employer'}</p>
                   </div>
                 </div>
@@ -368,7 +371,7 @@ const JobBoard: React.FC = () => {
                 </div>
 
                 <div className="space-y-6">
-                  <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-2xl border border-slate-100 dark:border-slate-800">
+                  <div className="bg-slate-50 dark:bg-slate-900 p-6 rounded-lg border border-slate-100 dark:border-slate-800">
                     <h3 className="text-sm font-bold mb-4">Job Overview</h3>
                     <div className="space-y-4">
                       <div className="flex items-center gap-3 text-sm">
@@ -391,7 +394,7 @@ const JobBoard: React.FC = () => {
                   </div>
 
                   {applicationSuccess ? (
-                    <div className="bg-green-50 dark:bg-green-900/20 p-6 rounded-2xl border border-green-100 dark:border-green-800 text-center">
+                    <div className="bg-green-50 dark:bg-green-900/20 p-6 rounded-lg border border-green-100 dark:border-green-800 text-center">
                       <CheckCircle2 className="w-10 h-10 text-green-500 mx-auto mb-2" />
                       <h4 className="font-bold text-green-800 dark:text-green-400">Application Sent!</h4>
                       <p className="text-xs text-green-600 dark:text-green-500 mt-1">Your verified profile has been shared with the employer.</p>
@@ -400,7 +403,7 @@ const JobBoard: React.FC = () => {
                     <Button 
                       onClick={handleApply}
                       disabled={isApplying}
-                      className="w-full py-6 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xl shadow-blue-500/20 flex items-center justify-center gap-2"
+                      className="w-full py-6 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm shadow-blue-500/20 flex items-center justify-center gap-2"
                     >
                       {isApplying ? (
                         <>

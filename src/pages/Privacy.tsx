@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { motion } from 'motion/react';
 import { Shield, Lock, Eye, FileText } from 'lucide-react';
 
@@ -7,20 +7,20 @@ export function Privacy() {
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-4xl mx-auto py-12 px-4 sm:px-6"
+      className="w-full bg-slate-50 py-12 px-4 sm:px-6 lg:px-8"
     >
       <div className="text-center mb-12">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 mb-6">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-blue-100 text-blue-600 mb-6">
           <Shield className="w-8 h-8" />
         </div>
         <h1 className="text-4xl font-bold text-slate-900 mb-4">Privacy Policy</h1>
         <p className="text-lg text-slate-600">Last updated: March 20, 2026</p>
       </div>
 
-      <div className="bg-white rounded-3xl border border-slate-200 p-8 md:p-12 shadow-sm space-y-8">
+      <div className="bg-white rounded-lg border border-slate-200 p-8 md:p-12 shadow-sm space-y-8">
         <section>
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center">
-            <Eye className="w-6 h-6 mr-2 text-indigo-600" />
+            <Eye className="w-6 h-6 mr-2 text-blue-600" />
             1. Information We Collect
           </h2>
           <p className="text-slate-600 leading-relaxed mb-4">
@@ -35,7 +35,7 @@ export function Privacy() {
 
         <section>
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center">
-            <Lock className="w-6 h-6 mr-2 text-indigo-600" />
+            <Lock className="w-6 h-6 mr-2 text-blue-600" />
             2. How We Use Your Information
           </h2>
           <p className="text-slate-600 leading-relaxed">
@@ -45,7 +45,7 @@ export function Privacy() {
 
         <section>
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center">
-            <FileText className="w-6 h-6 mr-2 text-indigo-600" />
+            <FileText className="w-6 h-6 mr-2 text-blue-600" />
             3. Blockchain Transparency
           </h2>
           <p className="text-slate-600 leading-relaxed">

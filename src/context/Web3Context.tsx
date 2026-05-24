@@ -393,9 +393,9 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const [registeredStudents, setRegisteredStudents] = useState<Record<string, StudentProfile>>({
     '0x90f79bf6eb2c4f870365e785982e1f101e93b906': {
-      name: 'John Doe',
-      email: 'john.doe@example.com',
-      studentId: 'JD-2026-001',
+      name: 'Edwin Msilimba',
+      email: 'edwin.msilimba@example.com',
+      studentId: 'EM-2026-001',
       bio: 'Lifelong learner pursuing excellence in multiple fields.',
       avatarUrl: 'https://i.pravatar.cc/150?u=john',
       registeredUniversities: [
@@ -452,7 +452,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
 
   const [ipfsStorage, setIpfsStorage] = useState<Record<string, CredentialData>>({
     'ipfs-1': {
-      studentName: 'John Doe',
+      studentName: 'Edwin Msilimba',
       degree: 'Diploma in Fine Arts',
       major: 'Visual Communication',
       gpa: '3.8',
@@ -461,7 +461,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       type: 'Diploma'
     },
     'ipfs-2': {
-      studentName: 'John Doe',
+      studentName: 'Edwin Msilimba',
       degree: 'Bachelor of Business Administration',
       major: 'International Trade',
       gpa: '3.9',
@@ -470,7 +470,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
       type: 'Degree'
     },
     'ipfs-3': {
-      studentName: 'John Doe',
+      studentName: 'Edwin Msilimba',
       degree: 'Master of Science in Blockchain Technology',
       major: 'Decentralized Systems',
       gpa: '4.0',
