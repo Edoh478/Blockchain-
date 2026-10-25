@@ -521,7 +521,7 @@ export function StudentDashboard() {
             <Card className="border-slate-200 shadow-sm bg-blue-600 text-white border-none">
               <CardContent className="p-6 space-y-4">
                 <div className="bg-white w-12 h-12 rounded-xl flex items-center justify-center">
-                  <ShieldCheck className="w-6 h-6" />
+                  <ShieldCheck className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold">Privacy Control</h3>
@@ -741,7 +741,7 @@ export function StudentDashboard() {
             })}
           </div>
         ) : (
-          <div className="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before: before:from-transparent before: before:to-transparent">
+          <div className="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-linear-to-b before:from-transparent before:via-slate-300 before:to-transparent">
             {filteredCredentials.map((cred, index) => {
               const data = ipfsStorage[cred.ipfsHash];
               const issuer = registeredIssuers[cred.issuerAddress];

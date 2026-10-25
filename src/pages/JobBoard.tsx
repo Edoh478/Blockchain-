@@ -325,7 +325,7 @@ const JobBoard: React.FC = () => {
                 <X className="w-6 h-6 text-slate-400" />
               </button>
 
-              <div className="h-32    p-8 flex items-end">
+              <div className="h-32 bg-linear-to-r from-blue-600 to-indigo-700 p-8 flex items-end">
                 <div className="flex items-center gap-4 translate-y-12">
                   <div className="w-20 h-20 rounded-lg bg-white dark:bg-gray-900 shadow-sm border-4 border-white dark:border-gray-800 flex items-center justify-center">
                     <Building2 className="w-10 h-10 text-slate-400" />

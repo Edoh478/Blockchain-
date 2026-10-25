@@ -374,7 +374,7 @@ const EmployerDashboard: React.FC = () => {
                 {/* Student Profile Detail */}
                 <div className="p-8 border-b dark:border-gray-700">
                   <div className="flex flex-col md:flex-row gap-8 items-start">
-                    <div className="w-32 h-32 rounded-lg    flex items-center justify-center text-white text-4xl font-bold shadow-sm">
+                    <div className="w-32 h-32 rounded-lg bg-linear-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-4xl font-bold shadow-sm">
                       {registeredStudents[selectedStudent]?.avatarUrl ? (
                         <img src={registeredStudents[selectedStudent].avatarUrl} alt="" className="w-full h-full object-cover rounded-lg" />
                       ) : (

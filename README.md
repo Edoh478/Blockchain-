@@ -9,7 +9,7 @@ This project is a decentralized application (dApp) designed to revolutionize how
 Universities (Issuers) can "mint" academic credentials directly onto the blockchain. Each credential is cryptographically signed, ensuring its authenticity.
 
 ### 2. Full-Stack SQL Student Management
-Unlike basic blockchain demos, this system includes a **Full-Stack SQL Backend (SQLite)**. 
+Unlike basic blockchain demos, this system includes a **Full-Stack SQL Backend (MySQL/MariaDB via XAMPP)**. 
 - **Internal Reference IDs:** Link blockchain records to private university databases.
 - **Multi-tenancy:** Each university manages its own private student records securely.
 - **XAMPP-style SQL:** Uses standard relational database logic for student management.
@@ -34,15 +34,47 @@ Issuers can customize the look and feel of their certificates, including logos, 
 - **Tailwind CSS:** Modern, responsive styling.
 - **Lucide Icons & Framer Motion:** For a professional, interactive UI/UX.
 
-### Backend (The "XAMPP-Replacement")
+### Backend
 - **Node.js & Express:** Handling the API layer.
-- **SQLite:** A relational SQL database for internal student records and reference IDs.
+- **MySQL / MariaDB (XAMPP):** A relational SQL database for internal student records and reference IDs.
 - **Multi-tenant Logic:** Ensuring data privacy between different institutions.
 
 ### Blockchain & Web3
 - **Solidity:** Smart contracts for the core logic.
 - **Ethers.js:** For interacting with the blockchain from the frontend.
 - **IPFS:** For decentralized metadata storage.
+
+---
+
+## 🗄 Database Setup (XAMPP)
+
+The backend uses **MySQL/MariaDB** running in **XAMPP**.
+
+1. Install [XAMPP](https://www.apachefriends.org/) and open the **XAMPP Control Panel**.
+2. Start the **MySQL** module (Apache is optional).
+3. Copy `.env.example` to `.env` and adjust the database settings if needed.
+   The defaults work with a stock XAMPP install:
+   ```env
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_USER=root
+   DB_PASSWORD=
+   DB_NAME=blockcreds
+   ```
+4. Start the app. The `blockcreds` database and all tables are **created automatically** on first run:
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+You can inspect the data through phpMyAdmin at <http://localhost/phpmyadmin>.
+
+### Migrating old SQLite data (optional)
+If you have data in the previous `database.sqlite` file, copy it into MySQL with:
+```bash
+npm run migrate:sqlite
+```
+This leaves the SQLite file untouched as a backup.
 
 ---
 

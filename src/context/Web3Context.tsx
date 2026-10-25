@@ -216,10 +216,12 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [isDemoAdmin, setIsDemoAdmin] = useState(false);
   const [isInitialDataLoaded, setIsInitialDataLoaded] = useState(false);
+  // Dark mode is opt-in. Most pages are light-only, so following the OS
+  // preference made text unreadable; enable it explicitly with
+  // localStorage.setItem('theme-mode', 'dark').
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('theme') === 'dark' || 
-             (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      return localStorage.getItem('theme-mode') === 'dark';
     }
     return false;
   });
@@ -237,10 +239,10 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
+      localStorage.setItem('theme-mode', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
+      localStorage.setItem('theme-mode', 'light');
     }
   }, [isDarkMode]);
 

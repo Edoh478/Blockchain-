@@ -172,7 +172,7 @@ export function PublicPortfolio() {
           
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="flex items-center space-x-6">
-              <div className="w-24 h-24    rounded-lg flex items-center justify-center text-white shadow-sm shadow-blue-200">
+              <div className="w-24 h-24 bg-linear-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center text-white shadow-sm shadow-blue-200">
                 <span className="text-4xl font-bold">{studentName.charAt(0)}</span>
               </div>
               <div>
@@ -209,7 +209,7 @@ export function PublicPortfolio() {
                 transition={{ delay: index * 0.1 }}
               >
                 <Card className="h-full flex flex-col hover:shadow-sm transition-shadow duration-300 border-slate-200/60 overflow-hidden group">
-                  <div className="h-2   "></div>
+                  <div className="h-2 bg-linear-to-r from-indigo-500 to-violet-500"></div>
                   <CardHeader className="pb-4">
                     <div className="flex justify-between items-start mb-4">
                       <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">

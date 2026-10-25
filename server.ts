@@ -2,8 +2,9 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
-import Database from "better-sqlite3";
 import cors from "cors";
+import "dotenv/config";
+import { db, initDatabase, describeDatabase, isDuplicateKeyError } from "./db.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,9 +36,9 @@ async function startServer() {
     next();
   });
 
-  // Initialize SQLite Database
-  const dbPath = path.join(process.cwd(), "database.sqlite");
-  const db = new Database(dbPath);
+  // Initialize the MySQL / MariaDB database (XAMPP).
+  // The database and all tables are created automatically on first run.
+  await initDatabase();
 
   // --- IPFS Pinning (Pinata) ---
   const pinToIPFS = async (metadata: any) => {
@@ -121,158 +122,6 @@ async function startServer() {
     }
   };
 
-  // Create Students Table (The "XAMPP-like" table)
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS students (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT,
-      internalRef TEXT NOT NULL,
-      studentAddress TEXT,
-      issuerAddress TEXT NOT NULL,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  // Create Broadcasts Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS broadcasts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      title TEXT NOT NULL,
-      message TEXT NOT NULL,
-      type TEXT NOT NULL,
-      target TEXT,
-      timestamp INTEGER NOT NULL,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  // Create Support Messages Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS support_messages (
-      id TEXT PRIMARY KEY,
-      timestamp INTEGER NOT NULL,
-      sender TEXT NOT NULL,
-      senderName TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      message TEXT NOT NULL,
-      status TEXT NOT NULL,
-      reply TEXT,
-      replyTimestamp INTEGER,
-      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  // Create Credentials Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS credentials (
-      hash TEXT PRIMARY KEY,
-      studentAddress TEXT NOT NULL,
-      issuerAddress TEXT NOT NULL,
-      ipfsHash TEXT NOT NULL,
-      isRevoked INTEGER DEFAULT 0,
-      timestamp INTEGER NOT NULL,
-      isSBT INTEGER DEFAULT 1,
-      data TEXT NOT NULL
-    )
-  `);
-
-  // Create Config Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS config (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    )
-  `);
-
-  // Create Issuers Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS issuers (
-      address TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      website TEXT,
-      status TEXT DEFAULT 'pending',
-      verified INTEGER DEFAULT 0,
-      timestamp INTEGER NOT NULL
-    )
-  `);
-
-  // Create Student Profiles Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS student_profiles (
-      address TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      studentId TEXT,
-      slug TEXT UNIQUE,
-      bio TEXT,
-      avatarUrl TEXT,
-      skills TEXT, -- JSON string
-      registeredUniversities TEXT, -- JSON string
-      verifiedByUniversities TEXT, -- JSON string
-      timestamp INTEGER NOT NULL
-    )
-  `);
-
-  // Migration: Add slug column if it doesn't exist
-  try {
-    db.exec("ALTER TABLE student_profiles ADD COLUMN slug TEXT");
-    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_student_profiles_slug ON student_profiles(slug)");
-  } catch (e) {
-    // Column might already exist
-  }
-
-  // Create Employers Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS employers (
-      address TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      company TEXT NOT NULL,
-      industry TEXT,
-      website TEXT,
-      verified INTEGER DEFAULT 0,
-      timestamp INTEGER NOT NULL
-    )
-  `);
-
-  // Create Jobs Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS jobs (
-      id TEXT PRIMARY KEY,
-      employerAddress TEXT NOT NULL,
-      title TEXT NOT NULL,
-      department TEXT NOT NULL,
-      location TEXT NOT NULL,
-      type TEXT NOT NULL,
-      description TEXT NOT NULL,
-      requiredSkills TEXT NOT NULL, -- JSON string
-      status TEXT NOT NULL,
-      postedAt INTEGER NOT NULL
-    )
-  `);
-
-  // Create Verification History Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS verification_history (
-      id TEXT PRIMARY KEY,
-      timestamp INTEGER NOT NULL,
-      hash TEXT NOT NULL,
-      studentAddress TEXT NOT NULL,
-      employerAddress TEXT NOT NULL,
-      isValid INTEGER NOT NULL,
-      credentialType TEXT NOT NULL,
-      achievement TEXT NOT NULL
-    )
-  `);
-
-  // Migration: Add email column if it doesn't exist
-  try {
-    db.exec("ALTER TABLE students ADD COLUMN email TEXT");
-  } catch (e) {
-    // Column might already exist
-  }
-
   // API Routes
   
   // IPFS Pinning Endpoint
@@ -290,13 +139,13 @@ async function startServer() {
   });
   
   // Get all students for a specific issuer
-  app.get("/api/students", (req, res) => {
+  app.get("/api/students", async (req, res) => {
     const { issuerAddress } = req.query;
     if (!issuerAddress) {
       return res.status(400).json({ error: "issuerAddress is required" });
     }
     try {
-      const students = db.prepare(
+      const students = await db.prepare(
         "SELECT * FROM students WHERE issuerAddress = ? ORDER BY createdAt DESC"
       ).all(issuerAddress);
       res.json(students);
@@ -306,7 +155,7 @@ async function startServer() {
   });
 
   // Add or update a student record
-  app.post("/api/students", (req, res) => {
+  app.post("/api/students", async (req, res) => {
     const { id, name, email, internalRef, studentAddress, issuerAddress } = req.body;
     
     // Basic Security: Ensure the request is coming from the claimed issuer
@@ -318,10 +167,10 @@ async function startServer() {
       if (id) {
         // Update existing record
         // Only update fields that are provided
-        const existing = db.prepare("SELECT * FROM students WHERE id = ? AND issuerAddress = ?").get(id, issuerAddress) as any;
+        const existing = await db.prepare("SELECT * FROM students WHERE id = ? AND issuerAddress = ?").get(id, issuerAddress) as any;
         if (!existing) return res.status(404).json({ error: "Record not found" });
 
-        db.prepare(
+        await db.prepare(
           "UPDATE students SET name = ?, email = ?, internalRef = ?, studentAddress = ? WHERE id = ? AND issuerAddress = ?"
         ).run(
           name || existing.name, 
@@ -337,7 +186,7 @@ async function startServer() {
         if (!name || !internalRef) {
           return res.status(400).json({ error: "Missing required fields (name, internalRef)" });
         }
-        const result = db.prepare(
+        const result = await db.prepare(
           "INSERT INTO students (name, email, internalRef, studentAddress, issuerAddress) VALUES (?, ?, ?, ?, ?)"
         ).run(name, email, internalRef, studentAddress, issuerAddress);
         res.json({ id: result.lastInsertRowid, name, email, internalRef, studentAddress, issuerAddress });
@@ -348,14 +197,14 @@ async function startServer() {
   });
 
   // Get a student profile by their wallet address (for auto-recognition)
-  app.get("/api/students/profile/:address", (req, res) => {
+  app.get("/api/students/profile/:address", async (req, res) => {
     const { address } = req.params;
     if (!address) {
       return res.status(400).json({ error: "address is required" });
     }
     try {
       // Find the student by their wallet address
-      const student = db.prepare(
+      const student = await db.prepare(
         "SELECT * FROM students WHERE LOWER(studentAddress) = LOWER(?)"
       ).get(address);
       
@@ -372,7 +221,7 @@ async function startServer() {
   // --- Credentials API ---
 
   // Save a new credential
-  app.post("/api/credentials", (req, res) => {
+  app.post("/api/credentials", async (req, res) => {
     const { hash, studentAddress, issuerAddress, ipfsHash, isRevoked, timestamp, isSBT, data } = req.body;
     
     if (!hash || !studentAddress || !issuerAddress || !ipfsHash || !data) {
@@ -380,8 +229,8 @@ async function startServer() {
     }
 
     try {
-      db.prepare(`
-        INSERT OR REPLACE INTO credentials (hash, studentAddress, issuerAddress, ipfsHash, isRevoked, timestamp, isSBT, data)
+      await db.prepare(`
+        REPLACE INTO credentials (hash, studentAddress, issuerAddress, ipfsHash, isRevoked, timestamp, isSBT, data)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         hash, 
@@ -401,10 +250,10 @@ async function startServer() {
   });
 
   // Get all credentials for a student
-  app.get("/api/credentials/student/:studentAddress", (req, res) => {
+  app.get("/api/credentials/student/:studentAddress", async (req, res) => {
     const { studentAddress } = req.params;
     try {
-      const credentials = db.prepare(
+      const credentials = await db.prepare(
         "SELECT * FROM credentials WHERE studentAddress = ? ORDER BY timestamp DESC"
       ).all(studentAddress.toLowerCase()) as any[];
       
@@ -422,11 +271,47 @@ async function startServer() {
     }
   });
 
+  // List credentials (read-only, consumed by the Credential Risk Analyzer)
+  app.get("/api/credentials", async (req, res) => {
+    const { issuerAddress, studentAddress } = req.query;
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? "500"), 10) || 500, 1), 2000);
+    const offset = Math.max(parseInt(String(req.query.offset ?? "0"), 10) || 0, 0);
+
+    try {
+      const clauses: string[] = [];
+      const params: any[] = [];
+      if (issuerAddress) {
+        clauses.push("LOWER(issuerAddress) = LOWER(?)");
+        params.push(String(issuerAddress));
+      }
+      if (studentAddress) {
+        clauses.push("LOWER(studentAddress) = LOWER(?)");
+        params.push(String(studentAddress));
+      }
+      const where = clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "";
+      const rows = await db
+        .prepare(`SELECT * FROM credentials${where} ORDER BY timestamp DESC LIMIT ? OFFSET ?`)
+        .all(...params, limit, offset) as any[];
+
+      res.json(
+        rows.map((c) => ({
+          ...c,
+          isRevoked: !!c.isRevoked,
+          isSBT: !!c.isSBT,
+          data: JSON.parse(c.data),
+        }))
+      );
+    } catch (error) {
+      console.error("Failed to list credentials:", error);
+      res.status(500).json({ error: "Database error" });
+    }
+  });
+
   // Get a single credential by hash
-  app.get("/api/credentials/:hash", (req, res) => {
+  app.get("/api/credentials/:hash", async (req, res) => {
     const { hash } = req.params;
     try {
-      const credential = db.prepare("SELECT * FROM credentials WHERE hash = ?").get(hash) as any;
+      const credential = await db.prepare("SELECT * FROM credentials WHERE hash = ?").get(hash) as any;
       if (!credential) return res.status(404).json({ error: "Credential not found" });
       
       res.json({
@@ -441,14 +326,14 @@ async function startServer() {
   });
 
   // Revoke a credential
-  app.post("/api/credentials/revoke", (req, res) => {
+  app.post("/api/credentials/revoke", async (req, res) => {
     const { hash, issuerAddress } = req.body;
     if (!hash || !issuerAddress) {
       return res.status(400).json({ error: "Missing hash or issuerAddress" });
     }
 
     try {
-      const result = db.prepare(
+      const result = await db.prepare(
         "UPDATE credentials SET isRevoked = 1 WHERE hash = ? AND issuerAddress = ?"
       ).run(hash, issuerAddress.toLowerCase());
       
@@ -463,7 +348,7 @@ async function startServer() {
   });
 
   // Delete a student record
-  app.delete("/api/students/:id", (req, res) => {
+  app.delete("/api/students/:id", async (req, res) => {
     const { id } = req.params;
     const { issuerAddress } = req.query;
 
@@ -473,7 +358,7 @@ async function startServer() {
 
     try {
       // Security: Only allow the issuer who created the record to delete it
-      const result = db.prepare(
+      const result = await db.prepare(
         "DELETE FROM students WHERE id = ? AND issuerAddress = ?"
       ).run(id, issuerAddress);
       
@@ -488,9 +373,9 @@ async function startServer() {
   });
 
   // Broadcasts API
-  app.get("/api/broadcasts", (req, res) => {
+  app.get("/api/broadcasts", async (req, res) => {
     try {
-      const broadcasts = db.prepare(
+      const broadcasts = await db.prepare(
         "SELECT * FROM broadcasts ORDER BY timestamp DESC"
       ).all();
       res.json(broadcasts);
@@ -499,13 +384,13 @@ async function startServer() {
     }
   });
 
-  app.post("/api/broadcasts", (req, res) => {
+  app.post("/api/broadcasts", async (req, res) => {
     const { title, message, type, target, timestamp } = req.body;
     if (!title || !message || !type || !timestamp) {
       return res.status(400).json({ error: "Missing required fields" });
     }
     try {
-      const result = db.prepare(
+      const result = await db.prepare(
         "INSERT INTO broadcasts (title, message, type, target, timestamp) VALUES (?, ?, ?, ?, ?)"
       ).run(title, message, type, target || null, timestamp);
       res.json({ id: result.lastInsertRowid, title, message, type, target, timestamp });
@@ -515,9 +400,9 @@ async function startServer() {
   });
 
   // --- Support Endpoints ---
-  app.get("/api/support", (req, res) => {
+  app.get("/api/support", async (req, res) => {
     try {
-      const messages = db.prepare(
+      const messages = await db.prepare(
         "SELECT * FROM support_messages ORDER BY timestamp DESC"
       ).all();
       res.json(messages);
@@ -526,13 +411,13 @@ async function startServer() {
     }
   });
 
-  app.post("/api/support", (req, res) => {
+  app.post("/api/support", async (req, res) => {
     const { id, timestamp, sender, senderName, subject, message, status } = req.body;
     if (!id || !timestamp || !sender || !senderName || !subject || !message || !status) {
       return res.status(400).json({ error: "Missing required fields" });
     }
     try {
-      db.prepare(
+      await db.prepare(
         "INSERT INTO support_messages (id, timestamp, sender, senderName, subject, message, status) VALUES (?, ?, ?, ?, ?, ?, ?)"
       ).run(id, timestamp, sender, senderName, subject, message, status);
       res.json({ id, timestamp, sender, senderName, subject, message, status });
@@ -541,7 +426,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/support/:id/reply", (req, res) => {
+  app.post("/api/support/:id/reply", async (req, res) => {
     const { id } = req.params;
     const { reply } = req.body;
     if (!reply) {
@@ -549,7 +434,7 @@ async function startServer() {
     }
     try {
       const timestamp = Date.now();
-      db.prepare(
+      await db.prepare(
         "UPDATE support_messages SET reply = ?, replyTimestamp = ?, status = 'replied' WHERE id = ?"
       ).run(reply, timestamp, id);
       res.json({ id, reply, replyTimestamp: timestamp, status: 'replied' });
@@ -559,23 +444,23 @@ async function startServer() {
   });
 
   // --- Config API ---
-  app.get("/api/config/:key", (req, res) => {
+  app.get("/api/config/:key", async (req, res) => {
     const { key } = req.params;
     try {
-      const config = db.prepare("SELECT value FROM config WHERE key = ?").get(key) as any;
+      const config = await db.prepare("SELECT value FROM config WHERE `key` = ?").get(key) as any;
       res.json({ value: config ? config.value : null });
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }
   });
 
-  app.post("/api/config", (req, res) => {
+  app.post("/api/config", async (req, res) => {
     const { key, value } = req.body;
     if (!key || value === undefined) {
       return res.status(400).json({ error: "Missing key or value" });
     }
     try {
-      db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)").run(key, value);
+      await db.prepare("REPLACE INTO config (`key`, value) VALUES (?, ?)").run(key, value);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Database error" });
@@ -583,20 +468,20 @@ async function startServer() {
   });
 
   // --- Issuers API ---
-  app.get("/api/issuers", (req, res) => {
+  app.get("/api/issuers", async (req, res) => {
     try {
-      const issuers = db.prepare("SELECT * FROM issuers").all() as any[];
+      const issuers = await db.prepare("SELECT * FROM issuers").all() as any[];
       res.json(issuers.map(i => ({ ...i, verified: !!i.verified })));
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }
   });
 
-  app.post("/api/issuers", (req, res) => {
+  app.post("/api/issuers", async (req, res) => {
     const { address, name, email, website, verified, status, timestamp } = req.body;
     try {
-      db.prepare(`
-        INSERT OR REPLACE INTO issuers (address, name, email, website, verified, status, timestamp)
+      await db.prepare(`
+        REPLACE INTO issuers (address, name, email, website, verified, status, timestamp)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(address.toLowerCase(), name, email, website, verified ? 1 : 0, status || 'pending', timestamp);
       res.json({ success: true });
@@ -605,13 +490,13 @@ async function startServer() {
     }
   });
 
-  app.post("/api/issuers/verify", (req, res) => {
+  app.post("/api/issuers/verify", async (req, res) => {
     const { address, verified, status } = req.body;
     try {
       if (status) {
-        db.prepare("UPDATE issuers SET status = ?, verified = ? WHERE address = ?").run(status, verified ? 1 : 0, address.toLowerCase());
+        await db.prepare("UPDATE issuers SET status = ?, verified = ? WHERE address = ?").run(status, verified ? 1 : 0, address.toLowerCase());
       } else {
-        db.prepare("UPDATE issuers SET verified = ? WHERE address = ?").run(verified ? 1 : 0, address.toLowerCase());
+        await db.prepare("UPDATE issuers SET verified = ? WHERE address = ?").run(verified ? 1 : 0, address.toLowerCase());
       }
       res.json({ success: true });
     } catch (error) {
@@ -620,9 +505,9 @@ async function startServer() {
   });
 
   // --- Student Profiles API ---
-  app.get("/api/student-profiles", (req, res) => {
+  app.get("/api/student-profiles", async (req, res) => {
     try {
-      const profiles = db.prepare("SELECT * FROM student_profiles").all() as any[];
+      const profiles = await db.prepare("SELECT * FROM student_profiles").all() as any[];
       res.json(profiles.map(p => ({
         ...p,
         skills: JSON.parse(p.skills || "[]"),
@@ -634,10 +519,10 @@ async function startServer() {
     }
   });
 
-  app.get("/api/student-profiles/by-slug/:slug", (req, res) => {
+  app.get("/api/student-profiles/by-slug/:slug", async (req, res) => {
     const { slug } = req.params;
     try {
-      const profile = db.prepare("SELECT * FROM student_profiles WHERE slug = ?").get(slug) as any;
+      const profile = await db.prepare("SELECT * FROM student_profiles WHERE slug = ?").get(slug) as any;
       if (!profile) return res.status(404).json({ error: "Profile not found" });
       
       res.json({
@@ -651,11 +536,11 @@ async function startServer() {
     }
   });
 
-  app.post("/api/student-profiles", (req, res) => {
+  app.post("/api/student-profiles", async (req, res) => {
     const { address, name, email, studentId, slug, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp } = req.body;
     try {
-      db.prepare(`
-        INSERT OR REPLACE INTO student_profiles (address, name, email, studentId, slug, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp)
+      await db.prepare(`
+        REPLACE INTO student_profiles (address, name, email, studentId, slug, bio, avatarUrl, skills, registeredUniversities, verifiedByUniversities, timestamp)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         address.toLowerCase(), 
@@ -672,7 +557,7 @@ async function startServer() {
       );
       res.json({ success: true });
     } catch (error: any) {
-      if (error.message.includes('UNIQUE constraint failed: student_profiles.slug')) {
+      if (isDuplicateKeyError(error)) {
         return res.status(400).json({ error: "This username is already taken." });
       }
       res.status(500).json({ error: "Database error" });
@@ -680,21 +565,21 @@ async function startServer() {
   });
 
   // --- Employers API ---
-  app.get("/api/employers", (req, res) => {
+  app.get("/api/employers", async (req, res) => {
     try {
-      const employers = db.prepare("SELECT * FROM employers").all() as any[];
+      const employers = await db.prepare("SELECT * FROM employers").all() as any[];
       res.json(employers.map(e => ({ ...e, verified: !!e.verified })));
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }
   });
 
-  app.post("/api/employers", (req, res) => {
+  app.post("/api/employers", async (req, res) => {
     const { address, name, company, industry, website, verified, timestamp } = req.body;
     try {
-      db.prepare(`
-        INSERT OR REPLACE INTO employers (address, name, company, industry, website, verified, timestamp)
-        VALUES (?, ?, ?, ?, ?, ?)
+      await db.prepare(`
+        REPLACE INTO employers (address, name, company, industry, website, verified, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(address.toLowerCase(), name, company, industry, website, verified ? 1 : 0, timestamp);
       res.json({ success: true });
     } catch (error) {
@@ -702,10 +587,10 @@ async function startServer() {
     }
   });
 
-  app.post("/api/employers/verify", (req, res) => {
+  app.post("/api/employers/verify", async (req, res) => {
     const { address, verified } = req.body;
     try {
-      db.prepare("UPDATE employers SET verified = ? WHERE address = ?").run(verified ? 1 : 0, address.toLowerCase());
+      await db.prepare("UPDATE employers SET verified = ? WHERE address = ?").run(verified ? 1 : 0, address.toLowerCase());
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Database error" });
@@ -713,20 +598,20 @@ async function startServer() {
   });
 
   // --- Jobs API ---
-  app.get("/api/jobs", (req, res) => {
+  app.get("/api/jobs", async (req, res) => {
     try {
-      const jobs = db.prepare("SELECT * FROM jobs").all() as any[];
+      const jobs = await db.prepare("SELECT * FROM jobs").all() as any[];
       res.json(jobs.map(j => ({ ...j, requiredSkills: JSON.parse(j.requiredSkills || "[]") })));
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }
   });
 
-  app.post("/api/jobs", (req, res) => {
+  app.post("/api/jobs", async (req, res) => {
     const { id, employerAddress, title, department, location, type, description, requiredSkills, status, postedAt } = req.body;
     try {
-      db.prepare(`
-        INSERT OR REPLACE INTO jobs (id, employerAddress, title, department, location, type, description, requiredSkills, status, postedAt)
+      await db.prepare(`
+        REPLACE INTO jobs (id, employerAddress, title, department, location, type, description, requiredSkills, status, postedAt)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(id, employerAddress.toLowerCase(), title, department, location, type, description, JSON.stringify(requiredSkills || []), status, postedAt);
       res.json({ success: true });
@@ -735,10 +620,10 @@ async function startServer() {
     }
   });
 
-  app.post("/api/jobs/close", (req, res) => {
+  app.post("/api/jobs/close", async (req, res) => {
     const { id } = req.body;
     try {
-      db.prepare("UPDATE jobs SET status = 'closed' WHERE id = ?").run(id);
+      await db.prepare("UPDATE jobs SET status = 'closed' WHERE id = ?").run(id);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Database error" });
@@ -746,20 +631,20 @@ async function startServer() {
   });
 
   // --- Verification History API ---
-  app.get("/api/verifications", (req, res) => {
+  app.get("/api/verifications", async (req, res) => {
     try {
-      const history = db.prepare("SELECT * FROM verification_history").all() as any[];
+      const history = await db.prepare("SELECT * FROM verification_history").all() as any[];
       res.json(history.map(h => ({ ...h, isValid: !!h.isValid })));
     } catch (error) {
       res.status(500).json({ error: "Database error" });
     }
   });
 
-  app.post("/api/verifications", (req, res) => {
+  app.post("/api/verifications", async (req, res) => {
     const { id, timestamp, hash, studentAddress, employerAddress, isValid, credentialType, achievement } = req.body;
     try {
-      db.prepare(`
-        INSERT OR REPLACE INTO verification_history (id, timestamp, hash, studentAddress, employerAddress, isValid, credentialType, achievement)
+      await db.prepare(`
+        REPLACE INTO verification_history (id, timestamp, hash, studentAddress, employerAddress, isValid, credentialType, achievement)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(id, timestamp, hash, studentAddress.toLowerCase(), employerAddress.toLowerCase(), isValid ? 1 : 0, credentialType, achievement);
       res.json({ success: true });
@@ -769,12 +654,12 @@ async function startServer() {
   });
 
   // --- Student Profile Update API ---
-  app.post("/api/student-profiles/update", (req, res) => {
+  app.post("/api/student-profiles/update", async (req, res) => {
     const { address, ...data } = req.body;
     if (!address) return res.status(400).json({ error: "Missing address" });
 
     try {
-      const existing = db.prepare("SELECT * FROM student_profiles WHERE address = ?").get(address.toLowerCase());
+      const existing = await db.prepare("SELECT * FROM student_profiles WHERE address = ?").get(address.toLowerCase());
       
       if (existing) {
         const fields = Object.keys(data);
@@ -786,7 +671,7 @@ async function startServer() {
           return data[f];
         });
         
-        db.prepare(`UPDATE student_profiles SET ${setClause} WHERE address = ?`).run(...values, address.toLowerCase());
+        await db.prepare(`UPDATE student_profiles SET ${setClause} WHERE address = ?`).run(...values, address.toLowerCase());
       } else {
         const fields = ['address', ...Object.keys(data)];
         const placeholders = fields.map(() => '?').join(', ');
@@ -797,13 +682,13 @@ async function startServer() {
           return data[f];
         })];
         
-        db.prepare(`INSERT INTO student_profiles (${fields.join(', ')}) VALUES (${placeholders})`).run(...values);
+        await db.prepare(`INSERT INTO student_profiles (${fields.join(', ')}) VALUES (${placeholders})`).run(...values);
       }
       
       res.json({ success: true });
     } catch (error: any) {
       console.error("Failed to update student profile:", error);
-      if (error.message.includes('UNIQUE constraint failed: student_profiles.slug')) {
+      if (isDuplicateKeyError(error)) {
         return res.status(400).json({ error: "This username is already taken." });
       }
       res.status(500).json({ error: "Database error" });
@@ -811,9 +696,9 @@ async function startServer() {
   });
 
   // --- Platform Settings API ---
-  app.get("/api/config/platformSettings", (req, res) => {
+  app.get("/api/config/platformSettings", async (req, res) => {
     try {
-      const config = db.prepare("SELECT value FROM config WHERE key = 'platformSettings'").get() as any;
+      const config = await db.prepare("SELECT value FROM config WHERE `key` = 'platformSettings'").get() as any;
       if (config) {
         res.json(config);
       } else {
@@ -824,10 +709,10 @@ async function startServer() {
     }
   });
 
-  app.post("/api/settings", (req, res) => {
+  app.post("/api/settings", async (req, res) => {
     const settings = req.body;
     try {
-      db.prepare("INSERT OR REPLACE INTO config (key, value) VALUES ('platformSettings', ?)").run(JSON.stringify(settings));
+      await db.prepare("REPLACE INTO config (`key`, value) VALUES ('platformSettings', ?)").run(JSON.stringify(settings));
       res.json({ success: true });
     } catch (error) {
       console.error("Failed to save platform settings:", error);
@@ -860,7 +745,7 @@ async function startServer() {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
-    console.log(`SQL Database initialized: ./database.sqlite`);
+    console.log(`MySQL (XAMPP) database ready at ${describeDatabase()}`);
   });
 }
 

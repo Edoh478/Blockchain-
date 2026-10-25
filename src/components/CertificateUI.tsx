@@ -340,9 +340,9 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
                 {details.issuerName}
               </h2>
               <div className="flex items-center justify-center space-x-4">
-                <div className="h-px w-16" style={{ backgroundColor: secondaryColor }}></div>
-                <p className="text-sm font-bold uppercase tracking-[0.3em]" style={{ color: secondaryColor }}>Diploma</p>
-                <div className="h-px w-16" style={{ backgroundColor: secondaryColor }}></div>
+                <div className="h-px w-16" style={{ backgroundColor: `${primaryColor}66` }}></div>
+                <p className="text-sm font-bold uppercase tracking-[0.3em]" style={{ color: primaryColor }}>Diploma</p>
+                <div className="h-px w-16" style={{ backgroundColor: `${primaryColor}66` }}></div>
               </div>
             </div>
 
@@ -365,7 +365,7 @@ export function CertificateUI({ data, details, hash }: CertificateUIProps) {
               </div>
               <div className="relative">
                 <div className="w-28 h-28 rounded-full border-4 flex items-center justify-center" style={{ borderColor: `${secondaryColor}50`, backgroundColor: `${secondaryColor}10` }}>
-                  <GraduationCap className="w-12 h-12" style={{ color: secondaryColor }} />
+                  <GraduationCap className="w-12 h-12" style={{ color: primaryColor }} />
                 </div>
                 <div className="absolute -bottom-2 -right-2 bg-white rounded-full p-1 shadow-md">
                   <ShieldCheck className="w-6 h-6 text-emerald-600" />
